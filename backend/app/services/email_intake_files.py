@@ -29,7 +29,7 @@ from app.services.practice_directory import active_places, active_providers, fie
 from app.services.quoted_names import only_named
 from app.services.scanned_text import PageScanner, page_scanner, with_scanned_text
 from app.services.several_notes import names_several
-from app.services.source_files import SETTLED_STATES, Arrival, hold_arrival
+from app.services.source_files import Arrival, hold_arrival
 from app.services.upload_matching import CHECK_BELOW, FileMatch, ProviderRef, match_file, named_codes_text
 from app.services.uploads import (
     INTAKE_ACTOR,
@@ -152,7 +152,7 @@ async def _held(db: AsyncSession, store: ObjectStore, practice: Practice, item: 
         source = await hold_arrival(db, store, arrival)
     except Invalid as error:
         return FileOutcome(digest, len(sent), REFUSED, error.message)
-    if source.state in SETTLED_STATES:
+    if source.state == "split":
         return FileOutcome(digest, len(sent), REFUSED, ALREADY_UPLOADED)
     return FileOutcome(digest, len(sent), HELD)
 

@@ -66,6 +66,7 @@ class CallSpend(View):
 class OtherCallSpend(View):
     rule_drafts: CallSpend
     evaluations: CallSpend
+    file_splits: CallSpend
 
 
 class CostlyNote(View):

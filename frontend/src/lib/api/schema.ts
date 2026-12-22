@@ -4847,6 +4847,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listed_api_sources_get"];
+        put?: never;
+        post: operations["hold_api_sources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail_api_sources__source_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{source_id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["document_api_sources__source_id__document_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{source_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["notes_api_sources__source_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{source_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preview_api_sources__source_id__preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{source_id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["remove_api_sources__source_id__remove_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{source_id}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["split_api_sources__source_id__split_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{source_id}/whole": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["whole_api_sources__source_id__whole_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/specialties": {
         parameters: {
             query?: never;
@@ -5637,6 +5765,10 @@ export interface components {
         Body_acknowledgment_api_billing_acknowledgments_post: {
             file: string;
         };
+        Body_hold_api_sources_post: {
+            file: string;
+            project_id?: string | null;
+        };
         Body_import_coder_levels_api_audits__project_id__coder_levels_post: {
             file: string;
         };
@@ -6349,7 +6481,7 @@ export interface components {
             file_bytes: number | null;
             id: string;
             note_id: string | null;
-            outcome: "accepted" | "duplicate" | "refused";
+            outcome: "accepted" | "duplicate" | "refused" | "held";
             reason: ("not_final" | "no_attachment" | "unsupported_format" | "too_large" | "attachment_unavailable" | "attachment_mismatch" | "file_refused" | "no_service_date" | "future_service_date" | "no_provider" | "no_place" | "foreign_reference" | "upload_refused" | "no_code_set") | null;
         };
         EhrKeyBody: {
@@ -6667,6 +6799,7 @@ export interface components {
             cpt: string | null;
             duplicate: boolean;
             file_name: string;
+            needs_split: boolean;
             note_code: string | null;
             overall: number;
             patient_name: string | null;
@@ -7067,7 +7200,7 @@ export interface components {
         };
         IntakeMessageFile: {
             note_id: string | null;
-            outcome: "accepted" | "refused";
+            outcome: "accepted" | "refused" | "held";
             reason: string | null;
         };
         IntakeMessagePage: {
@@ -7080,7 +7213,7 @@ export interface components {
             accepted_files: number;
             files: components["schemas"]["IntakeMessageFile"][];
             id: string;
-            outcome: "accepted" | "refused" | "test";
+            outcome: "accepted" | "refused" | "test" | "held";
             reason: ("unknown_address" | "retired_address" | "practice_closed" | "failed_scan" | "not_authenticated" | "sender_not_allowed" | "no_pdf" | "too_many_files" | "files_refused") | null;
             received_at: string;
             refused_files: number;
@@ -7152,6 +7285,9 @@ export interface components {
         };
         JwksView: {
             keys: components["schemas"]["PublicJwk"][];
+        };
+        KeepWholeBody: {
+            revision: number;
         };
         LadderLevel: {
             code: string;
@@ -7607,6 +7743,7 @@ export interface components {
         };
         OtherCallSpend: {
             evaluations: components["schemas"]["CallSpend"];
+            file_splits: components["schemas"]["CallSpend"];
             rule_drafts: components["schemas"]["CallSpend"];
         };
         Outcomes: {
@@ -7622,6 +7759,20 @@ export interface components {
         OverrideView: {
             note: string | null;
             reason: "documentation" | "payer_policy" | "provider_answer" | "coding_guideline" | "clinical_context" | "other";
+        };
+        PartBody: {
+            billed?: string | null;
+            leave_out?: ("same_visit" | "not_this_provider" | "outside_codes" | "removed") | null;
+            part_id: string;
+            payer?: string | null;
+            place_code?: string | null;
+            provider_id?: string | null;
+            service_date?: string | null;
+            upload_anyway?: boolean;
+            visit_type?: string | null;
+        };
+        PartIdsBody: {
+            part_ids: string[];
         };
         PasswordBody: {
             password: string;
@@ -7712,6 +7863,11 @@ export interface components {
             match: boolean;
             reference: string | null;
             scored: boolean;
+        };
+        PlacePartsBody: {
+            parts: components["schemas"]["PartBody"][];
+            upload_run?: string | null;
+            visit_type: string;
         };
         PlacementBody: {
             practice_id: string;
@@ -7958,6 +8114,14 @@ export interface components {
             practice: components["schemas"]["CodeShare"];
             project: components["schemas"]["CodeShare"];
             standing: "few" | "in_range" | "above" | "far_above" | "no_baseline";
+        };
+        ProposedNoteView: {
+            birth_date: string | null;
+            pages: number[];
+            patient: string | null;
+            problems: ("shared_page" | "readings_differ" | "pages_apart" | "other_patient" | "same_visit")[];
+            provider: string | null;
+            service_date: string | null;
         };
         Provider: {
             active: boolean;
@@ -8858,6 +9022,40 @@ export interface components {
             revision: number;
             text_revisions: number;
         };
+        SourceDetail: {
+            channel: "upload" | "email" | "folder" | "ehr";
+            chosen: number[][];
+            created_at: string;
+            error: string | null;
+            file_name: string;
+            id: string;
+            left_out: number[];
+            notes: number;
+            pages: number;
+            parts: components["schemas"]["SourcePartView"][];
+            project_id: string | null;
+            proposed: components["schemas"]["ProposedNoteView"][];
+            revision: number;
+            state: "reading" | "waiting" | "splitting" | "placing" | "split" | "removed" | "failed";
+        };
+        SourcePartView: {
+            id: string;
+            name: string;
+            note_id: string | null;
+            outcome: ("note" | "already_uploaded" | "same_visit" | "not_this_provider" | "outside_codes" | "removed") | null;
+            pages: number[];
+        };
+        SourceRow: {
+            channel: "upload" | "email" | "folder" | "ehr";
+            created_at: string;
+            error: string | null;
+            file_name: string;
+            id: string;
+            notes: number;
+            pages: number;
+            project_id: string | null;
+            state: "reading" | "waiting" | "splitting" | "placing" | "split" | "removed" | "failed";
+        };
         SpecialtyOption: {
             covers: string;
             name: string;
@@ -8877,6 +9075,10 @@ export interface components {
             from: string;
             to: string;
             unpriced_analyses: number;
+        };
+        SplitBody: {
+            notes: number[][];
+            revision: number;
         };
         SsoAdmin: {
             email: string;
@@ -27339,6 +27541,517 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JoinPage"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listed_api_sources_get: {
+        parameters: {
+            query?: {
+                project_id?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceRow"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    hold_api_sources_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_hold_api_sources_post"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    detail_api_sources__source_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    document_api_sources__source_id__document_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    notes_api_sources__source_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlacePartsBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadResult"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    preview_api_sources__source_id__preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartIdsBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilePreview"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_api_sources__source_id__remove_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    split_api_sources__source_id__split_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    whole_api_sources__source_id__whole_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeepWholeBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             422: {

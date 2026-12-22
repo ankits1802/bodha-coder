@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Invalid, NotFound
 from app.core.model_prices import usd_from_microusd
-from app.models import Analysis, Note, Organization, Practice, Provider
+from app.models import Analysis, Note, Organization, Practice, Provider, SourceRead
 from app.models.file_reads import FileRead
 from app.models.quality import AuditProject, AuditRuleDraft, EvalRun
 from app.models.rule_answers import AuditRuleCheck
@@ -130,21 +130,34 @@ async def expenditure(db: AsyncSession, *, start: date, end: date, scope: SpendS
 async def _other_calls(db: AsyncSession, bounds: tuple[datetime, datetime], scoped: list[str] | None) -> dict[str, Any]:
     drafted = AuditRuleDraft.created_at
     finished = func.coalesce(EvalRun.finished_at, EvalRun.created_at)
+    asked = func.coalesce(SourceRead.finished_at, SourceRead.started_at, SourceRead.requested_at)
     drafts = [drafted >= bounds[0], drafted < bounds[1]]
+    splits = [asked >= bounds[0], asked < bounds[1], _tokens_of(SourceRead) > 0]
     runs = [finished >= bounds[0], finished < bounds[1]]
     if scoped is not None:
         drafts.append(AuditRuleDraft.practice_id.in_(scoped))
         runs.append(EvalRun.practice_id.in_(scoped))
-    return {"rule_drafts": await _draft_spend(db, drafts), "evaluations": await _evaluation_spend(db, runs)}
+        splits.append(SourceRead.practice_id.in_(scoped))
+    return {
+        "rule_drafts": await _table_spend(db, AuditRuleDraft, drafts),
+        "evaluations": await _evaluation_spend(db, runs),
+        "file_splits": await _table_spend(db, SourceRead, splits),
+    }
 
 
-async def _draft_spend(db: AsyncSession, conditions: list[ColumnElement[bool]]) -> dict[str, Any]:
+def _tokens_of(table: type[AuditRuleDraft] | type[SourceRead]) -> ColumnElement[int]:
+    return func.coalesce(table.input_tokens, 0) + func.coalesce(table.output_tokens, 0)
+
+
+async def _table_spend(
+    db: AsyncSession, table: type[AuditRuleDraft] | type[SourceRead], conditions: list[ColumnElement[bool]]
+) -> dict[str, Any]:
     query = select(
-        func.count(AuditRuleDraft.id),
-        func.coalesce(func.sum(AuditRuleDraft.input_tokens), 0),
-        func.coalesce(func.sum(AuditRuleDraft.output_tokens), 0),
-        func.coalesce(func.sum(AuditRuleDraft.cost_microusd), 0),
-        func.count(AuditRuleDraft.id).filter(AuditRuleDraft.cost_microusd.is_(None)),
+        func.count(table.id),
+        func.coalesce(func.sum(table.input_tokens), 0),
+        func.coalesce(func.sum(table.output_tokens), 0),
+        func.coalesce(func.sum(table.cost_microusd), 0),
+        func.count(table.id).filter(table.cost_microusd.is_(None)),
     ).where(*conditions)
     calls, input_tokens, output_tokens, cost, unpriced = (int(value) for value in (await db.execute(query)).one())
     return _call_spend(calls, input_tokens, output_tokens, cost, unpriced)

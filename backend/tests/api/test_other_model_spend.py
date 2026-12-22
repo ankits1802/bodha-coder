@@ -6,10 +6,11 @@ from sqlalchemy import select
 
 from app.core.config import DEFAULT_GEMINI_MODEL
 from app.core.db import SessionFactory
-from app.models import EvalRun, User
+from app.models import EvalRun, SourceRead, User
 from app.models.quality import AuditRuleDraft
 from tests.api.spend_helpers import hq_headers
 from tests.builders import practice_with_provider
+from tests.sources import held_and_read
 
 PATH = "/api/hq/expenditure"
 ADMIN = "admin@lakeside.example.com"
@@ -72,4 +73,30 @@ async def test_rule_drafts_and_evaluation_reads_are_counted_in_the_spend_report(
             "cost_usd": 0.06,
             "unpriced_calls": 0,
         },
+        "file_splits": {
+            "calls": 0,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0,
+            "unpriced_calls": 0,
+        },
+    }
+
+
+async def test_finding_the_notes_in_a_file_is_counted_in_the_spend_report(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    source = await held_and_read(harness, icd_catalog, practice.admin)
+    async with SessionFactory() as db:
+        [read] = (await db.scalars(select(SourceRead).where(SourceRead.source_id == source["id"]))).all()
+        read.input_tokens, read.output_tokens, read.cost_microusd = 12_000, 900, 30_000
+        await db.commit()
+
+    report = (await harness.client.get(PATH, headers=await hq_headers(harness), params=_around_today())).json()
+
+    assert report["other_calls"]["file_splits"] == {
+        "calls": 1,
+        "input_tokens": 12_000,
+        "output_tokens": 900,
+        "cost_usd": 0.03,
+        "unpriced_calls": 0,
     }

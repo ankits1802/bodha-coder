@@ -50,7 +50,7 @@ async def source_detail(db: AsyncSession, actor: Actor, source_id: str) -> dict[
         "proposed": [_note_view(note) for note in proposed],
         "left_out": [page for page in range(1, source.pages + 1) if page not in used] if proposed else [],
         "chosen": split.notes if split else [],
-        "parts": _part_views(parts, await _outcomes(db, parts)),
+        "parts": _part_views(source, parts, await _outcomes(db, parts)),
     }
 
 
@@ -75,12 +75,14 @@ def _note_view(note: ProposedNote) -> dict[str, Any]:
     }
 
 
-def _part_views(parts: Sequence[SourcePart], outcomes: Mapping[str, SourceNote]) -> list[dict[str, Any]]:
+def _part_views(
+    source: SourceFile, parts: Sequence[SourcePart], outcomes: Mapping[str, SourceNote]
+) -> list[dict[str, Any]]:
     notes = [part for part in parts if part.kind == "note"]
     return [
         {
             "id": part.id,
-            "name": part_name(part, len(notes)),
+            "name": part_name(source, part, len(notes)),
             "pages": part.pages,
             "outcome": outcomes[part.id].outcome if part.id in outcomes else None,
             "note_id": outcomes[part.id].note_id if part.id in outcomes else None,

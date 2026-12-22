@@ -32,6 +32,7 @@ from app.services.claimed_jobs import (
 )
 from app.services.scanned_reads import read_pages
 from app.services.source_boundaries import ProposedSplit, proposed_split
+from app.services.source_splits import split_as_one
 
 __all__ = [
     "claim_source_read",
@@ -72,13 +73,15 @@ async def run_source_read(db: AsyncSession, read: SourceRead, deps: AnalysisDeps
     _keep_answer(read, found, deps.prices)
     source = await db.get_one(SourceFile, read.source_id, with_for_update=True, populate_existing=True)
     if source.state == "reading":
-        source.state = _settled_state(proposed_split(readings, today=today))
+        if _is_one_note(proposed_split(readings, today=today)):
+            await split_as_one(db, source)
+        else:
+            source.state = "waiting"
     await db.commit()
 
 
-def _settled_state(split: ProposedSplit) -> str:
-    one_note = len(split.notes) == 1 and not split.left_out and not split.needs_check
-    return "whole" if one_note else "waiting"
+def _is_one_note(split: ProposedSplit) -> bool:
+    return len(split.notes) == 1 and not split.left_out and not split.needs_check
 
 
 async def _read_windows(deps: AnalysisDeps, pdf: bytes) -> list[WindowReading]:

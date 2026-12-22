@@ -65,7 +65,9 @@ class _Placing:
     named: Mapping[str, SourcePart]
 
 
-def part_name(part: SourcePart, count: int) -> str:
+def part_name(source: SourceFile, part: SourcePart, count: int) -> str:
+    if len(part.pages) == source.pages:
+        return f"{source.file_name.rsplit('.', 1)[0]}.pdf"
     return f"Note {part.position} of {count}, {_page_words(part.pages)}.pdf"
 
 
@@ -86,7 +88,7 @@ async def part_files(
     source = await source_for(db, actor, source_id)
     parts, count = await _chosen_parts(db, source, part_ids)
     await db.commit()
-    return [PreviewFile(part_name(part, count), await store.get(str(part.file_key))) for part in parts]
+    return [PreviewFile(part_name(source, part, count), await store.get(str(part.file_key))) for part in parts]
 
 
 async def _chosen_parts(
@@ -108,7 +110,7 @@ async def place_parts(
     source = await source_for(db, actor, source_id)
     asked = {part.part_id: part for part in sent.parts}
     parts, count = await _chosen_parts(db, source, list(asked))
-    placing = _Placing(store, actor, source, sent, {part_name(part, count): part for part in parts})
+    placing = _Placing(store, actor, source, sent, {part_name(source, part, count): part for part in parts})
     left = {part_id: (part.leave_out, None) for part_id, part in asked.items() if part.leave_out is not None}
     await _record_outcomes(db, source, left)
     added = [(name, part) for name, part in placing.named.items() if part.id not in left]

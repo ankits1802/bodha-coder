@@ -26,7 +26,7 @@ __all__ = [
 ]
 
 SOURCE_KINDS = ("pdf", "word")
-SOURCE_STATES = ("reading", "waiting", "splitting", "placing", "split", "whole", "removed", "failed")
+SOURCE_STATES = ("reading", "waiting", "splitting", "placing", "split", "removed", "failed")
 READ_STATUSES = ("queued", "running", "answered", "failed")
 SPLIT_REASONS = ("bodha", "person", "changed", "undone", "whole")
 PART_KINDS = ("note", "left_out")

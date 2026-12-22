@@ -10,7 +10,7 @@ from app.ai.file_fields import FILE_TEXT_LIMIT, SEVERAL_NOTES, UNSURE_NOTES, Fil
 from app.core.config import BACKGROUND_MODEL_SECONDS
 from app.core.deadlines import Deadline
 from app.core.errors import Invalid
-from app.models import Practice, SourceFile, SourcePart
+from app.models import Practice, SourcePart
 from app.services.file_reads import (
     FieldReader,
     FileReading,
@@ -58,15 +58,10 @@ async def settled_digests(db: AsyncSession, practice_id: str, digests: Collectio
     if not digests:
         return set()
     wanted = sorted(digests)
-    whole = await db.scalars(
-        select(SourceFile.sha256).where(
-            SourceFile.practice_id == practice_id, SourceFile.sha256.in_(wanted), SourceFile.state == "whole"
-        )
-    )
     parts = await db.scalars(
         select(SourcePart.sha256).where(SourcePart.practice_id == practice_id, SourcePart.sha256.in_(wanted))
     )
-    return {digest for digest in (*whole.all(), *parts.all()) if digest}
+    return {digest for digest in parts.all() if digest}
 
 
 async def holds_several(db: AsyncSession, practice_id: str, sha256: str) -> bool:

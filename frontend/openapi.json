@@ -16559,13 +16559,17 @@
           "evaluations": {
             "$ref": "#/components/schemas/CallSpend"
           },
+          "file_splits": {
+            "$ref": "#/components/schemas/CallSpend"
+          },
           "rule_drafts": {
             "$ref": "#/components/schemas/CallSpend"
           }
         },
         "required": [
           "rule_drafts",
-          "evaluations"
+          "evaluations",
+          "file_splits"
         ],
         "title": "OtherCallSpend",
         "type": "object"
@@ -25674,7 +25678,6 @@
               "splitting",
               "placing",
               "split",
-              "whole",
               "removed",
               "failed"
             ],
@@ -25822,7 +25825,6 @@
               "splitting",
               "placing",
               "split",
-              "whole",
               "removed",
               "failed"
             ],

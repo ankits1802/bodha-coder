@@ -29,7 +29,6 @@ from app.services.upload_runs import system_run
 __all__ = [
     "MAX_SOURCE_PAGES",
     "OPEN_STATES",
-    "SETTLED_STATES",
     "Arrival",
     "SentSource",
     "hold_arrival",
@@ -43,7 +42,6 @@ __all__ = [
 MAX_SOURCE_PAGES = 400
 ONE_FILE = "uq_source_files_practice_project_sha256"
 OPEN_STATES = ("reading", "waiting", "splitting", "placing", "failed")
-SETTLED_STATES = ("whole", "split")
 REMOVABLE = ("waiting", "placing", "failed")
 HELD_TO_SPLIT = "held a file to split"
 ALREADY_UPLOADED = "this file was already uploaded"

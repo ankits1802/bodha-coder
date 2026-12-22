@@ -44,13 +44,23 @@ async def test_a_held_file_waits_with_the_notes_found_in_it(harness, icd_catalog
     assert await notes_of(practice.id) == []
 
 
-async def test_a_file_found_to_hold_one_note_needs_nobody(harness, icd_catalog):
+async def test_a_file_found_to_hold_one_note_is_placed_as_it_came(harness, icd_catalog):
     practice = await practice_with_provider(harness)
+    data = pages_pdf([ANA, ANA_NEXT])
 
-    source = await held_and_read(harness, icd_catalog, practice.admin, data=pages_pdf([ANA, ANA_NEXT]))
+    source = await held_and_read(harness, icd_catalog, practice.admin, data=data)
 
-    assert source["state"] == "whole"
-    assert (await harness.client.get("/api/sources", headers=practice.admin)).json() == []
+    assert source["state"] == "splitting"
+    assert await split_next(harness, icd_catalog) is True
+    ready = await detail(harness, practice.admin, source["id"])
+    assert ready["state"] == "placing"
+    [part] = ready["parts"]
+    assert (part["name"], part["pages"]) == (CLINIC_FILE, [1, 2])
+    done = await place(harness, practice.admin, ready, [placed(part, practice.provider_id, "2026-11-20")])
+    assert done.status_code == 200, done.text
+    [note] = await notes_of(practice.id)
+    assert harness.store.objects[note.file_key] == data
+    assert (await detail(harness, practice.admin, source["id"]))["state"] == "split"
 
 
 async def test_each_note_of_a_split_gets_a_file_of_only_its_pages_and_never_the_name_of_the_original(
@@ -142,7 +152,8 @@ async def test_an_upload_that_holds_several_notes_is_refused_until_it_is_kept_as
     assert refused.status_code == 422 and "holds several notes" in refused.text
     source = await held_and_read(harness, icd_catalog, practice.admin)
     kept = await harness.client.post(f"/api/sources/{source['id']}/whole", headers=practice.admin, json={"revision": 0})
-    assert (kept.status_code, kept.json()["state"]) == (200, "whole")
+    assert (kept.status_code, kept.json()["state"]) == (200, "splitting")
+    assert await split_next(harness, icd_catalog) is True
     assert (await upload()).status_code == 200
     assert len(await notes_of(practice.id)) == 1
 

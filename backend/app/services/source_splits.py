@@ -26,12 +26,12 @@ __all__ = [
     "current_split",
     "keep_whole",
     "make_next_split",
+    "split_as_one",
     "split_parts",
 ]
 
 MAX_SOURCE_NOTES = 100
 SPLITTABLE = ("waiting", "placing", "failed")
-KEEPABLE = ("waiting", "placing", "failed")
 NOT_WAITING = "this file is not waiting to be split"
 CHANGED = "someone else changed this split; open it again"
 NOTES_MADE = "notes were already made from this file"
@@ -73,13 +73,31 @@ async def confirm_split(
 
 async def keep_whole(db: AsyncSession, actor: Actor, source_id: str, *, revision: int) -> SourceFile:
     source = await source_for(db, actor, source_id, locked=True)
-    if source.state not in KEEPABLE:
+    if source.state not in SPLITTABLE:
         raise Conflict(NOT_WAITING)
-    await _next_split(db, actor, source, [list(range(1, source.pages + 1))], reason="whole", revision=revision)
-    source.state, source.error = "whole", None
+    await _next_split(db, actor, source, [_every_page(source)], reason="whole", revision=revision)
+    source.state, source.error = "splitting", None
     record_access(db, actor, "kept a file as one note", detail=f"file {source.id}")
     await db.commit()
     return source
+
+
+async def split_as_one(db: AsyncSession, source: SourceFile) -> None:
+    latest = await current_split(db, source.id)
+    db.add(
+        SourceSplit(
+            practice_id=source.practice_id,
+            source_id=source.id,
+            revision=latest.revision + 1 if latest else 1,
+            reason="bodha",
+            notes=[_every_page(source)],
+        )
+    )
+    source.state = "splitting"
+
+
+def _every_page(source: SourceFile) -> list[int]:
+    return list(range(1, source.pages + 1))
 
 
 def _checked_notes(notes: Sequence[Sequence[int]], count: int) -> list[list[int]]:
@@ -146,8 +164,10 @@ async def make_next_split(db: AsyncSession, store: ObjectStore) -> bool:
 
 
 async def _made_files(store: ObjectStore, source: SourceFile, split: SourceSplit) -> list[MadeFile]:
-    original = await store.get(source_file_key(source.practice_id, source.id))
-    made = []
+    original_key = source_file_key(source.practice_id, source.id)
+    if split.notes == [_every_page(source)]:
+        return [MadeFile(1, tuple(split.notes[0]), original_key, source.sha256)]
+    original, made = await store.get(original_key), []
     for position, pages in enumerate(split.notes, start=1):
         data = await documents.split_pdf(original, pages)
         key = source_note_key(source.practice_id, source.id, split.revision, position)
