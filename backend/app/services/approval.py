@@ -11,14 +11,16 @@ from app.adapters.seal_keys import RecordSigner
 from app.codes.billing_codes import Code, format_code_list
 from app.core.deps import Actor
 from app.core.errors import Conflict, Forbidden, Invalid
-from app.models import AddendumRequest, CodeSet, Decision, Note, Provider, utcnow
+from app.models import AddendumRequest, CodeSet, Note, Provider, utcnow
 from app.models.review_rounds import AGREED, CHANGED
 from app.services.audit_guard import is_audit_note
 from app.services.audit_log import record_access
 from app.services.audit_verdicts import AUDITED_ACTION, Verdict, record_verdict, verdict_detail
 from app.services.billed_code_checks import keeps_with_reason
 from app.services.claim_snapshots import approver_of, write_snapshot
+from app.services.claim_versions import refuse_changed_claim
 from app.services.code_sets import next_revision
+from app.services.compliance_clearance import clear_note
 from app.services.compliance_queries import FLAGGER_REFUSED
 from app.services.finding import VISIT_KIND
 from app.services.findings import Finding
@@ -40,6 +42,7 @@ from app.services.same_visits import held_note_ids, open_same_visits
 from app.services.sealed_records import APPROVAL_EVENT, COMPLIANCE_EVENT
 from app.services.sealing import person_signer, seal_snapshot
 from app.services.signatures import person_signature
+from app.services.standing_choices import standing_decisions
 
 __all__ = [
     "APPROVED_REASON",
@@ -87,6 +90,7 @@ class Signing:
     statement: str
     basis: str | None = None
     round_id: str | None = None
+    claim_seen: str | None = None
 
 
 @dataclass(frozen=True)
@@ -106,10 +110,11 @@ async def approve(
     reason: str = APPROVED_REASON,
     event: str = APPROVAL_EVENT,
     held: Set[str] | None = None,
+    claim_seen: str | None = None,
 ) -> Note:
-    signing = Signing(reason, event, SIGNED_STATEMENTS[reason])
+    signing = Signing(reason, event, SIGNED_STATEMENTS[reason], claim_seen=claim_seen)
     approval = await _signed_approval(db, signer, actor, note_id, signing, held=held)
-    agreed = agrees_with_bodha(approval.findings, await current_decisions(db, note_id))
+    agreed = agrees_with_bodha(approval.findings, await current_decisions(db, approval.note, approval.findings))
     await on_approved(db, approval.note, SampleCheck(AGREED if agreed else CHANGED, actor.user.id))
     if approval.request is not None:
         await send_now(db, messenger, await db.get_one(Provider, approval.request.provider_id), utcnow())
@@ -134,8 +139,9 @@ async def _signed_approval(
         raise Conflict(AWAITING_COMPLIANCE)
     signature = await person_signature(db, actor)
     findings = await current_findings(db, note)
-    await _refuse_unready(db, note, findings, held)
     codes = await current_claim(db, note)
+    refuse_changed_claim(note, codes, signing.claim_seen)
+    await _refuse_unready(db, note, findings, held)
     if not codes:
         raise Conflict("there are no codes to bill")
     if is_audit_note(note):
@@ -162,8 +168,15 @@ async def _audit_verdict(
 
 
 async def approve_many(
-    db: AsyncSession, messenger: Messenger, signer: RecordSigner, actor: Actor, note_ids: list[str]
+    db: AsyncSession,
+    messenger: Messenger,
+    signer: RecordSigner,
+    actor: Actor,
+    note_ids: list[str],
+    *,
+    readings: Mapping[str, str] | None = None,
 ) -> list[str]:
+    seen = readings or {}
     await person_signature(db, actor)
     notes = [await note_for(db, actor, note_id) for note_id in dict.fromkeys(note_ids)]
     if any(note.returned_at is not None for note in notes):
@@ -172,7 +185,8 @@ async def approve_many(
     approved: list[str] = []
     for note in notes:
         await db.refresh(note)
-        if note.lane != APPROVE_LANE or note.id in held or await kept_by_round(db, note):
+        reread = note.current_analysis_id != seen.get(note.id, note.current_analysis_id)
+        if note.lane != APPROVE_LANE or reread or note.id in held or await kept_by_round(db, note):
             continue
         await approve(db, messenger, signer, actor, note.id, held=held)
         approved.append(note.id)
@@ -189,6 +203,7 @@ async def compliance_decision(
     decision: str,
     reason: str | None,
     override: OverrideReason | None = None,
+    claim_seen: str | None = None,
 ) -> Note:
     if decision not in COMPLIANCE_DECISIONS:
         raise Invalid(f"{decision} is not a compliance decision")
@@ -197,6 +212,7 @@ async def compliance_decision(
         raise Conflict("this note is not waiting for compliance")
     if note.flagged_by == actor.user.id:
         raise Forbidden(FLAGGER_REFUSED)
+    refuse_changed_claim(note, await current_claim(db, note), claim_seen)
     if decision == "keep":
         if not reason:
             raise Invalid("explain why the billed level is kept")
@@ -205,7 +221,7 @@ async def compliance_decision(
         await db.flush()
     if reason:
         record_access(db, actor, f"compliance {decision}", note_id=note.id, detail=reason)
-    note.compliance_cleared_by = actor.user.id
+    clear_note(note, actor.user.id)
     reason_given = f"compliance {decision}"
     return await approve(db, messenger, signer, actor, note_id, reason=reason_given, event=COMPLIANCE_EVENT)
 
@@ -218,17 +234,13 @@ def is_unconfirmed(finding: Finding, reasoned: Mapping[str, Reasoned]) -> bool:
     return not (kept and keeps_with_reason(finding))
 
 
-async def latest_reasoned(db: AsyncSession, note_id: str) -> dict[str, Reasoned]:
-    rows = await db.execute(
-        select(Decision.suggestion_key, Decision.choice, Decision.override_reason)
-        .where(Decision.note_id == note_id)
-        .order_by(Decision.created_at)
-    )
-    return {key: Reasoned(key, choice, reason) for key, choice, reason in rows.all()}
+async def latest_reasoned(db: AsyncSession, note: Note, findings: list[Finding]) -> dict[str, Reasoned]:
+    rows = await standing_decisions(db, note, findings)
+    return {row.suggestion_key: Reasoned(row.suggestion_key, row.choice, row.override_reason) for row in rows}
 
 
 async def _refuse_unready(db: AsyncSession, note: Note, findings: list[Finding], held: Set[str] | None) -> None:
-    reasoned = await latest_reasoned(db, note.id)
+    reasoned = await latest_reasoned(db, note, findings)
     if any(is_unconfirmed(item, reasoned) for item in findings):
         raise Conflict(UNCONFIRMED_REFUSAL)
     if await _held_for_provider(db, note.id):

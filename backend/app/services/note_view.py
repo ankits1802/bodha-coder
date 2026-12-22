@@ -20,6 +20,7 @@ from app.services.audit_scope import OUTSIDE_CODES, SCOPE_ACTOR
 from app.services.audit_verdicts import current_verdict, verdict_view
 from app.services.audit_wording import aligned_audit
 from app.services.billed_from_note import billed_source, code_waiting_in_note
+from app.services.claim_versions import claim_version
 from app.services.code_sets import latest_codes
 from app.services.documentation_view import documentation_view
 from app.services.estimates import note_estimate
@@ -46,6 +47,7 @@ from app.services.review_actions import allowed_choices, current_claim, note_for
 from app.services.round_members import live_membership
 from app.services.routing import choices_for
 from app.services.same_visits import open_same_visits
+from app.services.standing_choices import standing_decisions
 from app.services.worklists import assignee_name, summary
 
 PROVIDER_FIELDS = ("id", "name", "credential", "specialty", "channel")
@@ -64,17 +66,15 @@ async def note_detail(db: AsyncSession, store: ObjectStore, actor: Actor, note_i
     note = await note_for(db, actor, note_id)
     provider = await db.get_one(Provider, note.provider_id)
     findings = await current_findings(db, note)
-    latest = await _latest_decisions(db, note.id)
+    latest = {row.suggestion_key: row for row in await standing_decisions(db, note, findings)}
     choices = choices_for(findings, {key: row.choice for key, row in latest.items()})
     analysis = await db.get(Analysis, note.current_analysis_id) if note.current_analysis_id else None
     claim = await current_claim(db, note) if analysis else ()
     record_access(db, actor, "opened note", note_id=note.id)
     await db.commit()
-    marks = FindingMarks(
-        latest=latest,
-        again=set(await undecided_items(db, note, findings)),
-        amounts=amount_changes(await _claim_context(db, note, findings, choices)),
-    )
+    again = set(await undecided_items(db, note, findings))
+    amounts = amount_changes(await _claim_context(db, note, findings, choices))
+    marks = FindingMarks(latest=latest, again=again, amounts=amounts)
     visit = next((finding for finding in findings if finding.kind == VISIT_KIND), None)
     audit = aligned_audit((analysis.report or {}).get("audit"), visit) if analysis else None
     return {
@@ -90,6 +90,7 @@ async def note_detail(db: AsyncSession, store: ObjectStore, actor: Actor, note_i
         "findings": [_finding(finding, choices[finding.key], marks) for finding in findings],
         "visit_ladder": visit_ladder_for(visit.code_before, visit.code_after) if visit else None,
         "claim": [code.label() for code in claim],
+        "claim_version": claim_version(note, claim) if analysis else None,
         "estimate": await note_estimate(db, note, claim) if analysis else None,
         "history": {**await note_history(db, note.id, note.practice_id), "returns": await return_records(db, note.id)},
         "requests": await _requests(db, note.id),
@@ -201,11 +202,6 @@ async def _returned(db: AsyncSession, note: Note) -> dict[str, Any] | None:
         "at": opened.created_at.isoformat(),
         "items": len(opened.finding_keys),
     }
-
-
-async def _latest_decisions(db: AsyncSession, note_id: str) -> dict[str, Decision]:
-    rows = await db.scalars(select(Decision).where(Decision.note_id == note_id).order_by(Decision.created_at))
-    return {row.suggestion_key: row for row in rows}
 
 
 def _finding(finding: Finding, choice: str, marks: FindingMarks) -> dict[str, Any]:

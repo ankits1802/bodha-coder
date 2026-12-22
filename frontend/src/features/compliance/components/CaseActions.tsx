@@ -18,18 +18,19 @@ type CaseDecision = keyof typeof COMPLIANCE_TEXT.decided;
 interface CaseActionsProps {
   noteId: string;
   facts: CaseFacts | null;
+  claimVersion: string | null;
   canDecide: boolean;
   onDecided: (message: string) => void;
 }
 
-export function CaseActions({ noteId, facts, canDecide, onDecided }: CaseActionsProps) {
+export function CaseActions({ noteId, facts, claimVersion, canDecide, onDecided }: CaseActionsProps) {
   const decide = useAction(decideCompliance);
   const [keeping, setKeeping] = useState(false);
   const canAsk = useSession().user?.practice?.can_ask_providers === true;
   const changed = facts?.billed && facts.supported && facts.billed !== facts.supported;
 
   async function submit(decision: CaseDecision, reason: string | null): Promise<void> {
-    const outcome = await decide.run(noteId, decision, reason);
+    const outcome = await decide.run(noteId, decision, reason, claimVersion);
     if (!outcome.ok) return;
     setKeeping(false);
     onDecided(COMPLIANCE_TEXT.decided[decision]);

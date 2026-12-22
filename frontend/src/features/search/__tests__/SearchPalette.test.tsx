@@ -50,6 +50,7 @@ function note(id: string, patient: string, status: NoteSummary["status"]): NoteS
     visit_type: "Established patient",
     flag_reason: null,
     flagged_by: null,
+    analysis_id: "analysis-1",
     due_at: "2026-11-28T06:00:00Z",
     file_name: `${patient}.pdf`,
     assigned_to: null,

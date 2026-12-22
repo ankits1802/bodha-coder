@@ -129,6 +129,7 @@ class Note(IdMixin, Base):
     flag_reason: Mapped[str | None] = mapped_column(Text)
     flagged_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     compliance_cleared_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    compliance_cleared_analysis_id: Mapped[str | None] = mapped_column(String(36))
     current_analysis_id: Mapped[str | None] = mapped_column(String(36))
     approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     approved_at: Mapped[datetime | None] = timestamp()

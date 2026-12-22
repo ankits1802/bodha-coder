@@ -32,6 +32,8 @@ from app.services.worklists import ASSIGNED_PATTERN, DUE_SORT, QUEUE_SORTS
 
 RENAME_INPUT_LENGTH = 200
 IMPORT_CSV_CHARACTERS = 500_000
+ID_LENGTH = 36
+CLAIM_VERSION_LENGTH = 64
 
 
 class Body(BaseModel):
@@ -83,6 +85,7 @@ class OverrideBody(Body):
 class DecisionsBody(Body):
     choices: dict[str, Literal["accept", "keep", "ask", "add", "skip"]] = Field(min_length=1)
     reasons: dict[str, OverrideBody] = Field(default_factory=dict)
+    analysis_id: str | None = Field(default=None, max_length=ID_LENGTH)
 
 
 class BilledBody(Body):
@@ -108,10 +111,16 @@ class ComplianceBody(Body):
     decision: Literal[COMPLIANCE_DECISIONS]
     reason: str | None = Field(default=None, max_length=ACCESS_DETAIL_LENGTH)
     override: OverrideBody | None = None
+    claim_version: str | None = Field(default=None, max_length=CLAIM_VERSION_LENGTH)
+
+
+class ApproveBody(Body):
+    claim_version: str | None = Field(default=None, max_length=CLAIM_VERSION_LENGTH)
 
 
 class BulkApproveBody(Body):
     note_ids: list[str] = Field(min_length=1, max_length=200)
+    readings: dict[str, str] = Field(default_factory=dict, max_length=200)
 
 
 class BulkReopenBody(Body):

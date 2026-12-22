@@ -45,7 +45,8 @@ async def ask_provider(api: Api, caller: Caller, note_id: str) -> str:
         note = await db.get_one(Note, note_id)
         findings = await current_findings(db, note)
         keys = [
-            item.key for item in open_questions(findings, choices_for(findings, await current_decisions(db, note_id)))
+            item.key
+            for item in open_questions(findings, choices_for(findings, await current_decisions(db, note, findings)))
         ]
     if not keys:
         raise SeedFailed(f"note {note_id} has no open question to ask its provider")

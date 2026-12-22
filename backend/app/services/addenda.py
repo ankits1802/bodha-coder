@@ -187,7 +187,7 @@ async def _chosen_questions(db: AsyncSession, note: Note, edits: list[QuestionEd
     if not edits:
         return []
     findings = await current_findings(db, note)
-    choices = choices_for(findings, await current_decisions(db, note.id))
+    choices = choices_for(findings, await current_decisions(db, note, findings))
     open_items = {item.key: item for item in open_questions(findings, choices)}
     if any(edit.key not in open_items for edit in edits):
         raise Invalid("choose at least one open question")

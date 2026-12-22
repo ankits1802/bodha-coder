@@ -14,9 +14,10 @@ from app.services.audit_wording import aligned_audit
 from app.services.compliance_queries import refuse_query_sender
 from app.services.finding import VISIT_KIND, Finding
 from app.services.fix_items import FixItem, fix_identity, fix_items
-from app.services.placement import current_decisions, current_findings
+from app.services.placement import current_findings
 from app.services.query_governance import repeat_query_blocked
 from app.services.review_actions import new_decision, open_note
+from app.services.standing_choices import note_decisions
 from app.services.written_questions import WrittenInput
 
 __all__ = [
@@ -61,7 +62,7 @@ async def note_fix_items(db: AsyncSession, note: Note, findings: Sequence[Findin
 
 async def fix_states(db: AsyncSession, note: Note, items: Sequence[FixItem]) -> list[FixState]:
     asked = set(await repeat_query_blocked(db, note, [key for item in items for key in item.asked_keys]))
-    decided = await current_decisions(db, note.id)
+    decided = {row.suggestion_key: row.choice for row in await note_decisions(db, note.id)}
     states = []
     for item in items:
         sent = any(key in asked for key in item.asked_keys)

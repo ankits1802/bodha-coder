@@ -10,6 +10,7 @@ export interface Decisions {
   choose: (finding: Finding, choice: Choice, override?: OverrideChoice) => void;
   acceptAll: (findings: Finding[]) => void;
   saved: () => Promise<boolean>;
+  claimVersion: () => string | null;
   savingKey: string | null;
   error: string | null;
 }
@@ -23,6 +24,7 @@ export function useDecisions(
 ): Decisions {
   const noteId = detail.note.id;
   const shown = useRef(detail);
+  const version = useRef(detail.claim_version);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const ticket = useRef(0);
   const unsettled = useRef(0);
@@ -34,11 +36,14 @@ export function useDecisions(
   useEffect(() => {
     if (detail === shown.current) return;
     shown.current = detail;
-    if (unsettled.current === 0) showsUnsaved.current = false;
+    if (unsettled.current > 0) return;
+    showsUnsaved.current = false;
+    version.current = detail.claim_version;
   }, [detail]);
 
   function settle(mine: number, next: NoteDetail | null): void {
     unsettled.current -= 1;
+    if (next) version.current = next.claim_version;
     if (mine !== ticket.current) return;
     setSavingKey(null);
     if (next) onReplace(next);
@@ -60,11 +65,12 @@ export function useDecisions(
     ticket.current += 1;
     unsettled.current += 1;
     const mine = ticket.current;
+    const analysisId = optimistic.analysis?.id ?? null;
     if (!showsUnsaved.current) setError(null);
     setSavingKey(savingFor);
     onReplace(optimistic);
     queue.current = queue.current.then(() =>
-      saveDecisions(noteId, choices, reasons).then(
+      saveDecisions(noteId, choices, reasons, analysisId).then(
         (saved) => settle(mine, saved),
         (caught: unknown) => failed(mine, caught),
       ),
@@ -91,5 +97,5 @@ export function useDecisions(
     save(ALL_KEYS, choices, {});
   }
 
-  return { choose, acceptAll, saved, savingKey, error };
+  return { choose, acceptAll, saved, claimVersion: () => version.current, savingKey, error };
 }

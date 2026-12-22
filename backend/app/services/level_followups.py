@@ -29,6 +29,7 @@ from app.services.addenda import question_payload
 from app.services.audit_guard import refuse_audit_note
 from app.services.audit_log import SystemActor, record_provider_access, record_system_access
 from app.services.claim_snapshots import original_billed, snapshot_codes
+from app.services.compliance_clearance import return_unanswered
 from app.services.finding import VISIT_KIND
 from app.services.inbox import Notice, notify
 from app.services.level_questions import LEVEL_SUPPORT_KEY, level_questions
@@ -102,7 +103,9 @@ async def on_level_closed(db: AsyncSession, request: AddendumRequest) -> None:
 async def cancel_open_request(db: AsyncSession, request: AddendumRequest) -> None:
     request.status, request.cancelled_at = "cancelled", utcnow()
     await db.flush()
-    await refresh_placement(db, await db.get_one(Note, request.note_id))
+    note = await db.get_one(Note, request.note_id)
+    await return_unanswered(db, note, request)
+    await refresh_placement(db, note)
     await on_level_closed(db, request)
 
 

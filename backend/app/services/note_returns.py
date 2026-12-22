@@ -1,13 +1,14 @@
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Sequence
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Decision, Note, NoteReturn, User
+from app.models import Note, NoteReturn, User
 from app.services.finding import Finding
+from app.services.standing_choices import standing_decisions
 
 __all__ = ["open_return", "return_records", "undecided_items"]
 
@@ -20,16 +21,13 @@ async def open_return(db: AsyncSession, note: Note) -> NoteReturn | None:
     )
 
 
-async def undecided_items(db: AsyncSession, note: Note, findings: Iterable[Finding]) -> list[str]:
+async def undecided_items(db: AsyncSession, note: Note, findings: Sequence[Finding]) -> list[str]:
     opened = await open_return(db, note)
     if opened is None or note.returned_at is None:
         return []
     present = {finding.key for finding in findings}
-    decided = set(
-        await db.scalars(
-            select(Decision.suggestion_key).where(Decision.note_id == note.id, Decision.created_at > note.returned_at)
-        )
-    )
+    standing = await standing_decisions(db, note, findings)
+    decided = {row.suggestion_key for row in standing if row.created_at > note.returned_at}
     return [key for key in opened.finding_keys if key in present and key not in decided]
 
 

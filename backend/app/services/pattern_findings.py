@@ -12,8 +12,8 @@ from app.models import Analysis, Note, Suggestion
 from app.services.copied_text import copied_text_findings, mark_crossings
 from app.services.finding import Finding
 from app.services.outside_ai import FINDING_KEY, outside_ai_finding
-from app.services.placement import finding_from
 from app.services.repeat_visits import repeat_visit_findings
+from app.services.standing_choices import finding_from
 from app.services.stated_codes import stated_code_findings
 
 __all__ = [

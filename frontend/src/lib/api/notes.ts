@@ -60,20 +60,21 @@ export function saveDecisions(
   noteId: string,
   choices: Record<string, Choice>,
   reasons: Record<string, OverrideChoice> = {},
+  analysisId: string | null = null,
 ): Promise<NoteDetail> {
-  return request<NoteDetail>(notePath(noteId, "/decisions"), { method: "PUT", body: { choices, reasons } });
+  return request<NoteDetail>(notePath(noteId, "/decisions"), { method: "PUT", body: { choices, reasons, analysis_id: analysisId } });
 }
 
 export function saveBilledCodes(noteId: string, codes: string, reason: OverrideChoice): Promise<NoteDetail> {
   return request<NoteDetail>(notePath(noteId, "/billed-codes"), { method: "PUT", body: { codes, reason } });
 }
 
-export function approveNote(noteId: string): Promise<NoteState> {
-  return request<NoteState>(notePath(noteId, "/approve"), { method: "POST" });
+export function approveNote(noteId: string, claimVersion: string | null): Promise<NoteState> {
+  return request<NoteState>(notePath(noteId, "/approve"), { body: { claim_version: claimVersion } });
 }
 
-export function approveNotes(noteIds: string[]): Promise<ApprovedNotes> {
-  return request<ApprovedNotes>("/api/notes/approve", { body: { note_ids: noteIds } });
+export function approveNotes(noteIds: string[], readings: Record<string, string> = {}): Promise<ApprovedNotes> {
+  return request<ApprovedNotes>("/api/notes/approve", { body: { note_ids: noteIds, readings } });
 }
 
 export function flagNote(noteId: string, reason: string): Promise<NoteLane> {
@@ -84,8 +85,9 @@ export function decideCompliance(
   noteId: string,
   decision: ComplianceDecision,
   reason: string | null,
+  claimVersion: string | null,
 ): Promise<ComplianceOutcome> {
-  return request<ComplianceOutcome>(notePath(noteId, "/compliance"), { body: { decision, reason } });
+  return request<ComplianceOutcome>(notePath(noteId, "/compliance"), { body: { decision, reason, claim_version: claimVersion } });
 }
 
 export function getPayers(): Promise<PayerOption[]> {

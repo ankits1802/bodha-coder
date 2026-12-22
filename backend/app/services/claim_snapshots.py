@@ -20,6 +20,7 @@ from app.services.finding import Finding
 from app.services.memberships import member_names
 from app.services.note_texts import current_texts, note_texts
 from app.services.override_reasons import departs_from_bodha
+from app.services.standing_choices import decided_findings, note_decisions
 
 __all__ = [
     "Approver",
@@ -177,8 +178,10 @@ async def _billed_history(db: AsyncSession, note_id: str) -> BilledHistory:
 async def decision_records(db: AsyncSession, note: Note, findings: Sequence[Finding]) -> list[dict[str, Any]]:
     keyed = {finding.key: finding for finding in findings}
     names = await member_names(db, note.practice_id)
-    rows = await db.scalars(select(Decision).where(Decision.note_id == note.id).order_by(Decision.created_at))
-    return [_decision_record(row, keyed.get(row.suggestion_key), names) for row in rows]
+    rows = await note_decisions(db, note.id)
+    seen = await decided_findings(db, rows)
+    shown = [seen.get((row.analysis_id, row.suggestion_key)) or keyed.get(row.suggestion_key) for row in rows]
+    return [_decision_record(row, finding, names) for row, finding in zip(rows, shown, strict=True)]
 
 
 def _decision_record(row: Decision, finding: Finding | None, names: Mapping[str, str]) -> dict[str, Any]:

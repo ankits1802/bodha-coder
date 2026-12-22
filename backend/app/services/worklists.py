@@ -234,6 +234,7 @@ def summary(note: Note, provider_name: str) -> dict[str, Any]:
         "file_name": note.file_name,
         "assigned_to": note.assigned_to,
         "payer": note.payer,
+        "analysis_id": note.current_analysis_id,
     }
 
 

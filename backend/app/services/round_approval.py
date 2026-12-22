@@ -15,11 +15,13 @@ from app.services.approval import APPROVED_REASON, ROUND_STATEMENT, SHARED_ROUND
 from app.services.audit_log import record_activity
 from app.services.billed_from_note import visit_code_from_note
 from app.services.finding import VISIT_KIND
+from app.services.placement import current_decisions, current_findings
 from app.services.provider_channels import reachable_channel
 from app.services.provider_messages import send_now_safely
 from app.services.review_actions import new_decision
 from app.services.review_rounds import ROUND_PAGE, round_for
 from app.services.round_members import live_member, locked_round, skip
+from app.services.routing import choices_for
 from app.services.same_visits import held_note_ids
 from app.services.sealed_records import APPROVAL_EVENT
 
@@ -107,11 +109,20 @@ async def _approve_member(
         skip(member)
         await db.commit()
         return MemberOutcome(approved=False)
-    if plan.raise_level:
-        db.add(new_decision(note, actor, VISIT_KIND, ACCEPT, None))
-        await db.flush()
+    if plan.level_group == BILLED_LOWER:
+        await _record_level(db, note, actor, plan)
     request = await approve_in_round(db, signer, actor, note_id, plan.signing, held=plan.held)
     return MemberOutcome(approved=True, asked=request.provider_id if request is not None else None)
+
+
+async def _record_level(db: AsyncSession, note: Note, actor: Actor, plan: RoundPlan) -> None:
+    findings = await current_findings(db, note)
+    chosen = await current_decisions(db, note, findings)
+    if VISIT_KIND in chosen and not plan.raise_level:
+        return
+    choice = ACCEPT if plan.raise_level else choices_for(findings, chosen)[VISIT_KIND]
+    db.add(new_decision(note, actor, VISIT_KIND, choice, None))
+    await db.flush()
 
 
 async def _approvable(db: AsyncSession, note: Note, member: RoundNote, plan: RoundPlan) -> bool:

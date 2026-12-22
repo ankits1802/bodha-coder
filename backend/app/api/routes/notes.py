@@ -7,6 +7,7 @@ from fastapi.responses import Response
 
 from app.api.blinding import SightedDecider, SightedReader, sighted
 from app.api.bodies import (
+    ApproveBody,
     AssignBody,
     BilledBody,
     BulkApproveBody,
@@ -142,7 +143,7 @@ async def replace_pdf(
 @router.put("/{note_id}/decisions", response_model=NoteDetail)
 async def decide(note_id: str, body: DecisionsBody, db: Db, actor: SightedDecider, store: Store) -> dict[str, Any]:
     reasons = {key: override(reason) for key, reason in body.reasons.items()}
-    await review_actions.decide(db, actor, note_id, body.choices, reasons)
+    await review_actions.decide(db, actor, note_id, body.choices, reasons, analysis_id=body.analysis_id)
     return await note_view.note_detail(db, store, actor, note_id)
 
 
@@ -167,8 +168,11 @@ async def link_diagnoses(note_id: str, body: PointersBody, db: Db, actor: Sighte
 
 
 @router.post("/{note_id}/approve", response_model=NoteState)
-async def approve(note_id: str, db: Db, mail: Mail, signer: Sealer, actor: Approver) -> dict[str, str]:
-    note = await approval.approve(db, mail, signer, actor, note_id)
+async def approve(
+    note_id: str, db: Db, mail: Mail, signer: Sealer, actor: Approver, *, body: ApproveBody | None = None
+) -> dict[str, str]:
+    seen = body.claim_version if body else None
+    note = await approval.approve(db, mail, signer, actor, note_id, claim_seen=seen)
     return {"status": note.status}
 
 
@@ -176,7 +180,7 @@ async def approve(note_id: str, db: Db, mail: Mail, signer: Sealer, actor: Appro
 async def approve_many(
     body: BulkApproveBody, db: Db, mail: Mail, signer: Sealer, actor: Approver
 ) -> dict[str, list[str]]:
-    return {"approved": await approval.approve_many(db, mail, signer, actor, body.note_ids)}
+    return {"approved": await approval.approve_many(db, mail, signer, actor, body.note_ids, readings=body.readings)}
 
 
 @router.post("/assign", response_model=AssignedNotes)
@@ -204,7 +208,15 @@ async def compliance(
 ) -> dict[str, str | None]:
     kept = override(body.override) if body.override else None
     note = await approval.compliance_decision(
-        db, mail, signer, actor, note_id, decision=body.decision, reason=body.reason, override=kept
+        db,
+        mail,
+        signer,
+        actor,
+        note_id,
+        decision=body.decision,
+        reason=body.reason,
+        override=kept,
+        claim_seen=body.claim_version,
     )
     return {"status": note.status, "lane": note.lane}
 

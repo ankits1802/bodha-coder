@@ -53,3 +53,8 @@ Amended by [0104](0104-note-review-in-four-tabs.md): questions have their own ta
 
 Approve (or Confirm) is the primary button even while Bodha's questions are open; Ask for addendum is secondary
 and counts what To fix includes.
+
+## Amended 2026-12-22 by [0161](0161-choices-approvals-and-clearances-follow-the-reading.md)
+
+Compliance's clearance covers the reading it was given on and the one after the signed addendum. It ends with a
+replaced document, a new reason, or a request that expires or is cancelled.

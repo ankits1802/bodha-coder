@@ -7,6 +7,7 @@ from app.core.errors import Conflict, Forbidden
 from app.core.roles import ASKERS, COMPLIANCE
 from app.models import AddendumRequest, Note
 from app.services.audit_log import record_access
+from app.services.compliance_clearance import ASKED_BY_COMPLIANCE, clear_note
 from app.services.note_change_history import record_note_change
 from app.services.request_askers import asker_of
 
@@ -21,7 +22,6 @@ __all__ = [
 ]
 
 COMPLIANCE_LANE = "compliance"
-ASKED_BY_COMPLIANCE = "Asked the provider for an addendum"
 WAITING_FOR_COMPLIANCE = "this note is waiting for compliance"
 FLAGGER_REFUSED = "a note can't be cleared by the person who flagged it"
 ROLE_REFUSED = "your role cannot do this"
@@ -53,5 +53,6 @@ def clear_for_provider(db: AsyncSession, actor: Actor, note: Note) -> None:
         return
     if note.flag_reason is not None:
         record_note_change(db, actor, note, "flag", old=note.flag_reason, new=None, reason=ASKED_BY_COMPLIANCE)
-    note.flag_reason, note.compliance_cleared_by = None, actor.user.id
+    note.flag_reason = None
+    clear_note(note, actor.user.id)
     record_access(db, actor, "compliance ask", note_id=note.id, detail=ASKED_BY_COMPLIANCE)

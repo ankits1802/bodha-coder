@@ -386,6 +386,7 @@ class NoteDetail(View):
     findings: list[Finding]
     visit_ladder: VisitLadder | None
     claim: list[str]
+    claim_version: str | None
     estimate: ClaimEstimates | None
     history: NoteHistory
     requests: list[AddendumRequestView]

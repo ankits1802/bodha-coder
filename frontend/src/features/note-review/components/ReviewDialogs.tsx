@@ -21,13 +21,14 @@ interface ReviewDialogsProps {
   onComplianceDone: (message: string) => void;
   gate: SignatureGate;
   saved: () => Promise<boolean>;
+  claimVersion: () => string | null;
 }
 
 const FLAG_TEXT = { ...REVIEW_TEXT.flagDialog, invalid: REVIEW_TEXT.flagDialog.tooShort };
 const KEEP_TEXT = { ...REVIEW_TEXT.keepDialog, invalid: REVIEW_TEXT.keepDialog.required };
 const FLAG_MAX = 2000;
 
-export function ReviewDialogs({ open, detail, questions, fixes, onClose, onChanged, onComplianceDone, gate, saved }: ReviewDialogsProps) {
+export function ReviewDialogs({ open, detail, questions, fixes, onClose, onChanged, onComplianceDone, gate, saved, claimVersion }: ReviewDialogsProps) {
   const noteId = detail.note.id;
   if (open === "ask") {
     const inCompliance = detail.note.lane === "compliance";
@@ -38,7 +39,7 @@ export function ReviewDialogs({ open, detail, questions, fixes, onClose, onChang
     return <ReasonDialog text={FLAG_TEXT} minLength={3} maxLength={FLAG_MAX} onClose={onClose} onDone={onChanged} submit={(reason) => flagNote(noteId, reason)} />;
   }
   if (open === "keep") {
-    const keep = gate.gated((reason: string) => decideCompliance(noteId, "keep", reason));
+    const keep = gate.gated((reason: string) => decideCompliance(noteId, "keep", reason, claimVersion()));
     return (
       <ReasonDialog
         text={KEEP_TEXT}

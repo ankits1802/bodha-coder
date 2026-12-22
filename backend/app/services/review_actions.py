@@ -19,8 +19,10 @@ from app.services.audit_guard import in_scope
 from app.services.audit_log import record_access
 from app.services.billed_from_note import code_waiting_in_note
 from app.services.claim_status import claim_states, is_open
+from app.services.claim_versions import refuse_other_reading
 from app.services.code_sets import EDITED_BY_PERSON
 from app.services.coding_conventions import encounter_of
+from app.services.compliance_clearance import end_clearance
 from app.services.copied_text import is_templated_time
 from app.services.findings import Finding, build_findings
 from app.services.note_change_history import record_note_change
@@ -28,10 +30,11 @@ from app.services.override_reasons import OverrideReason, departs_from_bodha, re
 from app.services.pattern_findings import kept_outside_ai, pattern_findings
 from app.services.payers import payer_changed
 from app.services.placement import current_decisions, current_findings, refresh_placement
-from app.services.pointer_decisions import POINTER_CHOICE, POINTER_KEY, pointer_key, read_pointer_key
+from app.services.pointer_decisions import POINTER_CHOICE, pointer_key
 from app.services.reading_versions import is_outdated
 from app.services.repeat_visit_refresh import refresh_later_visits
 from app.services.routing import choices_for, claim
+from app.services.standing_choices import standing_pointers
 from app.services.visit_types import VISIT_TYPE_READ, follow_billed_codes
 
 INFO_KINDS = ("cdi_gap", "audit_risk", "audit_finding", "mips")
@@ -90,8 +93,11 @@ async def decide(
     note_id: str,
     choices: Mapping[str, str],
     reasons: Mapping[str, OverrideReason] | None = None,
+    *,
+    analysis_id: str | None = None,
 ) -> Note:
     note = await open_note(db, actor, note_id)
+    refuse_other_reading(note, analysis_id)
     findings = {finding.key: finding for finding in await current_findings(db, note)}
     given = dict(reasons or {})
     stray = sorted(set(given) - set(choices))
@@ -127,18 +133,9 @@ def _decidable(findings: Mapping[str, Finding], key: str, choice: str) -> Findin
 
 async def current_claim(db: AsyncSession, note: Note) -> tuple[Code, ...]:
     findings = await current_findings(db, note)
-    choices = choices_for(findings, await current_decisions(db, note.id))
+    choices = choices_for(findings, await current_decisions(db, note, findings))
     derived = claim(await latest_codes(db, note.id, "billed"), findings, choices)
-    return with_pointers(derived, await stored_pointers(db, note.id))
-
-
-async def stored_pointers(db: AsyncSession, note_id: str) -> dict[str, tuple[str, ...]]:
-    keys = await db.scalars(
-        select(Decision.suggestion_key)
-        .where(Decision.note_id == note_id, Decision.suggestion_key.startswith(POINTER_KEY))
-        .order_by(Decision.created_at)
-    )
-    return dict(parsed for key in keys if (parsed := read_pointer_key(key)) is not None)
+    return with_pointers(derived, await standing_pointers(db, note.id))
 
 
 async def save_pointers(
@@ -158,7 +155,8 @@ async def flag(db: AsyncSession, actor: Actor, note_id: str, reason: str) -> Not
     note = await open_note(db, actor, note_id)
     flagged = reason.strip()[:2000]
     record_note_change(db, actor, note, "flag", old=note.flag_reason, new=flagged)
-    note.flag_reason, note.flagged_by, note.compliance_cleared_by = flagged, actor.user.id, None
+    note.flag_reason, note.flagged_by = flagged, actor.user.id
+    end_clearance(note)
     note.returned_at = None
     await refresh_placement(db, note)
     record_access(db, actor, "flagged for compliance", note_id=note.id, detail=reason.strip()[:300])

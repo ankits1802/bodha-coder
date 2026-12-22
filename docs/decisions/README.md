@@ -73,7 +73,7 @@ line; their date is the commit that added them.
 | [0063](0063-longer-sign-in.md) | People stay signed in for days, not minutes | 2026-11-28 | current |
 | [0064](0064-everyone-uploads.md) | Everyone in a practice can upload, and the drop area is always in view | 2026-11-28 | amended by [0089](0089-provider-accounts.md) |
 | [0065](0065-appearance.md) | Appearance: theme, text size and reduce motion for each person | 2026-11-28 | amended by [0087](0087-wider-screens-and-quicker-setup.md), [0103](0103-small-items-of-6-december.md) |
-| [0066](0066-ask-for-addendum-and-questions-first.md) | Ask for addendum replaces Return to coder, and questions come first in the review | 2026-11-30 | amended by [0070](0070-written-questions-and-the-summary.md), [0102](0102-engineering-leftovers-of-6-december.md), [0104](0104-note-review-in-four-tabs.md), [0112](0112-note-review-after-12-december.md) |
+| [0066](0066-ask-for-addendum-and-questions-first.md) | Ask for addendum replaces Return to coder, and questions come first in the review | 2026-11-30 | amended by [0070](0070-written-questions-and-the-summary.md), [0102](0102-engineering-leftovers-of-6-december.md), [0104](0104-note-review-in-four-tabs.md), [0112](0112-note-review-after-12-december.md), [0161](0161-choices-approvals-and-clearances-follow-the-reading.md) |
 | [0067](0067-billed-level-rails-and-cdi-against-billed-codes.md) | The billed visit level is checked, not repeated, and the CDI review reads the billed codes | 2026-11-30 | amended by [0078](0078-evidence-locked-visit-levels.md), [0103](0103-small-items-of-6-december.md) |
 | [0068](0068-word-notes.md) | Word (.docx) notes are set into a PDF where they arrive | 2026-11-30 | amended by [0102](0102-engineering-leftovers-of-6-december.md) |
 | [0069](0069-providers-by-month.md) | Providers by month on Insights | 2026-11-30 | amended by [0073](0073-flagged-providers-on-compliance.md), [0083](0083-copied-text-across-notes.md), [0093](0093-provider-answers-round-agreement-and-remind-all.md), [0103](0103-small-items-of-6-december.md) |
@@ -158,6 +158,7 @@ line; their date is the commit that added them.
 | [0150](0150-leaving-combined-billing-and-engine-guards.md) | Leaving combined billing bills the organization's period, and four engine guards | 2026-12-17 | current |
 | [0151](0151-verified-total-time-may-raise-one-level.md) | A verified total time may raise a visit one level | 2026-12-17 | amended by [0152](0152-a-raise-and-the-prolonged-code-beside-it.md) |
 | [0152](0152-a-raise-and-the-prolonged-code-beside-it.md) | A raise and the prolonged code beside it | 2026-12-17 | current |
+| [0161](0161-choices-approvals-and-clearances-follow-the-reading.md) | Choices, approvals and clearances follow the reading they were made on | 2026-12-22 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

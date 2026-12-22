@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import VOIDED, AddendumRequest, Decision, Note, ProviderAttestation, Suggestion
+from app.models import VOIDED, AddendumRequest, Note, ProviderAttestation, Suggestion
 from app.models.notes import AUDITED
 from app.models.review_rounds import CHANGED
 from app.services.audit_guard import is_audit_note
@@ -14,6 +14,7 @@ from app.services.auto_approval import approve_if_eligible
 from app.services.auto_assignment import assign_on_placement
 from app.services.billed_from_note import visit_code_from_note
 from app.services.code_sets import codes_edited, latest_codes
+from app.services.compliance_clearance import carry_clearance, clearance_holds
 from app.services.estimates import impact_cents
 from app.services.findings import Finding
 from app.services.override_reasons import agrees_with_bodha
@@ -28,29 +29,12 @@ from app.services.routing import (
     without_provider,
 )
 from app.services.same_visits import open_same_visits, same_visit_partners
+from app.services.standing_choices import finding_from, standing_decisions
 
 SETTLED_STATUSES = ("approved", "exported")
 KEPT_ANSWER = "keep"
 READY = "ready"
 FROZEN_STATUSES = (*SETTLED_STATUSES, VOIDED, AUDITED)
-
-
-def finding_from(row: Suggestion) -> Finding:
-    detail = dict(row.detail)
-    default_choice = detail.pop("default_choice", "accept")
-    return Finding(
-        kind=row.kind,
-        key=row.key,
-        action=row.action,
-        title=row.title,
-        reasoning=row.reasoning,
-        code_before=row.code_before,
-        code_after=row.code_after,
-        evidence=tuple(row.evidence),
-        severity=row.severity,
-        detail=detail,
-        default_choice=default_choice,
-    )
 
 
 async def current_findings(db: AsyncSession, note: Note) -> list[Finding]:
@@ -60,9 +44,8 @@ async def current_findings(db: AsyncSession, note: Note) -> list[Finding]:
     return aligned_findings([finding_from(row) for row in rows])
 
 
-async def current_decisions(db: AsyncSession, note_id: str) -> dict[str, str]:
-    rows = await db.scalars(select(Decision).where(Decision.note_id == note_id).order_by(Decision.created_at))
-    return {row.suggestion_key: row.choice for row in rows}
+async def current_decisions(db: AsyncSession, note: Note, findings: Iterable[Finding]) -> dict[str, str]:
+    return {row.suggestion_key: row.choice for row in await standing_decisions(db, note, findings)}
 
 
 async def awaiting_provider(db: AsyncSession, note_id: str) -> bool:
@@ -92,7 +75,7 @@ async def refresh_placement(db: AsyncSession, note: Note) -> None:
     placement = place(
         findings,
         flagged=note.flag_reason is not None,
-        cleared=note.compliance_cleared_by is not None,
+        cleared=await clearance_holds(db, note, findings),
         awaiting_provider=not audit and await awaiting_provider(db, note.id),
         billed_diagnoses=diagnoses,
         returned=note.returned_at is not None,
@@ -100,7 +83,7 @@ async def refresh_placement(db: AsyncSession, note: Note) -> None:
     )
     placed = without_provider(placement) if audit else placement
     note.lane, note.lane_reason, note.headline = placed.lane, placed.reason, placed.headline
-    decisions = await current_decisions(db, note.id)
+    decisions = await current_decisions(db, note, findings)
     departed = not agrees_with_bodha(findings, decisions)
     note.level_group = level_group(findings)
     note.sampleable = is_sampleable(findings, placement, billed_diagnoses=diagnoses) and not (
@@ -116,6 +99,7 @@ async def place_read(db: AsyncSession, note: Note) -> None:
     if note.status not in FROZEN_STATUSES:
         note.status = READY
     partners = await locked_visit_partners(db, [note])
+    await carry_clearance(db, note, await current_findings(db, note))
     await refresh_placement(db, note)
     await assign_on_placement(db, note)
     await refresh_placements(db, partners)

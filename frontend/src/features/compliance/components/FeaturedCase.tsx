@@ -26,7 +26,8 @@ interface FeaturedCaseProps {
 export function FeaturedCase({ row, placeNames, canDecide, onDecided }: FeaturedCaseProps) {
   const detail = useNoteDetail(row.id);
   const status = noteStatus(row);
-  const facts = detail.state.status === "success" ? caseFacts(detail.state.data, row) : null;
+  const note = detail.state.status === "success" ? detail.state.data : null;
+  const facts = note ? caseFacts(note, row) : null;
   return (
     <Panel as="article" aria-labelledby={`case-${row.id}`}>
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-hairline px-inset py-4.5">
@@ -47,9 +48,9 @@ export function FeaturedCase({ row, placeNames, canDecide, onDecided }: Featured
         </span>
       </div>
       <RemoteView state={detail.state} text={REMOTE_TEXT} onRetry={detail.reload}>
-        {(note) => <CaseFactsView facts={caseFacts(note, row)} />}
+        {(loaded) => <CaseFactsView facts={caseFacts(loaded, row)} />}
       </RemoteView>
-      <CaseActions noteId={row.id} facts={facts} canDecide={canDecide} onDecided={onDecided} />
+      <CaseActions noteId={row.id} facts={facts} claimVersion={note?.claim_version ?? null} canDecide={canDecide} onDecided={onDecided} />
     </Panel>
   );
 }

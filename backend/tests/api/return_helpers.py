@@ -7,6 +7,7 @@ from app.ai.audit import AuditChecklistOutput, RiskArea
 from app.ai.contracts import DiagnosisFinding, PatientFacts, ReviewReport
 from app.core.db import SessionFactory
 from app.models import Note, NoteReturn, User
+from app.services.compliance_clearance import clear_note
 from app.services.inbox import Notice, notify
 from app.services.placement import refresh_placement
 from app.services.routing import CHANGE_KINDS
@@ -99,7 +100,8 @@ async def returned_before(note_id: str, *, items: list[str], tell: str | None = 
         )
         db.add(record)
         await db.flush()
-        note.flag_reason, note.compliance_cleared_by, note.returned_at = None, returner.id, record.created_at
+        note.flag_reason, note.returned_at = None, record.created_at
+        clear_note(note, returner.id)
         await refresh_placement(db, note)
         notice = Notice("compliance_returned", returner.name, returner.id, note.id, {"reason": RETURN["reason"]})
         await notify(db, note.practice_id, [tell] if tell else [], notice)

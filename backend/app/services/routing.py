@@ -30,9 +30,11 @@ __all__ = [
     "Placement",
     "choices_for",
     "claim",
+    "critical_risks",
     "has_diagnosis_codes",
     "is_sampleable",
     "level_group",
+    "level_too_high",
     "open_questions",
     "place",
     "without_provider",
@@ -93,9 +95,8 @@ def place(
     same_visit: bool = False,
 ) -> Placement:
     em = next((item for item in findings if item.kind == VISIT_KIND), None)
-    severe = [item for item in findings if item.kind == "audit_risk" and item.severity in SEVERE_AUDIT]
     gap = em.detail.get("level_difference", 0) if em else 0
-    automatic = bool(severe) or (em is not None and em.action == "lower" and gap >= COMPLIANCE_LEVEL_GAP)
+    automatic = bool(critical_risks(findings)) or level_too_high(findings) is not None
     if flagged or (automatic and not cleared):
         return _compliance_placement(flagged, gap)
     if awaiting_provider:
@@ -114,6 +115,17 @@ def place(
     if any(_is_diagnosis_add(item) for item in findings):
         return Placement("approve", "matches", "Diagnoses added from the note")
     return MATCHES_PLACEMENT
+
+
+def critical_risks(findings: Iterable[Finding]) -> list[Finding]:
+    return [item for item in findings if item.kind == "audit_risk" and item.severity in SEVERE_AUDIT]
+
+
+def level_too_high(findings: Iterable[Finding]) -> Finding | None:
+    visit = next((item for item in findings if item.kind == VISIT_KIND), None)
+    if visit is None or visit.action != "lower":
+        return None
+    return visit if visit.detail.get("level_difference", 0) >= COMPLIANCE_LEVEL_GAP else None
 
 
 def without_provider(placement: Placement) -> Placement:

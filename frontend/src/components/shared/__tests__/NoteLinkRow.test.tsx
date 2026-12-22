@@ -17,6 +17,7 @@ const ROW: QueueRow = {
   visit_type: "Established patient",
   flag_reason: null,
   flagged_by: null,
+  analysis_id: "analysis-1",
   due_at: "2026-11-27T18:00:00Z",
   file_name: "visit-note.pdf",
   assigned_to: null,

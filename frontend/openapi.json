@@ -1312,6 +1312,25 @@
         "title": "AppearanceBody",
         "type": "object"
       },
+      "ApproveBody": {
+        "additionalProperties": false,
+        "properties": {
+          "claim_version": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim Version"
+          }
+        },
+        "title": "ApproveBody",
+        "type": "object"
+      },
       "ApprovedNotes": {
         "additionalProperties": false,
         "properties": {
@@ -3407,6 +3426,14 @@
             "minItems": 1,
             "title": "Note Ids",
             "type": "array"
+          },
+          "readings": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 200,
+            "title": "Readings",
+            "type": "object"
           }
         },
         "required": [
@@ -5597,6 +5624,18 @@
       "ComplianceBody": {
         "additionalProperties": false,
         "properties": {
+          "claim_version": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim Version"
+          },
           "decision": {
             "enum": [
               "confirm",
@@ -5723,6 +5762,17 @@
       "ComplianceRow": {
         "additionalProperties": false,
         "properties": {
+          "analysis_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Id"
+          },
           "assigned_to": {
             "anyOf": [
               {
@@ -6001,6 +6051,7 @@
           "visit_type",
           "flag_reason",
           "flagged_by",
+          "analysis_id",
           "due_at",
           "file_name",
           "assigned_to",
@@ -6982,6 +7033,18 @@
       "DecisionsBody": {
         "additionalProperties": false,
         "properties": {
+          "analysis_id": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Id"
+          },
           "choices": {
             "additionalProperties": {
               "enum": [
@@ -14357,6 +14420,17 @@
             "title": "Claim",
             "type": "array"
           },
+          "claim_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim Version"
+          },
           "documentation": {
             "anyOf": [
               {
@@ -14466,6 +14540,7 @@
           "findings",
           "visit_ladder",
           "claim",
+          "claim_version",
           "estimate",
           "history",
           "requests",
@@ -14581,6 +14656,17 @@
       "NoteHeader": {
         "additionalProperties": false,
         "properties": {
+          "analysis_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Id"
+          },
           "assigned_to": {
             "anyOf": [
               {
@@ -14839,6 +14925,7 @@
           "visit_type",
           "flag_reason",
           "flagged_by",
+          "analysis_id",
           "due_at",
           "file_name",
           "assigned_to",
@@ -15130,6 +15217,17 @@
       "NoteSummary": {
         "additionalProperties": false,
         "properties": {
+          "analysis_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Id"
+          },
           "assigned_to": {
             "anyOf": [
               {
@@ -15308,6 +15406,7 @@
           "visit_type",
           "flag_reason",
           "flagged_by",
+          "analysis_id",
           "due_at",
           "file_name",
           "assigned_to",
@@ -20592,6 +20691,17 @@
       "QueueRow": {
         "additionalProperties": false,
         "properties": {
+          "analysis_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Id"
+          },
           "assigned_to": {
             "anyOf": [
               {
@@ -20859,6 +20969,7 @@
           "visit_type",
           "flag_reason",
           "flagged_by",
+          "analysis_id",
           "due_at",
           "file_name",
           "assigned_to",
@@ -41897,6 +42008,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ApproveBody"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {

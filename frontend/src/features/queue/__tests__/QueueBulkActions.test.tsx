@@ -129,7 +129,7 @@ describe("approving every matching note", () => {
     vi.mocked(reopenNotes).mockResolvedValue({ reopened: ["note-1"] });
     render(<QueueScreen />);
     fireEvent.click(await screen.findByRole("button", { name: "Approve all 1" }));
-    await waitFor(() => expect(approveNotes).toHaveBeenCalledWith(["note-1"]));
+    await waitFor(() => expect(approveNotes).toHaveBeenCalledWith(["note-1"], { "note-1": "analysis-1" }));
     await waitFor(() => expect(currentToast()?.message).toBe("1 approved"));
     expect(currentToast()?.action?.label).toBe("Undo");
     runToastAction();

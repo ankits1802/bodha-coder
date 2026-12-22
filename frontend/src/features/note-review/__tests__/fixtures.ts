@@ -38,6 +38,7 @@ export function noteDetail(findings: Finding[], overrides: Partial<NoteDetail> =
     rules: [],
     texts: [],
     claim: [],
+    claim_version: "claim-1",
     estimate: null,
     analysis: null,
     history: { analyses: [], code_sets: [], decisions: [], changes: [], snapshots: [], exports: [], attestations: [], returns: [] },

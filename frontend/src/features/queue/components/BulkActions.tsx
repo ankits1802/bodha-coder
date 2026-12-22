@@ -44,7 +44,7 @@ export function BulkActions({ member, rows, actions, dialog, audit, onDialog, on
         audit={audit}
         handlers={{
           onClear,
-          onApprove: () => void actions.approveSelected(ids),
+          onApprove: () => void actions.approveSelected(rows),
           onAssign: () => show("assign"),
           onVoid: () => show("void"),
           onRemind: () => void actions.remindSelected(ids),

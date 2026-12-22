@@ -16,6 +16,7 @@ from app.models import VOIDED, AddendumRequest, Analysis, Note, NoteText
 from app.services.analysis import next_revision, request_analysis
 from app.services.audit_log import record_access
 from app.services.billed_from_note import withdraw_note_fill
+from app.services.compliance_clearance import end_clearance
 from app.services.held_files import holder_of, unless_held
 from app.services.note_files import DOCX_TYPE, PDF_TYPE, NoteFile, read_note_file
 from app.services.note_source import layer_text_to_store
@@ -52,6 +53,7 @@ async def replace_document(
     await _store(store, key, received)
     db.add(NoteText(note_id=note.id, revision=revision, source="document", text=text))
     await withdraw_note_fill(db, note.id)
+    end_clearance(note)
     note.file_bytes, note.status, note.approved_by, note.approved_at = len(received.pdf), "queued", None, None
     await db.execute(
         update(Analysis).where(Analysis.note_id == note.id, Analysis.status == "queued").values(status="superseded")

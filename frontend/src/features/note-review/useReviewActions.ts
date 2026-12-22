@@ -25,9 +25,11 @@ interface ReviewCallbacks {
 
 export function useReviewActions(noteId: string, callbacks: ReviewCallbacks) {
   const signatureGate = useSignatureGate();
-  const approve = useAction(signatureGate.gated(() => approveNote(noteId)));
+  const approve = useAction(signatureGate.gated((claimVersion: string | null) => approveNote(noteId, claimVersion)));
   const compliance = useAction(
-    signatureGate.gated((decision: ComplianceDecision, reason: string | null) => decideCompliance(noteId, decision, reason)),
+    signatureGate.gated((decision: ComplianceDecision, reason: string | null, claimVersion: string | null) =>
+      decideCompliance(noteId, decision, reason, claimVersion),
+    ),
   );
   const retry = useAction(() => retryNote(noteId));
   const reopen = useAction(() => reopenNote(noteId));
@@ -46,12 +48,14 @@ export function useReviewActions(noteId: string, callbacks: ReviewCallbacks) {
     askAgainPending: again.pending,
     pdfPending: pdf.pending,
     signatureGate,
-    approve: async () => {
-      if ((await approve.run()).ok) callbacks.approved();
+    approve: async (claimVersion: string | null = null) => {
+      if ((await approve.run(claimVersion)).ok) callbacks.approved();
+      else callbacks.changed();
     },
-    decideCompliance: async (decision: ComplianceDecision, reason: string | null) => {
-      const outcome = await compliance.run(decision, reason);
+    decideCompliance: async (decision: ComplianceDecision, reason: string | null, claimVersion: string | null = null) => {
+      const outcome = await compliance.run(decision, reason, claimVersion);
       if (outcome.ok) callbacks.complianceDone(decision);
+      else callbacks.changed();
       return outcome;
     },
     retry: async () => {

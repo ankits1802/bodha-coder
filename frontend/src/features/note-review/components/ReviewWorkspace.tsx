@@ -135,6 +135,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
               onComplianceDone={onComplianceDone}
               gate={actions.signatureGate}
               saved={decisions.saved}
+              claimVersion={decisions.claimVersion}
             />
             <SignatureGateDialog gate={actions.signatureGate} />
           </div>

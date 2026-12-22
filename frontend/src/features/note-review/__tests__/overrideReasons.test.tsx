@@ -113,7 +113,7 @@ describe("reason status", () => {
 describe("adding a reason", () => {
   it("keeps a billed code CMS does not list with the reason given", () => {
     const choose = vi.fn();
-    const decisions: Decisions = { choose, acceptAll: vi.fn(), saved: vi.fn(async () => true), savingKey: null, error: null };
+    const decisions: Decisions = { choose, acceptAll: vi.fn(), saved: vi.fn(async () => true), claimVersion: () => null, savingKey: null, error: null };
     const { result } = renderHook(() => useOverridePrompt(decisions));
 
     act(() => result.current.addReason(UNLISTED));

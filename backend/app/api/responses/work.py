@@ -63,6 +63,7 @@ class NoteSummary(View):
     visit_type: str
     flag_reason: str | None
     flagged_by: str | None
+    analysis_id: str | None
     due_at: str
     file_name: str
     assigned_to: str | None

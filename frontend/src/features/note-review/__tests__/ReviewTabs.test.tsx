@@ -35,7 +35,7 @@ describe("the To fix tab", () => {
     expect(leave).toHaveAttribute("aria-pressed", "false");
     expect(currentTitle()).toContain("Stage of the kidney disease");
     await user.keyboard("n");
-    expect(saveDecisions).toHaveBeenCalledWith("note-1", { "cdiq-1": "skip" }, {});
+    expect(saveDecisions).toHaveBeenCalledWith("note-1", { "cdiq-1": "skip" }, {}, null);
     expect(currentTitle()).toBeNull();
     expect(await screen.findByText("0 of 1 included")).toBeInTheDocument();
   });
@@ -43,7 +43,7 @@ describe("the To fix tab", () => {
   it("leaves a question out by its quiet toggle, never by a required choice", async () => {
     const user = renderPanel();
     await user.click(screen.getByRole("button", { name: "Leave out: Stage of the kidney disease" }));
-    expect(saveDecisions).toHaveBeenCalledWith("note-1", { "cdiq-1": "skip" }, {});
+    expect(saveDecisions).toHaveBeenCalledWith("note-1", { "cdiq-1": "skip" }, {}, null);
   });
 
   it("groups the other items, marks what was already asked and keeps what is left out on the server, not in the address", async () => {
@@ -72,7 +72,7 @@ describe("the To fix tab", () => {
     expect(screen.queryByRole("button", { pressed: true })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Include: Stage of the kidney disease" }));
     expect(saveDecisions).toHaveBeenCalledTimes(1);
-    expect(saveDecisions).toHaveBeenCalledWith("note-1", { "cdiq-1": "ask" }, {});
+    expect(saveDecisions).toHaveBeenCalledWith("note-1", { "cdiq-1": "ask" }, {}, null);
     expect(await screen.findByText("1 of 1 included")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Leave out: Stage of the kidney disease" })).toHaveAttribute("aria-pressed", "false");
   });
@@ -81,7 +81,7 @@ describe("the To fix tab", () => {
     const user = renderPanel([BILLED_QUESTION, QUERY]);
     expect(currentTitle()).toContain("Type of the diabetes");
     await user.click(screen.getByRole("button", { name: "Leave out: Type of the diabetes" }));
-    expect(saveDecisions).toHaveBeenCalledWith("note-1", { "dx:E11.9": "keep" }, {});
+    expect(saveDecisions).toHaveBeenCalledWith("note-1", { "dx:E11.9": "keep" }, {}, null);
     expect(await screen.findByText("Keep E11.9")).toBeInTheDocument();
     expect(currentTitle()).toContain("Stage of the kidney disease");
   });

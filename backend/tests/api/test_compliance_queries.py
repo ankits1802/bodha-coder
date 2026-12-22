@@ -4,16 +4,18 @@ from sqlalchemy import update
 
 from app.ai.contracts import ReviewReport
 from app.core.db import SessionFactory
-from app.models import ProviderMessage
+from app.models import AddendumRequest, ProviderMessage, utcnow
 from app.services.compliance_queries import (
     ASKED_BY_COMPLIANCE,
     FLAGGER_REFUSED,
     NOT_YOUR_REQUEST,
     WAITING_FOR_COMPLIANCE,
 )
+from app.services.reminders import expire_requests
 from tests.api.return_helpers import CODER, FLAG, compliance_member, flag, matching_report_with_critical_risk
-from tests.api.review_helpers import note_detail
-from tests.builders import invite_member, maintenance, reviewed_note, sign_in
+from tests.api.review_helpers import note_detail, provider_requests, provider_session, sign_answers
+from tests.builders import invite_member, maintenance, read_next_note, reviewed_note, sign_in
+from tests.fakes import NOTE_TEXT, text_pdf
 
 QUESTION = {"key": "dx:N18.30", "text": "What stage is the kidney disease?"}
 
@@ -113,9 +115,49 @@ async def test_compliance_reminds_and_cancels_the_requests_it_sent_and_no_others
     cancelled = await harness.client.post(f"/api/notes/{note_id}/cancel-request", headers=compliance)
 
     assert (reminded.status_code, cancelled.status_code) == (200, 200), (reminded.text, cancelled.text)
-    assert [request["status"] for request in (await note_detail(harness, practice, note_id))["requests"]] == [
-        "cancelled"
-    ]
+    after = await note_detail(harness, practice, note_id)
+    assert [request["status"] for request in after["requests"]] == ["cancelled"]
+    assert (after["note"]["lane"], after["note"]["flag_reason"]) == ("compliance", FLAG)
+
+
+async def test_a_note_compliance_asked_about_returns_to_compliance_when_the_provider_never_answers(
+    harness, icd_catalog
+):
+    practice, note_id = await reviewed_note(harness, icd_catalog, _risky_with_a_question())
+    compliance = await compliance_member(harness, practice)
+    assert (await _ask(harness, compliance, note_id)).status_code == 200
+    async with SessionFactory() as db:
+        await db.execute(update(AddendumRequest).values(expires_at=utcnow() - timedelta(minutes=1)))
+        await db.commit()
+        assert await expire_requests(db, harness.messenger) == 1
+
+    after = (await note_detail(harness, practice, note_id))["note"]
+    assert (after["lane"], after["lane_reason"]) == ("compliance", "audit_risk")
+
+
+async def _answer(harness) -> None:
+    provider = await provider_session(harness, harness.messenger.last_fragment())
+    [request] = await provider_requests(harness, provider)
+    signed = await sign_answers(harness, provider, request["id"], [{"key": QUESTION["key"], "choice": "Yes"}])
+    assert signed.status_code == 200, signed.text
+
+
+async def test_the_signed_answer_keeps_the_clearance_and_a_replaced_document_ends_it(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog, _risky_with_a_question())
+    compliance = await compliance_member(harness, practice)
+    assert (await _ask(harness, compliance, note_id)).status_code == 200
+    await _answer(harness)
+    await read_next_note(harness, icd_catalog, matching_report_with_critical_risk())
+    answered = (await note_detail(harness, practice, note_id))["note"]
+
+    amended = {"file": ("amended.pdf", text_pdf("Amended after review. " + NOTE_TEXT), "application/pdf")}
+    replaced = await harness.client.post(f"/api/notes/{note_id}/document", headers=practice.admin, files=amended)
+    assert replaced.status_code == 200, replaced.text
+    await read_next_note(harness, icd_catalog, matching_report_with_critical_risk())
+    after = (await note_detail(harness, practice, note_id))["note"]
+
+    assert answered["lane"] != "compliance"
+    assert (after["lane"], after["lane_reason"]) == ("compliance", "audit_risk")
 
 
 async def test_compliance_cannot_remind_or_cancel_a_request_someone_else_sent(harness, icd_catalog):

@@ -50,6 +50,7 @@ from app.services.request_askers import asker_in, sender_label
 from app.services.review_actions import current_claim, note_for
 from app.services.risk_adjustment import RISK_SUMMARY_KEY
 from app.services.routing import CHANGE_KINDS, choices_for
+from app.services.standing_choices import note_decisions, standing_decisions
 
 __all__ = [
     "DECIDED_CHOICES",
@@ -127,9 +128,8 @@ async def _facts(db: AsyncSession, store: ObjectStore, actor: Actor, note: Note)
     provider = await db.get_one(Provider, note.provider_id)
     names = await member_names(db, note.practice_id)
     findings = await current_findings(db, note)
-    decisions = list(
-        (await db.scalars(select(Decision).where(Decision.note_id == note.id).order_by(Decision.created_at))).all()
-    )
+    decisions = await note_decisions(db, note.id)
+    standing = await standing_decisions(db, note, findings)
     analyses = list(
         (await db.scalars(select(Analysis).where(Analysis.note_id == note.id).order_by(Analysis.revision))).all()
     )
@@ -145,14 +145,14 @@ async def _facts(db: AsyncSession, store: ObjectStore, actor: Actor, note: Note)
         billed=await latest_codes(db, note.id, "billed"),
         estimate=claim_estimate(claim, note.place_code, note.service_date),
         em=next((item for item in findings if item.kind == VISIT_KIND), None),
-        decided=_decided(findings, decisions, names),
+        decided=_decided(findings, standing, names),
         checks=_checks(note, findings),
         requests=await _requests(db, note, visit.provider_label, names),
         history=await _history(db, note, findings, decisions, names),
         analyses=tuple(_analysis_row(row, note) for row in analyses),
         analysis_label=_analysis_label(current),
         generated=PacketEvent(utcnow(), actor.user.name, DOWNLOADED),
-        records=await packet_records(db, note, findings, decisions, names),
+        records=await packet_records(db, note, findings, standing, names),
         certificates=tuple(await note_certificates(db, store, note.id)),
     )
 

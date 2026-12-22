@@ -5,11 +5,14 @@ import { useSignatureGate, type SignatureGate } from "@/components/shared/signat
 import { useAction } from "@/hooks/useAction";
 import { showToast } from "@/components/shared/toast/toastStore";
 import { approveNotes, assignNotes, remindNotes, remindProvider, reopenNotes, retryFailedNotes, retryNote, voidNotes } from "@/lib/api/notes";
+import type { QueueRow } from "@/lib/api/types";
 import { formatCount } from "@/lib/format";
 import { QUEUE_TEXT } from "./strings";
 
+export type ReadRow = Pick<QueueRow, "id" | "analysis_id">;
+
 export interface QueueActions {
-  approveSelected: (noteIds: string[]) => Promise<void>;
+  approveSelected: (rows: ReadRow[]) => Promise<void>;
   approving: boolean;
   assignSelected: (noteIds: string[], userId: string | null) => Promise<boolean>;
   assigning: boolean;
@@ -42,10 +45,12 @@ export function useQueueActions(onChanged: () => void, projectId = ""): QueueAct
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  async function approveSelected(noteIds: string[]): Promise<void> {
+  async function approveSelected(rows: ReadRow[]): Promise<void> {
+    const noteIds = rows.map((row) => row.id);
+    const readings = Object.fromEntries(rows.flatMap((row) => (row.analysis_id ? [[row.id, row.analysis_id]] : [])));
     setNotice(null);
     remind.clearError();
-    const outcome = await approve.run(noteIds);
+    const outcome = await approve.run(noteIds, readings);
     if (!outcome.ok) return;
     const approved = outcome.value.approved;
     const text = QUEUE_TEXT.approved(formatCount(approved.length), noteIds.length - approved.length);

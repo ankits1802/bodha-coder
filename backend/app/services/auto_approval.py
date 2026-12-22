@@ -88,7 +88,7 @@ async def _level_unread(db: AsyncSession, note: Note) -> bool:
 
 async def _approve_automatically(db: AsyncSession, note: Note) -> None:
     findings = await placement.current_findings(db, note)
-    choices = choices_for(findings, await placement.current_decisions(db, note.id))
+    choices = choices_for(findings, await placement.current_decisions(db, note, findings))
     codes = claim(await latest_codes(db, note.id, "billed"), findings, choices)
     if not codes:
         raise Conflict("there are no codes to bill")
@@ -137,7 +137,7 @@ async def _clean_findings(db: AsyncSession, note: Note) -> bool:
         return False
     if any(is_pattern_risk(item) for item in findings):
         return False
-    choices = choices_for(findings, await placement.current_decisions(db, note.id))
+    choices = choices_for(findings, await placement.current_decisions(db, note, findings))
     if any(_unverified_addition(item, choices) for item in findings):
         return False
     return not open_questions(findings, choices)

@@ -49,16 +49,29 @@ describe("saving decisions before approval", () => {
   it("approves and confirms only once every decision has saved", async () => {
     const approve = vi.fn(() => Promise.resolve());
     const decide = vi.fn(() => Promise.resolve({ ok: true as const, value: undefined }));
-    const failing = afterDecisions(actionsWith(approve, decide as never), { saved: () => Promise.resolve(false) });
+    const failing = afterDecisions(actionsWith(approve, decide as never), { saved: () => Promise.resolve(false), claimVersion: () => "claim-1" });
     await failing.approve();
     await expect(failing.decideCompliance("confirm", null)).resolves.toEqual({ ok: false, error: "A decision did not save. Check it and try again." });
     expect(approve).not.toHaveBeenCalled();
     expect(decide).not.toHaveBeenCalled();
 
-    const saved = afterDecisions(actionsWith(approve, decide as never), { saved: () => Promise.resolve(true) });
+    const saved = afterDecisions(actionsWith(approve, decide as never), { saved: () => Promise.resolve(true), claimVersion: () => "claim-1" });
     await saved.approve();
     await saved.decideCompliance("confirm", null);
-    expect(approve).toHaveBeenCalledTimes(1);
-    expect(decide).toHaveBeenCalledWith("confirm", null);
+    expect(approve).toHaveBeenCalledExactlyOnceWith("claim-1");
+    expect(decide).toHaveBeenCalledWith("confirm", null, "claim-1");
+  });
+
+  it("names the reading on screen with each choice and approves the claim the server last returned", async () => {
+    const after = noteDetail([UNSUPPORTED], { claim_version: "claim-2" });
+    vi.mocked(saveDecisions).mockResolvedValue(after);
+    const { result } = renderHook(() => useReview(OPENED));
+    expect(result.current.decisions.claimVersion()).toBe("claim-1");
+
+    act(() => result.current.decisions.choose(UNSUPPORTED, "keep"));
+    await act(async () => void (await result.current.decisions.saved()));
+
+    expect(saveDecisions).toHaveBeenCalledWith("note-1", { "dx:E11.9": "keep" }, {}, OPENED.analysis?.id ?? null);
+    expect(result.current.decisions.claimVersion()).toBe("claim-2");
   });
 });

@@ -17,6 +17,7 @@ function row(id: string, laneReason: LaneReason | null, headline: string): Compl
     visit_type: "Established patient",
     flag_reason: null,
     flagged_by: null,
+    analysis_id: "analysis-1",
     flagged_by_name: null,
     due_at: "2026-11-26T18:00:00Z",
     file_name: "ruth.pdf",

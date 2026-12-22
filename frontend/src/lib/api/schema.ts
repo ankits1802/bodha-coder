@@ -5272,6 +5272,9 @@ export interface components {
             text_size: "default" | "large" | "larger";
             theme: "system" | "light" | "dark";
         };
+        ApproveBody: {
+            claim_version?: string | null;
+        };
         ApprovedNotes: {
             approved: string[];
         };
@@ -5584,6 +5587,9 @@ export interface components {
         };
         BulkApproveBody: {
             note_ids: string[];
+            readings?: {
+                [key: string]: string;
+            };
         };
         BulkReopenBody: {
             note_ids: string[];
@@ -5904,6 +5910,7 @@ export interface components {
             claim: components["schemas"]["ElementComparison"];
         };
         ComplianceBody: {
+            claim_version?: string | null;
             decision: "confirm" | "keep";
             override?: components["schemas"]["OverrideBody"] | null;
             reason?: string | null;
@@ -5921,6 +5928,7 @@ export interface components {
             provider_name: string;
         };
         ComplianceRow: {
+            analysis_id: string | null;
             assigned_to: string | null;
             assignee_name: string | null;
             batch_id: string | null;
@@ -6085,6 +6093,7 @@ export interface components {
             role: string | null;
         };
         DecisionsBody: {
+            analysis_id?: string | null;
             choices: {
                 [key: string]: "accept" | "keep" | "ask" | "add" | "skip";
             };
@@ -7239,6 +7248,7 @@ export interface components {
             analysis: components["schemas"]["AnalysisView"] | null;
             batch: components["schemas"]["BatchRef"] | null;
             claim: string[];
+            claim_version: string | null;
             documentation: components["schemas"]["NoteDocumentation"] | null;
             estimate: components["schemas"]["ClaimEstimates"] | null;
             failure: string | null;
@@ -7271,6 +7281,7 @@ export interface components {
             snapshot_revision: number;
         };
         NoteHeader: {
+            analysis_id: string | null;
             assigned_to: string | null;
             assignee_name: string | null;
             billed_source: "upload" | "note" | "edited" | "none";
@@ -7336,6 +7347,7 @@ export interface components {
             status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided" | "audited";
         };
         NoteSummary: {
+            analysis_id: string | null;
             assigned_to: string | null;
             due_at: string;
             file_name: string;
@@ -8112,6 +8124,7 @@ export interface components {
             sort?: "due" | "impact";
         };
         QueueRow: {
+            analysis_id: string | null;
             assigned_to: string | null;
             assignee_name: string | null;
             batch_id: string | null;
@@ -17715,7 +17728,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApproveBody"] | null;
+            };
+        };
         responses: {
             200: {
                 headers: {

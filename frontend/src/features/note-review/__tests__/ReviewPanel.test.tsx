@@ -39,7 +39,7 @@ describe("the review tabs from the keyboard", () => {
     const user = renderPanel();
     expect(screen.getByRole("button", { name: /^Risk adjustment/ })).toHaveAttribute("aria-expanded", "true");
     await user.keyboard("y");
-    expect(saveDecisions).toHaveBeenLastCalledWith("note-1", { "hcc:18": "add" }, {});
+    expect(saveDecisions).toHaveBeenLastCalledWith("note-1", { "hcc:18": "add" }, {}, null);
     expect(currentTitle()).toBeNull();
     await user.keyboard("k");
     expect(currentTitle()).toContain("Diabetes");
@@ -92,7 +92,7 @@ describe("the review tabs from the keyboard", () => {
   it("accepts every supported finding at once with Shift Y from any tab", async () => {
     const user = renderPanel();
     await user.keyboard("{Shift>}Y{/Shift}");
-    expect(saveDecisions).toHaveBeenCalledWith("note-1", { "dx:I10": "keep", "dx:E78.5": "keep" }, {});
+    expect(saveDecisions).toHaveBeenCalledWith("note-1", { "dx:I10": "keep", "dx:E78.5": "keep" }, {}, null);
   });
 
   it("shows Accept all supported beside its row on CDI and marks the codes accepted", async () => {
@@ -127,6 +127,6 @@ describe("the review tabs from the keyboard", () => {
     const row = screen.getByText("Decide again").closest("li");
     expect(row && within(row).queryByRole("radio", { checked: true })).toBeNull();
     await user.keyboard("y");
-    expect(saveDecisions).toHaveBeenCalledWith("note-1", { em: "accept" }, {});
+    expect(saveDecisions).toHaveBeenCalledWith("note-1", { em: "accept" }, {}, null);
   });
 });
