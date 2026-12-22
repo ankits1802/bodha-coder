@@ -18,13 +18,14 @@ class MultipartS3:
         self.aborted = False
 
     def create_multipart_upload(self, **params) -> dict:
+        self.algorithm = params["ChecksumAlgorithm"]
         return {"UploadId": "upload-1"}
 
     def upload_part(self, *, PartNumber: int, Body: bytes, **params) -> dict:
         if PartNumber == self.fails_at:
             raise RuntimeError("lost connection")
         self.parts[PartNumber] = Body
-        return {"ETag": f"etag-{PartNumber}"}
+        return {"ETag": f"etag-{PartNumber}", "ChecksumCRC32": f"sum-{PartNumber}"}
 
     def complete_multipart_upload(self, *, MultipartUpload: dict, **params) -> None:
         self.finished = MultipartUpload["Parts"]
@@ -49,7 +50,11 @@ async def test_a_stream_is_stored_in_parts_of_the_allowed_size_and_in_order():
 
     assert [len(client.parts[number]) for number in (1, 2)] == [PART_BYTES, 3 * size - PART_BYTES]
     assert client.parts[1] + client.parts[2] == b"A" * size + b"B" * size + b"C" * size
-    assert client.finished == [{"PartNumber": 1, "ETag": "etag-1"}, {"PartNumber": 2, "ETag": "etag-2"}]
+    assert client.algorithm == "CRC32"
+    assert client.finished == [
+        {"PartNumber": 1, "ETag": "etag-1", "ChecksumCRC32": "sum-1"},
+        {"PartNumber": 2, "ETag": "etag-2", "ChecksumCRC32": "sum-2"},
+    ]
 
 
 async def test_a_stream_that_breaks_off_leaves_no_file():

@@ -118,6 +118,8 @@ def provider_signature_key(practice_id: str, signature_id: str) -> str:
 
 DELETE_BATCH = 1000
 PART_BYTES = 8 * 1024 * 1024
+PART_SUM_PREFIX = "Checksum"
+PART_SUM = "CRC32"
 MISSING_OBJECT_CODES = ("404", "NoSuchKey", "NotFound")
 MISSING_OR_REFUSED = frozenset({403, 404})
 STORE_UNANSWERED = "the document store did not answer"
@@ -180,7 +182,11 @@ class S3ObjectStore:
         place = {"Bucket": self._bucket, "Key": key}
         with store_errors():
             started = await asyncio.to_thread(
-                self._client.create_multipart_upload, **place, ContentType=content_type, **self._encrypted()
+                self._client.create_multipart_upload,
+                **place,
+                ContentType=content_type,
+                ChecksumAlgorithm=PART_SUM,
+                **self._encrypted(),
             )
             upload = {**place, "UploadId": started["UploadId"]}
             try:
@@ -197,8 +203,11 @@ class S3ObjectStore:
         parts: list[dict[str, Any]] = []
         async for body in parts_of(chunks, PART_BYTES):
             number = len(parts) + 1
-            sent = await asyncio.to_thread(self._client.upload_part, **upload, PartNumber=number, Body=body)
-            parts.append({"PartNumber": number, "ETag": sent["ETag"]})
+            sent = await asyncio.to_thread(
+                self._client.upload_part, **upload, PartNumber=number, Body=body, ChecksumAlgorithm=PART_SUM
+            )
+            sums = {name: value for name, value in sent.items() if name.startswith(PART_SUM_PREFIX) and value}
+            parts.append({"PartNumber": number, "ETag": sent["ETag"], **sums})
         return parts
 
     def _encrypted(self) -> dict[str, str]:
