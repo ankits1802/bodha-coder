@@ -20,6 +20,7 @@ from app.codes.icd import IcdReleaseUnavailable
 from app.codes.mips_scope import MipsScope, practice_scope
 from app.codes.payer_rules import Payer
 from app.codes.places import setting_for
+from app.core.errors import Unavailable
 from app.core.model_prices import PriceBook
 from app.models import Analysis, EvalCase, EvalRun, Note, NoteText, Practice, utcnow
 from app.services.agreement import compare_elements, elements_from_json, elements_of
@@ -34,8 +35,11 @@ from app.services.findings import suggested_claim
 from app.services.line_agreement import compare_lines, lines_from_expected, lines_of
 from app.services.note_change_history import value_at
 from app.services.note_texts import current_texts, note_texts
+from app.services.pattern_findings import AUDIT_SECTION
 from app.services.payers import review_payer
 from app.services.practice_measures import definitions_by_version
+from app.services.practice_rules import practice_rules
+from app.services.rule_answers import rule_questions
 from app.services.upload_matching import note_visit_code
 from app.services.visit_types import visit_type_source
 
@@ -52,7 +56,7 @@ __all__ = [
 
 RUNS_PER_CASE = 2
 ERROR_LENGTH = 300
-CASE_FAILURES = (ModelError, DocumentUnreadable, IcdReleaseUnavailable, VisitRulesUnavailable)
+CASE_FAILURES = (ModelError, DocumentUnreadable, IcdReleaseUnavailable, VisitRulesUnavailable, Unavailable)
 
 
 class CaseUnavailable(Exception):
@@ -130,10 +134,10 @@ async def _evaluate_case(db: AsyncSession, run: EvalRun, case: EvalCase, deps: A
         release = deps.icd.for_service_date(note.service_date)
         await db.commit()
         outcomes = [await deps.review(metered, inputs) for _ in range(RUNS_PER_CASE)]
+        await _store_replies(deps.store, run, case, outcomes)
     except (CaseUnavailable, *CASE_FAILURES) as error:
         spent = case_spend(metered.spent, deps.prices)
         return {**base, **spent, "error": (str(error) or type(error).__name__)[:ERROR_LENGTH]}
-    await _store_replies(deps.store, run, case, outcomes)
     encounter = await encounter_of(db, note)
     templated = await is_templated_time(db, note.id)
     claims = [
@@ -190,9 +194,11 @@ async def _case_inputs(db: AsyncSession, note: Note, store: ObjectStore) -> tupl
         service_date=note.service_date,
         billed_codes=tuple(BilledCode(code.code, code.type, code.modifiers, code.units) for code in billed),
         note_text=text,
-        pdf=None if text else await store.get(note.file_key),
+        pdf=await store.get(note.file_key),
         mips_scope=await _repeated_scope(db, analysis.context),
         payer=await _approved_payer(db, note),
+        practice_rules=practice_rules(await db.get_one(Practice, note.practice_id)),
+        rule_questions=await rule_questions(db, note.project_id) if AUDIT_SECTION in sections else (),
     )
     return inputs, billed
 
