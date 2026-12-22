@@ -6,8 +6,8 @@ import pytest
 from sqlalchemy import select, update
 
 from app.core.db import SessionFactory
-from app.models import Note
-from tests.api.claim_helpers import DETAILS, access_entries, approved_note, ok
+from app.models import Activity, Note
+from tests.api.claim_helpers import DETAILS, approved_note, ok
 from tests.builders import invite_member, sign_in
 
 FACILITIES = "/api/practice/facilities"
@@ -46,8 +46,11 @@ async def test_a_facility_is_added_changed_and_removed_with_a_record(harness, ic
     ok(await client.delete(f"{FACILITIES}/{facility_id}", headers=admin), 204)
     left = ok(await client.get(FACILITIES, headers=admin))
     assert (left["facilities"], left["clia_number"]) == ([], "05D1234567")
-    actions = [entry.action for entry in await access_entries(practice)]
-    assert {"facility added", "facility changed", "facility removed"} <= set(actions)
+    async with SessionFactory() as db:
+        rows = await db.scalars(
+            select(Activity.action).where(Activity.practice_id == practice.id, Activity.action.like("facility %"))
+        )
+        assert sorted(rows.all()) == ["facility added", "facility changed", "facility removed"]
 
 
 @pytest.mark.parametrize(
