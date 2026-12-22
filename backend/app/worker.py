@@ -2,13 +2,11 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import random
 import signal
-import time
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
@@ -22,19 +20,17 @@ from app.adapters.gemini import GeminiClient
 from app.adapters.object_store import S3ObjectStore
 from app.adapters.ocr_readers import build_page_reader
 from app.ai.contracts import ModelClient, ModelReply
-from app.ai.errors import ModelRateLimited, ModelUnavailable, spent_replies
+from app.ai.errors import spent_replies
 from app.ai.metering import MeteredClient
 from app.ai.review import review_note
 from app.codes.em import em_ladder
 from app.codes.icd import IcdCatalog, load_catalog
 from app.core.config import Settings, get_settings
-from app.core.db import SessionFactory, is_lock_conflict
+from app.core.db import SessionFactory
 from app.core.error_reports import start_error_reports
-from app.core.errors import Unavailable
 from app.core.logging import configure_logging
 from app.core.model_prices import PriceBook
 from app.models import Analysis
-from app.models.rule_answers import AuditRuleCheck
 from app.schedule import JOB_CONNECTIONS, scheduled_jobs
 from app.services.analysis import (
     AnalysisDeps,
@@ -48,16 +44,21 @@ from app.services.file_reads import FieldReader
 from app.services.job_control import (
     LARGE_READ_BYTES,
     LARGE_READS_AT_ONCE,
-    PERMANENT_FAILURES,
     QUOTA_GIVEN_UP,
-    failure_reason,
     quota_given_up,
-    rate_limit_delay,
     requeue_interrupted,
-    retry_delay,
+)
+from app.services.job_runs import (
+    POOL_BUSY_DELAY,
+    Failure,
+    JobKind,
+    RateLimitPause,
+    classify_failure,
+    give_back,
+    run_one_job,
 )
 from app.services.model_spend import add_unfinished_spend
-from app.services.rule_check_runs import CheckFailure, claim_check, fail_check, hand_back_check, run_check
+from app.services.rule_check_runs import claim_check, fail_check, hand_back_check, run_check
 from app.services.scanned_reads import reading_scans
 
 __all__ = [
@@ -83,36 +84,8 @@ __all__ = [
 logger = logging.getLogger("bodha.worker")
 READER = "reader"
 PROCESS_NAMES = {"all": "worker", READER: "reader"}
-POOL_BUSY_DELAY = timedelta(seconds=30)
 STOP_SECONDS = 60
-
-
-@dataclass
-class RateLimitPause:
-    strikes: int = 0
-    until: float = 0.0
-    clock: Callable[[], float] = time.monotonic
-
-    def strike(self, jitter: float) -> timedelta:
-        now = self.clock()
-        if self.strikes == 0 or now >= self.until:
-            self.strikes += 1
-            self.until = max(self.until, now + rate_limit_delay(self.strikes, jitter=jitter).total_seconds())
-        return timedelta(seconds=self.until - now)
-
-    def clear(self) -> None:
-        self.strikes = 0
-
-    def remaining(self) -> float:
-        return max(0.0, self.until - self.clock())
-
-
-@dataclass(frozen=True)
-class Failure:
-    reason: str
-    retry_in: timedelta | None
-    postpone_by: timedelta | None = None
-    quota: bool = False
+RULE_CHECKS = JobKind("rule check", claim_check, run_check, fail_check, hand_back_check)
 
 
 @dataclass(frozen=True)
@@ -146,34 +119,6 @@ async def process_one(
             return True
         pause.clear()
         return True
-
-
-def classify_failure(
-    error: Exception, analysis_id: str, attempts: int, settings: Settings, *, pause: RateLimitPause
-) -> Failure:
-    reason = failure_reason(error)
-    if isinstance(error, PERMANENT_FAILURES):
-        return Failure(reason, None)
-    if isinstance(error, ModelRateLimited):
-        logger.warning("analysis %s met the model's quota; reads pause and it is read again", analysis_id)
-        return Failure(reason, None, postpone_by=pause.strike(random.random()), quota=True)
-    if isinstance(error, PoolTimeout):
-        logger.warning("analysis %s found no free database connection; it is read again", analysis_id)
-        return Failure(reason, None, postpone_by=POOL_BUSY_DELAY)
-    if isinstance(error, (ModelUnavailable, Unavailable, TimeoutError, OSError)):
-        return Failure(reason, retry_delay(attempts, settings.ai_max_attempts))
-    if isinstance(error, DBAPIError):
-        return Failure(reason, _database_retry(analysis_id, error, attempts, settings))
-    logger.exception("analysis %s failed unexpectedly", analysis_id)
-    return Failure(reason, None)
-
-
-def _database_retry(analysis_id: str, error: DBAPIError, attempts: int, settings: Settings) -> timedelta | None:
-    if is_lock_conflict(error):
-        logger.warning("analysis %s met a lock held by another change; it is read again", analysis_id)
-        return retry_delay(attempts, settings.ai_max_attempts)
-    logger.exception("analysis %s failed unexpectedly", analysis_id)
-    return None
 
 
 async def _record_failure(db: AsyncSession, claim: Claim, failure: Failure, settings: Settings) -> None:
@@ -213,18 +158,7 @@ async def _hand_back(db: AsyncSession, claim: Claim, spent: tuple[ModelReply, ..
     async def requeue(fresh: AsyncSession) -> None:
         await requeue_interrupted(fresh, claim.analysis_id, claimed_at=claim.started_at, spent=spent, prices=prices)
 
-    await _give_back(db, f"analysis {claim.analysis_id}", requeue)
-
-
-async def _give_back(db: AsyncSession, job: str, give_back: Callable[[AsyncSession], Awaitable[None]]) -> None:
-    try:
-        await db.close()
-        async with SessionFactory() as fresh:
-            await give_back(fresh)
-    except Exception:
-        logger.exception("%s could not be handed back on shutdown; stale recovery queues it again", job)
-        return
-    logger.info("%s handed back to the queue on shutdown", job)
+    await give_back(db, f"analysis {claim.analysis_id}", requeue)
 
 
 async def worker_loop(
@@ -261,46 +195,7 @@ async def _check_next(deps: AnalysisDeps, settings: Settings, pause: RateLimitPa
 
 
 async def check_one(deps: AnalysisDeps, settings: Settings, *, pause: RateLimitPause) -> bool:
-    async with SessionFactory() as db:
-        claimed = await _claim_check(db)
-        if claimed is None:
-            return False
-        check_id, attempts, claimed_at = claimed.id, claimed.attempts, claimed.started_at
-        metered = MeteredClient(deps.client)
-        try:
-            checking = run_check(db, claimed, metered, deps.prices)
-            await asyncio.wait_for(checking, timeout=settings.ai_job_timeout_seconds)
-        except asyncio.CancelledError:
-            await asyncio.shield(_hand_back_check(db, check_id, claimed_at, tuple(metered.spent), deps.prices))
-            raise
-        except Exception as error:
-            failure = classify_failure(error, check_id, attempts, settings, pause=pause)
-            await db.rollback()
-            spent = tuple(metered.spent) or spent_replies(error)
-            most = settings.ai_quota_refusals
-            ended = CheckFailure(failure.reason, failure.retry_in, failure.postpone_by, spent, most)
-            await fail_check(db, check_id, claimed_at, ended, deps.prices)
-            return True
-        pause.clear()
-        return True
-
-
-async def _claim_check(db: AsyncSession) -> AuditRuleCheck | None:
-    try:
-        return await claim_check(db)
-    except (DBAPIError, PoolTimeout, OSError) as error:
-        logger.warning("claiming the next rule check failed (%s); trying again on the next poll", type(error).__name__)
-        await db.rollback()
-        return None
-
-
-async def _hand_back_check(
-    db: AsyncSession, check_id: str, claimed_at: datetime | None, spent: tuple[ModelReply, ...], prices: PriceBook
-) -> None:
-    async def requeue(fresh: AsyncSession) -> None:
-        await hand_back_check(fresh, check_id, claimed_at=claimed_at, spent=spent, prices=prices)
-
-    await _give_back(db, f"rule check {check_id}", requeue)
+    return await run_one_job(RULE_CHECKS, deps, settings, pause=pause)
 
 
 def connections_needed(settings: Settings) -> int:

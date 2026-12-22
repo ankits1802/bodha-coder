@@ -13,6 +13,7 @@ from app.models import Analysis, utcnow
 from app.models import Practice as PracticeRow
 from app.models.rule_answers import AuditRuleCheck
 from app.schedule import recover_stale_once
+from app.services.claimed_jobs import JobClaim
 from app.services.expenditure import spend_since
 from app.services.rule_check_runs import claim_check, hand_back_check
 from app.worker import READER, RateLimitPause, check_one, work_once
@@ -250,12 +251,14 @@ async def test_a_check_handed_back_keeps_the_spend_of_its_calls_and_never_hands_
     spent = (ModelReply(text="{}", model=FAKE_MODEL, input_tokens=100, output_tokens=50),)
     earlier = claimed.started_at - timedelta(seconds=1)
     async with SessionFactory() as db:
-        await hand_back_check(db, claimed.id, claimed_at=earlier, spent=spent, prices=fake_prices())
+        await hand_back_check(db, JobClaim(claimed.id, claimed.attempts, earlier), spent=spent, prices=fake_prices())
     [untouched] = [check for check in await project_checks(project) if check.id == claimed.id]
     assert (untouched.status, untouched.attempts, untouched.input_tokens) == ("running", 1, None)
 
     async with SessionFactory() as db:
-        await hand_back_check(db, claimed.id, claimed_at=claimed.started_at, spent=spent, prices=fake_prices())
+        await hand_back_check(
+            db, JobClaim(claimed.id, claimed.attempts, claimed.started_at), spent=spent, prices=fake_prices()
+        )
 
     [handed] = [check for check in await project_checks(project) if check.id == claimed.id]
     assert (handed.status, handed.attempts, handed.started_at) == ("queued", 0, None)
