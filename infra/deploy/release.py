@@ -23,6 +23,7 @@ VERSION_NAME = "APP_VERSION"
 ACTIONS_APP = "github-actions"
 JOB_LINE = re.compile(r"  ([A-Za-z0-9_-]+):\s*")
 PASSED = ("completed", "success")
+RELEASE_EVENT, RELEASE_BRANCH = "push", "main"
 
 
 class ReleaseError(Exception):
@@ -63,10 +64,27 @@ def workflow_jobs(text: str) -> list[str]:
     return jobs
 
 
-def commit_runs(pages: object, commit: str) -> list[dict]:
-    listed = pages if isinstance(pages, list) else [pages]
-    runs = [run for page in listed for run in page.get("check_runs", [])]
-    return [run for run in runs if run.get("head_sha") == commit and (run.get("app") or {}).get("slug") == ACTIONS_APP]
+def listed(pages: object, key: str) -> list[dict]:
+    return [item for page in (pages if isinstance(pages, list) else [pages]) for item in page.get(key, [])]
+
+
+def main_suites(pages: object, commit: str) -> set[int]:
+    wanted = (commit, RELEASE_EVENT, RELEASE_BRANCH)
+    return {
+        run["check_suite_id"]
+        for run in listed(pages, "workflow_runs")
+        if (run.get("head_sha"), run.get("event"), run.get("head_branch")) == wanted
+    }
+
+
+def commit_runs(pages: object, commit: str, suites: set[int]) -> list[dict]:
+    return [
+        run
+        for run in listed(pages, "check_runs")
+        if run.get("head_sha") == commit
+        and (run.get("app") or {}).get("slug") == ACTIONS_APP
+        and (run.get("check_suite") or {}).get("id") in suites
+    ]
 
 
 def ci_problems(runs: list[dict], jobs: list[str]) -> list[str]:
@@ -156,7 +174,8 @@ def expected_revisions(pairs: list[str]) -> dict[str, str]:
 
 def print_ci_gate(args: argparse.Namespace) -> str:
     jobs = workflow_jobs(Path(args.workflow).read_text(encoding="utf-8"))
-    problems = ci_problems(commit_runs(read_json(args.check_runs), args.commit), jobs)
+    suites = main_suites(read_json(args.workflow_runs), args.commit)
+    problems = ci_problems(commit_runs(read_json(args.check_runs), args.commit, suites), jobs)
     if problems:
         raise ReleaseError(f"CI has not passed on {args.commit} in {args.repository}: {'; '.join(problems)}")
     return f"CI passed on {args.commit} in {args.repository}: {', '.join(jobs)}\n"
@@ -185,6 +204,7 @@ def build_parser() -> argparse.ArgumentParser:
     gate.add_argument("--repository", required=True)
     gate.add_argument("--commit", required=True)
     gate.add_argument("--workflow", required=True)
+    gate.add_argument("workflow_runs")
     gate.add_argument("check_runs")
     gate.set_defaults(run=print_ci_gate)
     body = commands.add_parser("task-definition")

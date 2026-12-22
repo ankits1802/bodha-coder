@@ -1,4 +1,4 @@
-FROM public.ecr.aws/docker/library/python:3.14.10-slim-trixie AS build
+FROM public.ecr.aws/docker/library/python:3.14.10-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604 AS build
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1 \
@@ -13,9 +13,12 @@ RUN python -c "import pathlib, tomllib; project = tomllib.loads(pathlib.Path('py
     && pip install --only-binary=:all: --constraint requirements.lock --requirement requirements.txt
 
 COPY app ./app
-RUN pip install --no-deps .
+RUN printf 'setuptools==84.2.1 --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2\n' > build-requirements.txt \
+    && pip install --require-hashes --only-binary=:all: --requirement build-requirements.txt \
+    && pip install --no-deps --no-build-isolation . \
+    && pip uninstall --yes setuptools
 
-FROM public.ecr.aws/docker/library/python:3.14.10-slim-trixie
+FROM public.ecr.aws/docker/library/python:3.14.10-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
 
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \

@@ -29,6 +29,11 @@ resource "aws_db_parameter_group" "this" {
   }
 
   parameter {
+    name  = "log_error_verbosity"
+    value = "terse"
+  }
+
+  parameter {
     name  = "log_min_duration_statement"
     value = "1000"
   }

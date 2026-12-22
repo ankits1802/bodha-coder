@@ -22,10 +22,12 @@ not_released() {
 
 gate() {
   : "${TAG:?}" "${CI_REPOSITORY:?}"
+  gh api --paginate --slurp "repos/${CI_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${TAG}&per_page=100" \
+    > "$work/workflow_runs.json" || not_released
   gh api --paginate --slurp "repos/${CI_REPOSITORY}/commits/${TAG}/check-runs?filter=all&per_page=100" \
     > "$work/check_runs.json" || not_released
   decide ci-gate --repository "$CI_REPOSITORY" --commit "$TAG" --workflow "$here/../../.github/workflows/ci.yml" \
-    "$work/check_runs.json" || not_released
+    "$work/workflow_runs.json" "$work/check_runs.json" || not_released
 }
 
 image_of() {

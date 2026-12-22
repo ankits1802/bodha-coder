@@ -120,3 +120,7 @@ from `main`.
   does not have.
 - No endpoint reports `APP_VERSION`, so the release compares the revisions ECS runs rather than a version the
   site serves.
+
+## Amended 2026-12-22 by [0166](0166-only-the-push-run-releases-and-the-build-is-pinned.md)
+
+Only the CI run started by the push to `main` counts.

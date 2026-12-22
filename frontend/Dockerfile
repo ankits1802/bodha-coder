@@ -1,11 +1,11 @@
 ARG BACKEND_URL_PLACEHOLDER=http://backend-url.invalid
 
-FROM public.ecr.aws/docker/library/node:24.22.3-trixie-slim AS deps
+FROM public.ecr.aws/docker/library/node:24.22.3-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4 AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
-FROM public.ecr.aws/docker/library/node:24.22.3-trixie-slim AS build
+FROM public.ecr.aws/docker/library/node:24.22.3-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4 AS build
 ARG BACKEND_URL_PLACEHOLDER
 ARG SITE_URL=
 ENV NEXT_TELEMETRY_DISABLED=1 \
@@ -22,7 +22,7 @@ RUN mkdir -p public \
     && grep -qxF ./.next/routes-manifest.json /tmp/backend-url-files \
     && mv /tmp/backend-url-files .backend-url-files
 
-FROM public.ecr.aws/docker/library/node:24.22.3-trixie-slim
+FROM public.ecr.aws/docker/library/node:24.22.3-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4
 ARG BACKEND_URL_PLACEHOLDER
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

@@ -8,6 +8,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 WORKFLOWS = ROOT / ".github" / "workflows"
+DIGEST = re.compile(r"@sha256:[0-9a-f]{64}$")
 PINNED = re.compile(r"[\w.-]+/[\w.-]+(/[\w.-]+)*@[0-9a-f]{40}")
 
 
@@ -61,6 +62,19 @@ def test_each_action_runs_at_the_same_commit_in_every_job() -> None:
         "github/codeql-action",
         "opentofu/setup-opentofu",
     ]
+
+
+def test_the_images_and_the_tools_that_build_them_are_named_by_digest() -> None:
+    bases = [
+        line.split()[1]
+        for name in ("backend", "frontend")
+        for line in (ROOT / name / "Dockerfile").read_text(encoding="utf-8").splitlines()
+        if line.startswith("FROM ")
+    ]
+    builder = next(step for step in _deploy()["steps"] if _action(step.get("uses", "")) == "docker/setup-buildx-action")
+
+    assert len(bases) == 5
+    assert [image for image in [*bases, builder["with"]["driver-opts"]] if not DIGEST.search(image)] == []
 
 
 def test_every_workflow_sets_what_its_token_may_do() -> None:

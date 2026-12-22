@@ -4,6 +4,7 @@ import re
 
 from app.adapters.gemini_failures import SCHEMA_FALLBACK_WARNING
 from app.core.config import IN_REQUEST_MODEL_SECONDS
+from app.services.audit_heads import BROKEN_CHAINS_METRIC
 from tests.infra.tofu import TOFU, resource
 
 WATCH = TOFU / "modules" / "watch" / "main.tf"
@@ -31,6 +32,13 @@ def test_the_schema_fallback_alarm_tells_the_same_people_as_the_other_alarms() -
     assert "metric_name         = local.schema_fallback_metric" in alarm
     assert "alarm_actions       = [aws_sns_topic.alerts.arn]" in alarm
     assert 'comparison_operator = "GreaterThanThreshold"' in alarm
+
+
+def test_the_audit_alarm_reads_the_metric_the_daily_check_writes() -> None:
+    text = (TOFU / "modules" / "watch" / "audit.tf").read_text(encoding="utf-8")
+
+    for name in ("audit_chain_broken", "audit_check_silent"):
+        assert f'metric_name         = "{BROKEN_CHAINS_METRIC}"' in resource(text, "aws_cloudwatch_metric_alarm", name)
 
 
 def test_a_model_call_inside_a_request_ends_before_cloudfront_stops_waiting_for_the_origin() -> None:

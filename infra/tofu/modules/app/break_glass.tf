@@ -1,5 +1,5 @@
 locals {
-  break_glass_image = "public.ecr.aws/docker/library/postgres:17.12-trixie"
+  break_glass_image = "public.ecr.aws/docker/library/postgres:17.12-trixie@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a"
   break_glass_ca    = "/tmp/rds-ca.pem"
 }
 

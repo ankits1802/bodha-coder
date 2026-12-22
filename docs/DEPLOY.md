@@ -670,7 +670,8 @@ each charge; Bodha sends no invoice of its own yet.
   `worker` at `bodha_runtime` and deploy them. To rotate the password, store the new one and run a
   migration with it set, or `ALTER ROLE bodha_runtime PASSWORD …` as `bodha_app` in a recorded session,
   then redeploy `api` and `worker`.
-- Parameter group: `log_parameter_max_length=0` and `log_parameter_max_length_on_error=0`, and no
+- Parameter group: `log_parameter_max_length=0`, `log_parameter_max_length_on_error=0` and `log_error_verbosity=terse`
+  (which leaves out the DETAIL line that would show a refused row), and no
   `log_statement=all`, so query parameters (patient data) never reach the database logs.
   `log_min_duration_statement=1000` is safe with those set.
   `jit=0`, RDS's `postgres17` default, set explicitly: compiling a plan cost seconds per call on the bulk audit lists
@@ -809,6 +810,9 @@ Fargate tasks do not have, so it needs a credential supplier the adapter does no
 | Worker down | `RunningTaskCount` of `worker` below 1 for 3 minutes, or `QueuedAnalyses` missing for 5 minutes (missing data is breaching) |
 | Reader down | `RunningTaskCount` of `reader` below its desired count for 3 minutes |
 | Queue age | `QueuedAnalyses` (Maximum) above 0 while `RunningAnalyses` is 0 for 10 minutes, or above 100 for 30 minutes |
+| Security change | EventBridge: a change to Bodha's keys, bucket policies or trail, or a command run in a container |
+| Backup failed | EventBridge: a backup job to the records vault that failed, was aborted or expired |
+| Mail intake | `Errors` of the intake function above 0 |
 | Audit chains | `BrokenAuditChains` above 0, or no check for two days |
 | Database | `CPUUtilization` above 80%, `FreeStorageSpace` below 20%, `DatabaseConnections` above 80% of the limit |
 
@@ -921,7 +925,8 @@ flowchart TD
 2. `deploy.yml` runs there only, from `main` only (a push or a run by hand), and only once the
    `AWS_DEPLOY_ROLE_ARN` repository variable exists (the `deploy` output of OpenTofu sets it with the cluster,
    repositories, task family prefix, subnets and security group). Its first step, `release.sh gate`, reads the
-   check runs GitHub Actions reported for the commit in `ankits1802/bodha-coder` with the workflow's own token.
+   check runs GitHub Actions reported for the commit in `ankits1802/bodha-coder` with the workflow's own token,
+   and keeps those of the `ci.yml` run started by the push to `main`, never a pull request's.
    For every job of that commit's `ci.yml` the latest run must have completed with success; a job with no run,
    or one still running, cancelled, skipped or failed, stops the release before it takes any AWS credentials,
    and the log names each such job. A run still going on the same commit (the push run after a pull request's

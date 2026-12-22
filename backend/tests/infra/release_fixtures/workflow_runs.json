@@ -1,0 +1,27 @@
+[
+  {
+    "total_count": 2,
+    "workflow_runs": [
+      {
+        "id": 50000000001,
+        "check_suite_id": 52000000001,
+        "head_sha": "7a1d3c5e9b2f4a6c8e0d1b3f5a7c9e1d3b5f7a9c",
+        "head_branch": "main",
+        "event": "push",
+        "path": ".github/workflows/ci.yml",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 50000000002,
+        "check_suite_id": 52000000004,
+        "head_sha": "7a1d3c5e9b2f4a6c8e0d1b3f5a7c9e1d3b5f7a9c",
+        "head_branch": "release-notes",
+        "event": "pull_request",
+        "path": ".github/workflows/ci.yml",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  }
+]

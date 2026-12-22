@@ -99,3 +99,20 @@ describe("a session renewed for someone else", () => {
     expect(refreshesInside).toEqual([1]);
   });
 });
+
+describe("a page that has handed its session to the next one", () => {
+  it("does not renew the session, and does not sign the person out", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const { client, store, pages } = await freshTab();
+    fetchMock.mockResolvedValue(json(401, { error: "unauthorized", message: "session expired" }));
+    client.leaveSessionToNextPage();
+
+    const refused = expect(client.request("/api/places")).rejects.toMatchObject({ status: 409 });
+    await vi.advanceTimersByTimeAsync(client.RELOAD_WAIT_MS);
+    await refused;
+
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual(["/api/places"]);
+    expect(store.getAccessToken()).toBe("lakeside-token");
+    expect(pages.replacePage).not.toHaveBeenCalled();
+  });
+});

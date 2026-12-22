@@ -151,6 +151,8 @@ module "watch" {
   cluster                  = module.app.cluster
   log_groups               = module.app.log_groups
   probe_host               = var.domain_live ? local.site_host : module.app.edge_host
+  key_arns                 = [module.data.kms_key_arn, module.data.signing_key_arn]
+  intake_function          = try(module.intake[0].function_name, "")
 }
 
 module "deploy" {

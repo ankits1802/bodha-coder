@@ -151,7 +151,7 @@ line; their date is the commit that added them.
 | [0143](0143-migration-lock-and-foreign-key-indexes.md) | One migration run at a time, a transaction for each migration, an index for every foreign key, and 0056 questions within 300 characters | 2026-12-17 | current |
 | [0144](0144-frontend-data-layer-review-queue-session-and-search-fixes.md) | Data layer, note review, queue, session and search fixes from the audit of 17 December | 2026-12-17 | current |
 | [0145](0145-upload-audit-hq-and-setup-fixes.md) | Upload, bulk audit, HQ and setup fixes from the audit of 17 December | 2026-12-17 | amended by [0144](0144-frontend-data-layer-review-queue-session-and-search-fixes.md) |
-| [0146](0146-releases-gated-on-ci-and-checked-after-rollout.md) | A release needs every CI job passed on its commit, fails when ECS rolls a service back, and carries the whole task definition | 2026-12-17 | current |
+| [0146](0146-releases-gated-on-ci-and-checked-after-rollout.md) | A release needs every CI job passed on its commit, fails when ECS rolls a service back, and carries the whole task definition | 2026-12-17 | amended by [0166](0166-only-the-push-run-releases-and-the-build-is-pinned.md) |
 | [0147](0147-infrastructure-fixes-of-17-december.md) | Deploy role pinned to main, PHI isolation in the shared account, HSTS, HTTPS to the load balancer, a verified database certificate, a recorded break-glass session, and staged switches for each | 2026-12-17 | current |
 | [0148](0148-storage-errors-locks-ehr-pull-and-release-notes.md) | Release notes and daily summaries reach each person once, storage errors are retried and no lock waits on storage, the EHR pull and the intake listing stay bounded, a purge deletes the emails it kept, and note links are not cached | 2026-12-17 | current |
 | [0149](0149-model-fixes-after-the-december-audit.md) | Model reads, page reading and model spend after the December audit | 2026-12-17 | current |
@@ -163,6 +163,7 @@ line; their date is the commit that added them.
 | [0163](0163-visit-lines-and-timed-units.md) | Every visit line is judged, and timed units follow the visit and the payer | 2026-12-22 | current |
 | [0164](0164-a-test-claim-file-sends-nothing.md) | A test claim file leaves its claims ready to send | 2026-12-22 | current |
 | [0165](0165-the-audit-chains-are-checked-every-day.md) | The audit chains are checked every day against heads kept outside the database | 2026-12-22 | current |
+| [0166](0166-only-the-push-run-releases-and-the-build-is-pinned.md) | Only the CI run of the push to main releases, and the build is pinned | 2026-12-22 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

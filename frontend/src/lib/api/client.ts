@@ -44,6 +44,11 @@ export function signInReturningHere(): string {
 
 let refreshing: Promise<boolean> | null = null;
 let scopedSignal: AbortSignal | undefined;
+let leaving = false;
+
+export function leaveSessionToNextPage(): void {
+  leaving = true;
+}
 
 export function withAbortSignal<T>(signal: AbortSignal, start: () => Promise<T>): Promise<T> {
   const outer = scopedSignal;
@@ -98,10 +103,14 @@ function pause(ms: number): Promise<void> {
   });
 }
 
-async function reloadForAnotherSession(): Promise<boolean> {
-  reloadPage();
+async function waitForNextPage(): Promise<never> {
   await pause(RELOAD_WAIT_MS);
   throw new ApiError(409, SESSION_CHANGED, API_MESSAGES.reloadTab);
+}
+
+function reloadForAnotherSession(): Promise<never> {
+  reloadPage();
+  return waitForNextPage();
 }
 
 function postRefresh(): Promise<Response> {
@@ -116,6 +125,7 @@ async function renewal(): Promise<Response> {
 }
 
 async function performRefresh(): Promise<boolean> {
+  if (leaving) return waitForNextPage();
   const response = await renewal();
   if (!response.ok) return false;
   const signedIn = (await response.json()) as SignedIn;
