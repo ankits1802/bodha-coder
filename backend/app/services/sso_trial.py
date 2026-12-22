@@ -93,7 +93,7 @@ def tester_of(token: str, connection_id: str) -> str:
 async def trial_summary(
     db: AsyncSession, version: SsoVersion, identity: SamlIdentity, *, in_domains: bool
 ) -> TrialSummary:
-    account = await account_by_email(db, identity.email, (PRACTICE_REALM,))
+    account = await account_by_email(db, identity.email, (PRACTICE_REALM,)) if in_domains else None
     mfa = bool(version.mfa_context) and identity.context_class == version.mfa_context
     return TrialSummary(
         reason=None,

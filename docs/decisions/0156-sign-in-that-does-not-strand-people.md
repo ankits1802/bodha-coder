@@ -25,6 +25,14 @@ sign-in instead of offering a new link.
 no reset link. The answer to the request stays the same for every address. This amends
 [0061](0061-saml-single-sign-on.md), which sent nothing.
 
+### Turning on "required" single sign-on
+
+Saving settings that require single sign-on for a domain for the first time ends the sessions, in the owner's
+practices, of members with an address at that domain, so a session begun with a password does not outlast the rule
+(`services.sso_sessions.end_covered_sessions`). The admin who saves and the break-glass admins stay signed in.
+People who already signed in through the identity provider sign in once more, because a session does not say how it
+began. Test sign-in now says whether an account exists only for an address at one of the owner's own domains.
+
 ### A person with no practice left
 
 Someone who left, was removed from, or saw the closing of their last practice still has an account. Signing in with

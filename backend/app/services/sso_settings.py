@@ -38,6 +38,7 @@ from app.services.memberships import ACTIVE, active_members
 from app.services.organizations import organization_admins
 from app.services.rate_limits import SSO_METADATA_PER_OWNER, hit
 from app.services.sso_policy import current_version, owner_practice_ids, service_provider
+from app.services.sso_sessions import end_covered_sessions
 
 __all__ = [
     "CHANGED_ACTION",
@@ -135,8 +136,17 @@ async def save_sso(db: AsyncSession, actor: Actor, scope: ClaimScope, values: Ss
         )
     )
     await _record_change(db, actor, scope, _summary(number, columns))
+    newly = _newly_required(previous, columns)
+    await end_covered_sessions(db, actor, scope, newly, kept=columns["break_glass"])
     await db.commit()
     return await sso_view(db, scope)
+
+
+def _newly_required(previous: SsoVersion | None, columns: dict[str, Any]) -> set[str]:
+    if not columns["required"]:
+        return set()
+    before = previous.claim_ids if previous is not None and previous.required else ()
+    return set(columns["claim_ids"]) - set(before)
 
 
 async def remove_sso(db: AsyncSession, actor: Actor, scope: ClaimScope) -> dict[str, Any]:
