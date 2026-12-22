@@ -126,6 +126,21 @@ describe("queue keys", () => {
     expect(await screen.findByRole("heading", { name: "Assign 2 notes" })).toBeInTheDocument();
   });
 
+  it("moves between rows with J and K, and opens a row that is pressed outside its checkbox", async () => {
+    vi.mocked(getQueue).mockResolvedValue(page([ROW, SECOND]));
+    render(<QueueScreen />);
+    const second = await screen.findByRole("link", { name: "Omar Haddad" });
+    const first = screen.getByRole("link", { name: "Marisol Reyes" });
+    fireEvent.keyDown(window, { key: "j" });
+    expect(first).toHaveFocus();
+    fireEvent.keyDown(first, { key: "j" });
+    expect(second).toHaveFocus();
+    fireEvent.keyDown(second, { key: "k" });
+    expect(first).toHaveFocus();
+    fireEvent.click(within(second.closest("tr") as HTMLElement).getByText("Elena Varga"));
+    expect(router.push).toHaveBeenCalledWith(second.getAttribute("href"));
+  });
+
   it("does nothing on A while nothing is selected", async () => {
     render(<QueueScreen />);
     await screen.findByRole("link", { name: "Marisol Reyes" });

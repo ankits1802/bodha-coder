@@ -28,7 +28,7 @@ function QuestionRun({ lead, leadId, children }: { lead: string | null; leadId: 
 }
 
 export function QuestionList({ questions, answers, onAnswer }: QuestionListProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const listId = useId();
   const left = questions.filter((question) => !isAnswered(draftFor(answers, question.key))).length;
   const card = (question: AddendumQuestion, leadId: string | undefined) => (

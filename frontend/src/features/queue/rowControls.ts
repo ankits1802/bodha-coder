@@ -5,7 +5,12 @@ import { selectsRows } from "./queueRules";
 import type { QueueActions } from "./useQueueActions";
 import type { QueueSelection } from "./useQueueSelection";
 
-export function rowControls(user: User, actions: QueueActions, selection: QueueSelection, reviewHref: (noteId: string) => string): RowControls {
+export interface NoteLinks {
+  reviewHref: (noteId: string) => string;
+  open: (href: string) => void;
+}
+
+export function rowControls(user: User, actions: QueueActions, selection: QueueSelection, { reviewHref, open }: NoteLinks): RowControls {
   return {
     reviewHref,
     member: user,
@@ -17,5 +22,6 @@ export function rowControls(user: User, actions: QueueActions, selection: QueueS
     onToggle: selection.toggle,
     onRemind: (id: string) => void actions.remindOne(id),
     onRetry: (id: string) => void actions.retryOne(id),
+    onOpen: (id: string) => open(reviewHref(id)),
   };
 }

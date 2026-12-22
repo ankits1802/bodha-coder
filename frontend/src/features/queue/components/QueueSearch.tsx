@@ -13,6 +13,11 @@ interface QueueSearchProps {
 
 export function QueueSearch({ value, onSearch }: QueueSearchProps) {
   const [draft, setDraft] = useState(value);
+  const [searched, setSearched] = useState(value);
+  if (searched !== value) {
+    setSearched(value);
+    if (value === "") setDraft("");
+  }
 
   useEffect(() => {
     if (draft.trim() === value) return;

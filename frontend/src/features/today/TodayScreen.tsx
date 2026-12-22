@@ -3,12 +3,14 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { AreaGuard } from "@/components/shared/AreaGuard";
+import { batchCounts } from "@/components/shared/batchProgress";
 import { prefetchNoteDetail } from "@/components/shared/noteDetail";
 import { useShortcuts } from "@/components/shared/shortcuts/useShortcuts";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RemoteView } from "@/components/ui/RemoteView";
 import { useNow } from "@/hooks/useNow";
 import { usePlaceNames } from "@/hooks/usePlaceNames";
+import { useWhileReading } from "@/hooks/useWhileReading";
 import { useRemote, type Remote } from "@/hooks/useRemote";
 import type { TodayFigures, TodaySummary, User } from "@/lib/api/types";
 import { getToday, getTodayFigures } from "@/lib/api/work";
@@ -42,8 +44,6 @@ function TodayBody({ data, user, figures }: TodayBodyProps) {
   return (
     <>
       <LaneCells counts={data.lanes} reasons={data.provider_reasons} user={user} />
-      <GroupCells counts={data.groups} user={user} />
-      {figures ? <FigureCells remote={figures} user={user} /> : null}
       <div className="flex flex-wrap items-start gap-6">
         {canUse(role, "queue") ? <UpNext rows={data.next_up} placeNames={placeNames} /> : null}
         <BeingRead
@@ -54,6 +54,8 @@ function TodayBody({ data, user, figures }: TodayBodyProps) {
           canOpenQueue={canUse(role, "queue")}
         />
       </div>
+      <GroupCells counts={data.groups} user={user} />
+      {figures ? <FigureCells remote={figures} user={user} /> : null}
     </>
   );
 }
@@ -64,6 +66,7 @@ function TodayContent({ user }: { user: User }) {
   const checks = canDo(user.role, "approve");
   const figures = useRemote(checks ? FIGURES_KEY : null, getTodayFigures);
   const now = useNow();
+  useWhileReading(today.state.status === "success" && today.state.data.batches.some((batch) => batchCounts(batch).pending > 0), today.reload);
   const summary = today.state.status === "success" ? today.state.data : null;
   const start = summary ? startFor(user.role, summary, user.id) : null;
   const firstRun = useFirstRun(user.role === "admin");

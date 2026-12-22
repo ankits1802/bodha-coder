@@ -23,10 +23,6 @@ function section(name: string): HTMLElement {
   return screen.getByRole("region", { name });
 }
 
-async function openQuestions(user: ReturnType<typeof userEvent.setup>, region: HTMLElement): Promise<void> {
-  await user.click(within(region).getByRole("button", { name: /^Questions/ }));
-}
-
 beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   vi.mocked(saveProviderDraft).mockReset();
@@ -48,7 +44,6 @@ describe("answering every open request in one sitting", () => {
     const first = section("Visit 25 Nov 2026");
     const second = section("Visit 26 Nov 2026");
     expect(screen.queryByText(/Seen /)).not.toBeInTheDocument();
-    await openQuestions(user, first);
     await user.click(within(first).getByRole("radio", { name: "Stage 3a" }));
     await waitFor(() => expect(saveProviderDraft).toHaveBeenCalledWith("provider-token", "r-1", {
       answers: [{ key: "dx:N18.30", choice: "Stage 3a", comment: null }],
@@ -59,7 +54,6 @@ describe("answering every open request in one sitting", () => {
     const sign = screen.getByRole("button", { name: "Sign 2 addenda" });
     await user.click(screen.getByRole("checkbox", { name: "This is clinically accurate" }));
     expect(sign).toBeDisabled();
-    await openQuestions(user, second);
     await user.click(within(second).getByRole("radio", { name: "Stage 3a" }));
     expect(sign).toBeEnabled();
     await user.click(sign);
@@ -86,7 +80,7 @@ describe("answering every open request in one sitting", () => {
     expect(within(preview).queryByRole("textbox")).not.toBeInTheDocument();
   });
 
-  it("opens each note on what to fix and keeps its questions folded until asked for", async () => {
+  it("opens each note with what to fix and its questions ready to answer, which fold away", async () => {
     const user = userEvent.setup();
     render(<RequestSet data={providerRequests([FIRST])} session={SESSION} />);
     const first = section("Visit 25 Nov 2026");
@@ -96,13 +90,13 @@ describe("answering every open request in one sitting", () => {
     expect(within(fixes).getByText("What stage is the kidney disease?")).toBeInTheDocument();
     expect(within(fixes).getByText("Diagnosis Detail")).toBeInTheDocument();
     expect(fixes).not.toHaveTextContent("N18.30");
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(within(first).queryByRole("radio")).not.toBeInTheDocument();
-
-    await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
+
     await user.click(within(first).getByRole("radio", { name: "Stage 3a" }));
-    expect(within(first).getByRole("button", { name: "Questions · All answered" })).toBeInTheDocument();
+    const answered = within(first).getByRole("button", { name: "Questions · All answered" });
+    await user.click(answered);
+    expect(answered).toHaveAttribute("aria-expanded", "false");
+    expect(within(first).queryByRole("radio")).not.toBeInTheDocument();
   });
 
   it("keeps the note folded in each request with Open PDF on the secure link", () => {

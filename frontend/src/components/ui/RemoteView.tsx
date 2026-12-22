@@ -22,6 +22,7 @@ interface RemoteViewProps<T> {
   text: RemoteText;
   isEmpty?: (data: T) => boolean;
   emptyAction?: ReactNode;
+  skeleton?: ReactNode;
   panel?: boolean;
   onRetry: () => void;
   children: (data: T) => ReactNode;
@@ -40,8 +41,8 @@ function ReloadFailed({ message, retry, onRetry }: { message: string; retry: str
   );
 }
 
-export function RemoteView<T>({ state, text, isEmpty, emptyAction, panel = false, onRetry, children }: RemoteViewProps<T>) {
-  if (state.status === "loading") return <LoadingState label={text.loading} />;
+export function RemoteView<T>({ state, text, isEmpty, emptyAction, skeleton, panel = false, onRetry, children }: RemoteViewProps<T>) {
+  if (state.status === "loading") return skeleton ?? <LoadingState label={text.loading} />;
   if (state.status === "error") return <ErrorState message={state.error} retryLabel={text.retry} onRetry={onRetry} />;
   const failed = state.reloadError ? <ReloadFailed message={state.reloadError} retry={text.retry} onRetry={onRetry} /> : null;
   if (isEmpty?.(state.data)) {

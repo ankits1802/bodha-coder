@@ -9,6 +9,8 @@ import { getQueue, getQueueBatches, getQueueFolders } from "@/lib/api/work";
 import { BATCH_PARAM, FOLDER_PARAM, FOLDERS_PARAM } from "@/lib/paths";
 import { openBatch, type OpenBatch } from "./queueBatches";
 import { batchSection, folderSection, type QueueSection } from "./queueSections";
+import { useSession } from "@/lib/session/useSession";
+import { useHeldSections } from "./useHeldSections";
 import type { QueueFilters } from "./useQueueFilters";
 
 export interface QueueSections {
@@ -20,6 +22,8 @@ export interface QueueSections {
   folded: boolean;
   rows: RemoteStatus<QueuePage>;
   page: QueuePage | null;
+  counts: QueuePage | null;
+  stale: boolean;
   toggle: (sectionId: string) => void;
   reloadRows: () => void;
   reload: () => void;
@@ -57,6 +61,7 @@ function rowsQuery(filters: QueueFilters, open: OpenBatch): QueueQuery {
 
 export function useQueueSections(filters: QueueFilters): QueueSections {
   const tag = filters.searchTag;
+  const { user } = useSession();
   const batches = useRemote(`queue-batches:${JSON.stringify(filters.listQuery)}${tag}`, () => getQueueBatches(filters.listQuery, filters.search));
   const kind = filters.grouping === "upload" ? null : filters.grouping;
   const asked = kind ? folderQuery(filters, kind) : null;
@@ -67,6 +72,7 @@ export function useQueueSections(filters: QueueFilters): QueueSections {
   const open = state.status === "success" ? openSection(filters, list, batches.state) : NOTHING_OPEN;
   const query = rowsQuery(filters, open);
   const rows = useRemote(state.status === "success" ? `queue:${JSON.stringify(query)}${tag}` : null, () => getQueue(query, filters.search));
+  const view = useHeldSections({ state, openId: open.id, rows: rows.state }, user?.practice?.id ?? "");
   const shown = rows.state.status === "success" ? rows.state.data : null;
   const stepBack = shown && shown.items.length === 0 ? lastPageOffset(shown.total, shown.page_size) : filters.offset;
   const { offset, update } = filters;
@@ -85,14 +91,16 @@ export function useQueueSections(filters: QueueFilters): QueueSections {
   }
 
   return {
-    state,
+    state: view.state,
     list,
     batches: batches.state.status === "success" ? batches.state.data : [],
-    openId: open.id,
+    openId: view.openId,
     missing: open.missing,
-    folded: open.id !== null && foldedId === open.id,
-    rows: rows.state,
-    page: rows.state.status === "success" ? rows.state.data : null,
+    folded: view.openId !== null && foldedId === view.openId,
+    rows: view.rows,
+    page: shown,
+    counts: view.counts,
+    stale: view.stale,
     toggle,
     reloadRows: rows.reload,
     reload: () => {

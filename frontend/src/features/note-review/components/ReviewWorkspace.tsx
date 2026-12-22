@@ -17,7 +17,7 @@ import { CommentsContext, useNoteComments } from "../useNoteComments";
 import { useOverridePrompt } from "../useOverridePrompt";
 import { QuoteFocusContext, useFocusedQuote } from "../quoteFocus";
 import { useNoteEntries } from "../useNoteEntries";
-import { useReviewShortcuts } from "../useReviewShortcuts";
+import { approveKey, useReviewShortcuts } from "../useReviewShortcuts";
 import { useCompactHeader } from "../useCompactHeader";
 import { useReviewDialog } from "../useReviewDialog";
 import { useReviewPane } from "../useReviewPane";
@@ -69,7 +69,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
   useReviewShortcuts({
     nextNote: next ? () => onGo(next) : undefined,
     previousNote: previous ? () => onGo(previous) : undefined,
-    approve: permissions.approve && !prompt.pending && !actions.pending && !saving ? () => void actions.approve() : undefined,
+    approve: prompt.pending || actions.pending || saving ? undefined : approveKey(permissions, actions),
     askProvider: openAsk ?? undefined,
   });
 
@@ -134,10 +134,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
               questions={questions}
               fixes={included}
               onClose={dialog.close}
-              onChanged={() => {
-                dialog.close();
-                onReload();
-              }}
+              onChanged={dialog.closeThen(onReload)}
               onMovedOn={props.onMovedOn}
               onComplianceDone={onComplianceDone}
               gate={actions.signatureGate}

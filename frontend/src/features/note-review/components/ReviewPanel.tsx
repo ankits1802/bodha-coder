@@ -21,11 +21,11 @@ import type { NoteEntries } from "../useNoteEntries";
 import type { OverridePrompt } from "../useOverridePrompt";
 import { decisionProps, useRequestControls } from "../usePanelControls";
 import type { ReviewActions } from "../useReviewActions";
+import { useTabKeys } from "../useTabKeys";
 import { useReveal } from "../useReveal";
 import { HistoryDrawer } from "./HistoryDrawer";
 import { ReviewTabBody } from "./ReviewTabBody";
 import { PANE } from "../useCompactHeader";
-import styles from "./review.module.css";
 
 interface ReviewPanelProps {
   detail: NoteDetail;
@@ -84,6 +84,7 @@ export function ReviewPanel(props: ReviewPanelProps) {
     fixes: props.fixes,
   };
   const tabs = tabItems(detail, groups, view.tab);
+  useTabKeys(tabs.map((each) => each.value), showTab);
   const history = (
     <Button variant="plain" size="sm" onClick={() => onView(historyChanges(view, true))}>
       {REVIEW_TEXT.historyOpen}
@@ -107,7 +108,7 @@ export function ReviewPanel(props: ReviewPanelProps) {
             <InlineAlert tone="bad">{decisions.error}</InlineAlert>
           </div>
         ) : null}
-        <div key={view.tab} className={`px-4 pt-5 pb-12 sm:px-7 ${styles.rise}`}>
+        <div key={view.tab} className={`px-4 pt-5 pb-12 sm:px-7`}>
           <ReviewTabBody tab={view.tab} props={tab} />
         </div>
       </Tabs>

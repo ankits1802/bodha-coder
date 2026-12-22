@@ -7,6 +7,7 @@ import { RemoteView, type RemoteStatus, type RemoteText } from "@/components/ui/
 import type { QueuePage } from "@/lib/api/types";
 import type { QueueSection } from "../queueSections";
 import { QUEUE_TEXT } from "../strings";
+import { QueueSkeleton } from "./QueueSkeleton";
 import { SectionActions, type QueueSectionActions } from "./SectionActions";
 
 interface QueueSectionListProps {
@@ -33,7 +34,7 @@ export function QueueSectionList({ sections, openId, folded, rows, text, actions
           onToggle={() => actions.onToggle(section.id)}
           actions={<SectionActions section={section} actions={actions} />}
         >
-          <RemoteView state={rows} text={text} isEmpty={(page) => page.items.length === 0} onRetry={onRetryRows}>
+          <RemoteView state={rows} text={text} skeleton={<QueueSkeleton />} isEmpty={(page) => page.items.length === 0} onRetry={onRetryRows}>
             {children}
           </RemoteView>
           {rows.status === "success" ? footer(rows.data) : null}

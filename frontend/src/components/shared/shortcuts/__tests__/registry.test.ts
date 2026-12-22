@@ -61,6 +61,10 @@ describe("shortcut registry", () => {
     expect(shortcutsIn("review", "coder").map((shortcut) => shortcut.id)).toEqual([
       "nextNote",
       "previousNote",
+      "firstTab",
+      "secondTab",
+      "thirdTab",
+      "fourthTab",
       "nextFinding",
       "previousFinding",
       "approve",
@@ -73,6 +77,10 @@ describe("shortcut registry", () => {
     expect(shortcutsIn("review", "cdi").map((shortcut) => shortcut.id)).toEqual([
       "nextNote",
       "previousNote",
+      "firstTab",
+      "secondTab",
+      "thirdTab",
+      "fourthTab",
       "nextFinding",
       "previousFinding",
       "acceptFinding",
@@ -81,12 +89,12 @@ describe("shortcut registry", () => {
       "editBilled",
       "askProvider",
     ]);
-    expect(shortcutsIn("review", "biller").map((shortcut) => shortcut.id)).toEqual(["nextNote", "previousNote"]);
+    expect(shortcutsIn("review", "biller").map((shortcut) => shortcut.id)).toEqual(["nextNote", "previousNote", "firstTab", "secondTab", "thirdTab", "fourthTab"]);
     expect(shortcutsIn("global", "viewer").map((shortcut) => shortcut.id)).toEqual(["shortcuts", "undo", "toggleSidebar"]);
     expect(shortcutsIn("today", "coder").map((shortcut) => shortcut.id)).toEqual(["startReviewing"]);
     expect(shortcutsIn("today", "viewer")).toEqual([]);
     expect(shortcutsIn("queue", "viewer")).toEqual([]);
-    expect(shortcutsIn("queue", "biller").map((shortcut) => shortcut.id)).toEqual(["reviewNext", "mine"]);
+    expect(shortcutsIn("queue", "biller").map((shortcut) => shortcut.id)).toEqual(["reviewNext", "mine", "nextRow", "previousRow"]);
   });
 
   it("names the modifier key of the platform", () => {

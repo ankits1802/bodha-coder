@@ -56,6 +56,12 @@ export const QUEUE_TEXT = {
   readOneAgainLabel: (name: string) => `Read again, ${name}`,
   readAgain: (count: string) => `Read ${count} again`,
   readingAgain: (count: string) => `${count} sent to be read again`,
+  filters: {
+    title: "Filters",
+    button: (on: number) => (on > 0 ? `Filters (${formatCount(on)})` : "Filters"),
+    clear: "Clear filters",
+    done: "Done",
+  },
   laneFilter: "Show notes",
   all: "All",
   search: "Search",

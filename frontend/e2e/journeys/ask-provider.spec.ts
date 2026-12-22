@@ -103,7 +103,6 @@ test("the coder asks the provider, who signs an addendum on a phone that the not
   await expect(lines.nth(1).getByRole("listitem")).toHaveText([FINDING_TITLE]);
   await expect(whatToFix).not.toContainText(FINDING_WORDS);
   await expectAccessible(provider);
-  await visit.getByRole("button", { name: new RegExp(`^${RESPOND_TEXT.questions} · `) }).click();
   await visit.getByRole("radio", { name: "Controlled", exact: true }).check({ force: true });
   const finding = visit.getByRole("group", { name: `2. ${FINDING_TITLE}` });
   await finding.getByRole("textbox", { name: RESPOND_TEXT.otherAnswer }).fill("Recheck the A1c and blood pressure at the follow-up visit.");

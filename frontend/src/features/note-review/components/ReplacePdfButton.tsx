@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
 import { useAction } from "@/hooks/useAction";
@@ -18,14 +18,14 @@ interface ReplacePdfProps extends ReplacePdf {
 }
 
 export function ReplacePdfPicker({ noteId, onReplaced, children }: ReplacePdfProps) {
-  const input = useRef<HTMLInputElement>(null);
+  const [input, setInput] = useState<HTMLInputElement | null>(null);
   const [chosen, setChosen] = useState<File | null>(null);
   const replace = useAction(replaceNoteDocument);
   const words = REVIEW_TEXT.replacePdf;
 
-  function pick(files: FileList | null): void {
-    const file = files?.[0] ?? null;
-    if (input.current) input.current.value = "";
+  function pick(field: HTMLInputElement): void {
+    const file = field.files?.[0] ?? null;
+    field.value = "";
     if (!file || !isNoteFile(file)) return;
     replace.clearError();
     setChosen(file);
@@ -42,15 +42,15 @@ export function ReplacePdfPicker({ noteId, onReplaced, children }: ReplacePdfPro
   return (
     <>
       <input
-        ref={input}
+        ref={setInput}
         type="file"
         accept={NOTE_FILE_ACCEPT}
         aria-label={words.chooseLabel}
         tabIndex={-1}
         className="sr-only"
-        onChange={(event) => pick(event.target.files)}
+        onChange={(event) => pick(event.target)}
       />
-      {children(() => input.current?.click())}
+      {children(() => input?.click())}
       <ConfirmDialog
         open={chosen !== null}
         title={chosen ? words.title(chosen.name) : ""}

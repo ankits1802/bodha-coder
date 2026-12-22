@@ -9,6 +9,7 @@ export interface ReviewDialog {
   open: OpenDialog;
   show: (dialog: OpenDialog) => void;
   close: () => void;
+  closeThen: (run: () => void) => () => void;
 }
 
 export function useReviewDialog(canAsk: boolean): ReviewDialog {
@@ -20,5 +21,10 @@ export function useReviewDialog(canAsk: boolean): ReviewDialog {
     if (query.get(ASK_PARAM) !== null) query.update({ [ASK_PARAM]: null });
   }
 
-  return { open, show, close };
+  const closeThen = (run: () => void) => () => {
+    close();
+    run();
+  };
+
+  return { open, show, close, closeThen };
 }

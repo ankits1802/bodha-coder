@@ -1,10 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AreaGuard } from "@/components/shared/AreaGuard";
 import { BatchVoidOutcome } from "@/components/shared/batch-void/BatchVoidOutcome";
 import { SignatureGateDialog } from "@/components/shared/signature/SignatureDialog";
-import { ButtonLink } from "@/components/ui/ButtonLink";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useRememberedParams } from "@/hooks/useRememberedParams";
@@ -15,6 +15,7 @@ import { canDo, canReach } from "@/lib/roles";
 import { useSession } from "@/lib/session/useSession";
 import { BatchDialogs, type BatchDialogState } from "./components/BatchDialogs";
 import { BulkActions, type BulkDialog } from "./components/BulkActions";
+import { EmptyQueueAction } from "./components/EmptyQueueAction";
 import { QueueFiltersBar } from "./components/QueueFiltersBar";
 import { QueueHeaderActions } from "./components/QueueHeaderActions";
 import { QueueList } from "./components/QueueList";
@@ -29,13 +30,14 @@ import { roundApprovable, sampledGroup, useGroupRound } from "./useGroupRound";
 import { useQueueActions } from "./useQueueActions";
 import { useQueueFilters } from "./useQueueFilters";
 import { useQueueSections } from "./useQueueSections";
-import { useQueueSelection } from "./useQueueSelection";
+import { selectionOn, useQueueSelection } from "./useQueueSelection";
 import { useQueueShortcuts } from "./useQueueShortcuts";
 
 const REMEMBERED = ["lane", "reason", "assigned", "provider_id", "sort", FOLDERS_PARAM] as const;
 const LASTING = [FOLDERS_PARAM] as const;
 
 function QueueContent({ user }: { user: User }) {
+  const router = useRouter();
   const filters = useQueueFilters();
   const scoped = filters.projectId !== "";
   useRememberedParams(scoped ? "audit-queue" : "queue", REMEMBERED, LASTING);
@@ -60,14 +62,14 @@ function QueueContent({ user }: { user: User }) {
   const sampled = sampledGroup(filters.group);
   const round = useGroupRound(sampled, filters.projectId);
   const roundReady = roundApprovable(round, canDo(user.role, "approve"));
-  const controls = rowControls(user, actions, selection, (noteId) => reviewHref(noteId, sections.openId));
+  const controls = rowControls(user, actions, selectionOn(rows, user, selection), { reviewHref: (noteId) => reviewHref(noteId, sections.openId), open: router.push });
   const openDialog = () => {
     actions.clearDialogErrors();
     setDialog("assign");
   };
   useQueueShortcuts({ user, filters, rows, selection, nextHref, onAssign: openDialog });
   const approvable = page && filters.lane === "approve" && canDo(user.role, "approve") ? rows.filter(isApprovable) : [];
-  const listed = sections.state.status === "success" ? sections.list : null;
+  const listed = sections.state.status === "success" ? sections.state.data : null;
   const sectionActions: QueueSectionActions = {
     grouping: filters.grouping,
     canVoid: canDo(user.role, "voidBatch"),
@@ -94,7 +96,7 @@ function QueueContent({ user }: { user: User }) {
     <>
       <PageHeader title={QUEUE_TEXT.title} subtitle={listed ? QUEUE_TEXT.subtitle[filters.grouping](noteTotal(listed), listed.length) : undefined} actions={header} />
       {scoped ? null : <QueueViewsBar filters={filters} />}
-      <QueueFiltersBar filters={filters} counts={page} batches={sections.batches} />
+      <QueueFiltersBar filters={filters} counts={sections.counts} batches={sections.batches} />
       {sampled ? (
         <RoundPanel group={sampled} projectId={filters.projectId} round={round} canAct={canDo(user.role, "approve")} primary={!ticked} onApproved={sections.reload} />
       ) : null}
@@ -108,13 +110,7 @@ function QueueContent({ user }: { user: User }) {
         selection={selection}
         controls={controls}
         actions={sectionActions}
-        emptyAction={
-          !scoped && canReach(user, "upload") ? (
-            <ButtonLink href="/upload" variant={roundReady ? "secondary" : "primary"}>
-              {QUEUE_TEXT.upload}
-            </ButtonLink>
-          ) : undefined
-        }
+        emptyAction={<EmptyQueueAction filters={filters} canUpload={!scoped && canReach(user, "upload")} primary={!roundReady} />}
       />
       <BulkActions member={user} rows={selectedRows} actions={actions} dialog={dialog} audit={scoped} onDialog={setDialog} onClear={() => selection.select([])} />
       <BatchDialogs

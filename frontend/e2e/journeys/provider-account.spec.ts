@@ -48,7 +48,6 @@ test("a provider signs in, answers an item, marks one as not applying and reache
   await expect(fixes).toContainText(FINDING_TITLE);
   await expect(fixes).not.toContainText(FINDING_WORDS);
   await expectAccessible(page);
-  await visit.getByRole("button", { name: new RegExp(`^${RESPOND_TEXT.questions} · `) }).click();
   await visit.getByRole("radio", { name: "Controlled", exact: true }).check({ force: true });
   await visit
     .getByRole("group", { name: `2. ${FINDING_TITLE}` })

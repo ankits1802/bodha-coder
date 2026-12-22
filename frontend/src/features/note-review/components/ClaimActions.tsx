@@ -70,7 +70,7 @@ function ComplianceButtons({ detail, permissions, actions, onKeep, onAsk, questi
       </Button>
       {permissions.ask ? <AskButton onAsk={onAsk} questionCount={questionCount} className={WIDE_ONLY} /> : null}
       <Button variant="primary" className={MAIN} onClick={() => void actions.decideCompliance("confirm", null)} pending={actions.pending}>
-        {confirmLabel(detail, supported)}
+        {confirmLabel(detail, supported)} <WideHint shortcut="approve" onPrimary />
       </Button>
     </>
   );

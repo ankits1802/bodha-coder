@@ -34,7 +34,6 @@ test("the provider dashboard, from sign-in to a signed addendum", async ({ page 
   await expect(fixes.getByRole("list").first().locator(":scope > li")).toHaveCount(3);
   await beat(page, 2);
 
-  await visit.getByRole("button", { name: new RegExp(`^${RESPOND_TEXT.questions} · `) }).click();
   await beat(page);
   await visit.getByRole("radio", { name: "Controlled", exact: true }).check({ force: true });
   await beat(page);

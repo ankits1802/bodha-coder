@@ -56,7 +56,6 @@ describe("Doesn't apply", () => {
     const user = userEvent.setup();
     render(<RequestSet data={providerRequests([REQUEST])} session={SESSION} />);
     const visit = screen.getByRole("region", { name: "Visit 25 Nov 2026" });
-    await user.click(within(visit).getByRole("button", { name: "Questions · 2 to answer" }));
 
     const [first, second] = within(visit).getAllByRole("group");
     await user.click(within(first as HTMLElement).getByRole("checkbox", { name: "Doesn't apply" }));
@@ -73,7 +72,6 @@ describe("Doesn't apply", () => {
     const user = userEvent.setup();
     render(<RequestSet data={providerRequests([providerRequest({ id: "r-1", questions: [SIGNATURE] })])} session={SESSION} />);
     const visit = screen.getByRole("region", { name: "Visit 25 Nov 2026" });
-    await user.click(within(visit).getByRole("button", { name: "Questions · 1 to answer" }));
     await user.click(within(visit).getByRole("checkbox", { name: "Doesn't apply" }));
     expect(within(screen.getByRole("region", { name: "Addendum Preview" })).getByText("Nothing is added to the note.")).toBeInTheDocument();
   });
