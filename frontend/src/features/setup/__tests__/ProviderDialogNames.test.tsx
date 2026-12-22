@@ -4,6 +4,7 @@ import type { Provider } from "@/lib/api/types";
 import { ProviderDialog } from "../ProviderDialog";
 
 vi.mock("@/lib/api/practice", () => ({ addProvider: vi.fn(), editProvider: vi.fn() }));
+vi.mock("@/lib/api/uploads", () => ({ getSpecialties: () => Promise.resolve([]) }));
 
 const VARGA: Provider = {
   id: "prov-1",

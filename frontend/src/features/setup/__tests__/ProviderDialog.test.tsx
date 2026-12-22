@@ -8,6 +8,7 @@ import { ProviderDialog } from "../ProviderDialog";
 import { COMPLETE_TIER } from "@/lib/api/__tests__/serviceTier";
 
 vi.mock("@/lib/api/practice", () => ({ addProvider: vi.fn(), editProvider: vi.fn() }));
+vi.mock("@/lib/api/uploads", () => ({ getSpecialties: () => Promise.resolve([]) }));
 
 const PHONE = "+15555550142";
 const PAYERS: PayerOption[] = [
@@ -99,9 +100,8 @@ describe("ProviderDialog", () => {
     render(<ProviderDialog provider={null} places={[]} payers={[]} onClose={vi.fn()} onSaved={vi.fn()} />);
     const form = screen.getByRole("dialog");
     expect(within(form).getAllByRole("textbox")).toHaveLength(3);
-    expect(within(form).getByRole("textbox", { name: "Name" })).toBeInTheDocument();
-    expect(within(form).getByRole("textbox", { name: "NPI, optional" })).toBeInTheDocument();
-    expect(within(form).getByRole("textbox", { name: "Email" })).toBeInTheDocument();
+    const boxes = ["Name", "NPI, optional", "Email"];
+    expect(boxes.map((name) => within(form).getByRole("textbox", { name }))).toHaveLength(boxes.length);
     const lists = ["Credential", "Specialty, optional", "Usual place of service, optional"];
     expect(lists.map((name) => within(form).getByRole("combobox", { name }))).toHaveLength(lists.length);
     expect(within(form).queryByRole("group", { name: "Credentialing" })).not.toBeInTheDocument();
