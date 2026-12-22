@@ -159,6 +159,17 @@ async def test_new_people_are_created_on_first_sign_in_only_when_allowed(harness
     assert ("joined by single sign-on", "Ben Ortiz as Coder") in entries
 
 
+async def test_a_person_with_no_practice_and_no_invitation_is_not_signed_in_by_the_identity_provider(harness, idp):
+    practice = await _practice_with_anna(harness)
+    setup = await sso_ready(harness, practice, idp)
+    anna = await person(ANNA)
+    assert (await harness.client.delete(f"/api/team/{anna.id}", headers=practice.admin)).status_code == 204
+
+    back = await sso_round_trip(harness, setup.connection_id, idp)
+
+    assert back.headers["location"] == refused_location("no_practice")
+
+
 async def test_an_invited_person_who_signs_in_through_the_identity_provider_joins(harness, idp):
     practice = await practice_with_provider(harness)
     invited = await harness.client.post(

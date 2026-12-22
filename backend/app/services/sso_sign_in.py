@@ -12,7 +12,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.saml_request import authn_request, new_request_id, redirect_url
 from app.adapters.saml_response import ResponseRules, SamlIdentity, SamlRefused, read_response
-from app.core.deps import ACTIVE_PRACTICE_STATUSES, Client, PlanEnded, plan_ended_on
+from app.core.deps import (
+    ACTIVE_PRACTICE_STATUSES,
+    INVITEE_ACCESS,
+    Client,
+    PlanEnded,
+    has_invitation,
+    plan_ended_on,
+)
 from app.core.errors import Conflict, Forbidden, NotFound, Unauthorized
 from app.core.realms import Site
 from app.core.roles import ROLE_TITLES
@@ -286,8 +293,10 @@ async def _session(
     db: AsyncSession, user: User, version: SsoVersion, identity: SamlIdentity, client: Client
 ) -> Tokens | MfaChallenge:
     try:
+        standing = await landing_access(db, user)
+        if standing is INVITEE_ACCESS and not await has_invitation(db, user):
+            raise SsoStopped("no_practice", user=user, email=identity.email)
         if version.mfa_context and identity.context_class == version.mfa_context:
-            standing = await landing_access(db, user)
             method = SSO_TWO_STEP_METHOD
             return await start_session(db, user, standing, method=method, client=client, idp_two_step=True)
         return await sign_in_user(db, user, method=SSO_METHOD, client=client)

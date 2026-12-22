@@ -16,3 +16,15 @@ is refused with a plain message before the link is used, so the same link takes 
 one is simply not correct. bcrypt has been 5.0.0 since the first release and never cut a password short, so no
 stored password is affected. An email without an account, or an account without a password, costs the same check as
 any other.
+
+### A person with no practice left
+
+Someone who left, was removed from, or saw the closing of their last practice still has an account. Signing in with
+a password or Google, Microsoft or Yahoo now opens the limited session that people with only invitations have had
+since [0140](0140-security-audit-fixes.md): `landing_access` ends with `INVITEE_ACCESS` instead of refusing. It
+reaches the account routes and `POST /api/auth/practices`, never a practice's records, and the browser opens
+`/account` and `/practices/new` for it. The email that answers a sign-up with a known address, "sign in and add the
+practice", now works for them too.
+
+Unchanged: a member of a practice that is closed or whose plan has ended is told so, and single sign-on still
+refuses a person with neither a practice nor an invitation, since the identity provider speaks for a practice.

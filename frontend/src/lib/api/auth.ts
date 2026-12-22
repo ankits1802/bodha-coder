@@ -13,7 +13,6 @@ import type {
 
 export const FORGOT_PASSWORD_PATH = "/forgot-password";
 export const SIGN_UP_PATH = "/sign-up";
-export const NEW_PRACTICE_PATH = "/practices/new";
 
 export type ProviderIntent = "sign_in" | "signup";
 

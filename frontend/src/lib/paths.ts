@@ -2,6 +2,7 @@ import { placeParams, unpaged, type QueuePlace } from "./queuePlace";
 
 export const ACCOUNT_PATH = "/account";
 export const APPEARANCE_PATH = `${ACCOUNT_PATH}#appearance`;
+export const NEW_PRACTICE_PATH = "/practices/new";
 export const INVITATIONS_PATH = `${ACCOUNT_PATH}#invitations`;
 export const HQ_APPEARANCE_PATH = "/hq/security#appearance";
 export const SETUP_PATH = "/settings/setup";

@@ -4,8 +4,6 @@ import type { User } from "@/lib/api/types";
 import { recordingKey } from "@/lib/usage/session";
 import { accountMenuItems } from "../accountMenuItems";
 
-vi.mock("@/lib/api/auth", () => ({ NEW_PRACTICE_PATH: "/practices/new" }));
-
 const PROVIDER: User = {
   ...CODER,
   id: "user-9",

@@ -238,9 +238,9 @@ async def practice_access(db: AsyncSession, user: User, practice_id: str | None)
         return HQ_ACCESS
     if practice_id is None and await administers_organization(db, user):
         return ORGANIZATION_ACCESS
-    if practice_id is None and await has_invitation(db, user):
+    if practice_id is None:
         return INVITEE_ACCESS
-    membership = await active_membership(db, user.id, practice_id) if practice_id else None
+    membership = await active_membership(db, user.id, practice_id)
     if membership is None:
         raise Unauthorized(SESSION_ENDED)
     practice = await db.get_one(Practice, membership.practice_id)

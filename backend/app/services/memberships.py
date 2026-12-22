@@ -57,7 +57,6 @@ INVITED = "invited"
 BLOCKED = "blocked"
 SEAT_STATUSES = (INVITED, ACTIVE)
 LAST_ADMIN = "a practice needs at least one active admin"
-NO_PRACTICE = "you have no active practice"
 NOT_FOUND = "member not found"
 INVITE_ACCEPTED = "invite accepted"
 INVITE_DECLINED = "invite declined"
@@ -163,7 +162,7 @@ async def landing_access(db: AsyncSession, user: User) -> PracticeAccess:
         return INVITEE_ACCESS
     if rows:
         await ensure_practice_open(db, user, rows[0][0].role, rows[0][1])
-    raise Unauthorized(NO_PRACTICE)
+    return INVITEE_ACCESS
 
 
 async def _session_allowed(db: AsyncSession, user: User, role: str, practice: Practice) -> bool:

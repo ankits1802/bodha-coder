@@ -5,8 +5,8 @@ import { LeavePracticeDialog } from "@/components/shared/practices/LeavePractice
 import { PRACTICE_TEXT } from "@/components/shared/practices/strings";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Panel, PanelHeader } from "@/components/ui/Panel";
-import { NEW_PRACTICE_PATH } from "@/lib/api/auth";
 import type { PracticeChoice, User } from "@/lib/api/types";
+import { NEW_PRACTICE_PATH } from "@/lib/paths";
 import { PracticeList } from "./PracticeList";
 import { SECURITY_TEXT } from "./strings";
 

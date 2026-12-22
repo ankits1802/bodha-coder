@@ -4,8 +4,15 @@ from sqlalchemy import func, select
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.models import Practice, User
-from tests.api.membership_helpers import REFRESH, SAM, signed_in
-from tests.builders import back_from, forget_last_code, practice_people, practice_with_member
+from tests.api.membership_helpers import REFRESH, SAM, me, signed_in
+from tests.builders import (
+    back_from,
+    forget_last_code,
+    invite_member,
+    practice_people,
+    practice_with_member,
+    practice_with_provider,
+)
 
 NEW_PRACTICE = {"practice_name": "Harbor Pediatrics", "time_zone": "America/New_York", "agreed": True}
 IDENTITY_FORM = {"name": "Sam Patel", **NEW_PRACTICE}
@@ -58,6 +65,24 @@ async def test_a_signed_in_person_starts_another_practice_and_becomes_its_first_
     assert (practice.status, practice.plan, practice.signup["method"]) == ("trial", "trial", "account")
     assert (membership.role, membership.status) == ("admin", "active")
     assert await counted(User) == 3
+
+
+async def test_a_person_with_no_practice_left_signs_in_to_their_account_and_starts_a_new_one(harness):
+    practice = await practice_with_provider(harness)
+    sam_id = await invite_member(harness, practice, name="Sam Patel", email=SAM, role="coder")
+    assert (await harness.client.delete(f"/api/team/{sam_id}", headers=practice.admin)).status_code == 204
+
+    sam = await signed_in(harness, SAM)
+    account = await me(harness, sam.headers)
+
+    assert (account["role"], account["practice"], account["practices"]) == ("invitee", None, [])
+    assert (await harness.client.get("/api/notes", headers=sam.headers)).status_code == 403
+    assert (await harness.client.get("/api/auth/sessions", headers=sam.headers)).status_code == 200
+    harness.client.cookies.set("bodha_refresh", sam.refresh, **REFRESH)
+    started = await harness.client.post("/api/auth/practices", headers=sam.headers, json=NEW_PRACTICE)
+    assert started.status_code == 200, started.text
+    signed = await finish_two_step(harness, SAM, started.json()["mfa_token"])
+    assert (signed["user"]["practice"]["name"], signed["user"]["role"]) == ("Harbor Pediatrics", "admin")
 
 
 async def test_starting_another_practice_needs_the_agreement_and_open_sign_up(harness, monkeypatch):
