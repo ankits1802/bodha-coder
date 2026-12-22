@@ -24,6 +24,7 @@ from app.models import utcnow
 from app.services import rule_check_runs
 from app.services.ack_polling import poll_acknowledgments
 from app.services.analysis import AnalysisDeps, recover_stale_reads
+from app.services.assignment_release import release_notes_of_people_gone
 from app.services.chart_usage import report_chart_reads
 from app.services.daily_rounds import draw_daily_rounds
 from app.services.digests import send_due_digests
@@ -83,6 +84,7 @@ PLAN_NOTICE_INTERVAL_SECONDS = 3_600
 RELEASE_NOTES_INTERVAL_SECONDS = 3_600
 ACKNOWLEDGMENT_INTERVAL_SECONDS = 600
 DAILY_ROUND_INTERVAL_SECONDS = 300
+RELEASE_INTERVAL_SECONDS = 300
 OCR_INTERVAL_SECONDS = 30
 RULE_RECHECK_INTERVAL_SECONDS = 15
 RULE_RECHECK_SECONDS = 120
@@ -144,6 +146,7 @@ def _shared_jobs(deps: AnalysisDeps, settings: Settings) -> list[tuple[float, st
         ),
         (CHART_REPORT_INTERVAL_SECONDS, "chart reads to Stripe", lambda: report_chart_reads_once(billing)),
         (PAYPAL_CHARGE_INTERVAL_SECONDS, "PayPal monthly charges", lambda: charge_paypal_once(billing)),
+        (RELEASE_INTERVAL_SECONDS, "notes of people gone", release_notes_once),
         (PLAN_NOTICE_INTERVAL_SECONDS, "plan ending notices", notify_plans_ending_once),
         (DAILY_ROUND_INTERVAL_SECONDS, "daily review rounds", draw_daily_rounds_once),
         (RELEASE_NOTES_INTERVAL_SECONDS, "release notes", lambda: send_release_notes_once(messenger)),
@@ -320,6 +323,11 @@ async def send_release_notes_once(messenger: Messenger) -> None:
 async def draw_daily_rounds_once() -> None:
     async with SessionFactory() as db:
         await draw_daily_rounds(db, utcnow())
+
+
+async def release_notes_once() -> None:
+    async with SessionFactory() as db:
+        await release_notes_of_people_gone(db)
 
 
 async def notify_plans_ending_once() -> None:

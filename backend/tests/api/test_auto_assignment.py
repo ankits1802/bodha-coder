@@ -6,9 +6,10 @@ import pytest
 from sqlalchemy import select, update
 
 from app.core.db import SessionFactory
-from app.models import Note, NoteChange
+from app.models import Note, NoteChange, PracticeMembership
 from app.models import Practice as PracticeRow
 from app.services.assignment import ASSIGNEE_FIELD
+from app.services.assignment_release import release_notes_of_people_gone
 from app.services.auto_assignment import NOT_A_CODER, SETUP_KEY
 from tests.api.audit_helpers import project_id, read_audit_note, stored_note
 from tests.api.return_helpers import matching_report_with_critical_risk
@@ -203,3 +204,41 @@ async def test_a_stored_setting_bodha_cannot_read_leaves_assignment_off_and_ever
     assert "automatic assignment settings" in caplog.text and kinds in caplog.text
     setup = await harness.client.get("/api/practice/setup", headers=practice.admin)
     assert (setup.status_code, setup.json()["review"]["auto_assign"]) == (200, False)
+
+
+async def test_the_open_notes_of_a_coder_who_left_go_to_another_coder(harness, icd_catalog):
+    practice, people = await _team(harness)
+    turned = await review_settings(harness, practice, auto_assign=True)
+    assert turned.status_code == 200, turned.text
+    note_id = await _read(harness, icd_catalog, practice, "2026-11-24")
+    assert await _assignee(harness, practice, note_id) == "Avery Lane"
+    async with SessionFactory() as db:
+        assert await release_notes_of_people_gone(db) == 0
+        gone = update(PracticeMembership).where(PracticeMembership.user_id == people["Avery Lane"])
+        await db.execute(gone.values(status="blocked"))
+        await db.commit()
+
+        assert await release_notes_of_people_gone(db) == 1
+        assert await release_notes_of_people_gone(db) == 0
+
+    assert await _assignee(harness, practice, note_id) == "Blake Moss"
+    async with SessionFactory() as db:
+        query = select(NoteChange.old_value, NoteChange.new_value).where(NoteChange.field == ASSIGNEE_FIELD)
+        steps = (await db.execute(query.order_by(NoteChange.created_at, NoteChange.id))).tuples().all()
+    avery, blake = people["Avery Lane"], people["Blake Moss"]
+    assert steps == [(None, avery), (avery, None), (None, blake)]
+
+
+async def test_a_note_given_by_hand_to_someone_who_left_waits_unassigned_and_can_be_taken(harness, icd_catalog):
+    practice, people = await _team(harness)
+    note_id = await _read(harness, icd_catalog, practice, "2026-11-24")
+    given = {"note_ids": [note_id], "user_id": people["Casey Ito"]}
+    assert (await harness.client.post("/api/notes/assign", headers=practice.admin, json=given)).status_code == 200
+    async with SessionFactory() as db:
+        gone = update(PracticeMembership).where(PracticeMembership.user_id == people["Casey Ito"])
+        await db.execute(gone.values(status="blocked"))
+        await db.commit()
+        assert await release_notes_of_people_gone(db) == 1
+
+    unassigned = await harness.client.get("/api/notes", headers=practice.admin, params={"assigned": "none"})
+    assert [row["id"] for row in unassigned.json()["items"]] == [note_id]
