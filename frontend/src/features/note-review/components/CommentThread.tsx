@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { TextButton } from "@/components/ui/TextButton";
 import type { CommentPerson, NoteComment } from "@/lib/api/types";
 import { formatDateTime } from "@/lib/format";
+import { useHeldDraft } from "../heldDrafts";
 import { mentionedIds } from "../mentions";
 import { REVIEW_TEXT } from "../strings";
 import type { NoteCommentsApi } from "../useNoteComments";
@@ -12,6 +12,13 @@ import { MentionInput } from "./MentionInput";
 
 const WORDS = REVIEW_TEXT.comments;
 export const COMMENT_MAX = 2000;
+
+interface CommentDraft {
+  text: string;
+  chosen: CommentPerson[];
+}
+
+const EMPTY_COMMENT: CommentDraft = { text: "", chosen: [] };
 
 function CommentItem({ comment, onRemove }: { comment: NoteComment; onRemove: (id: string) => void }) {
   const removed = comment.removed;
@@ -52,16 +59,13 @@ interface ComposerProps {
 }
 
 export function CommentComposer({ api, findingKey, label, labelHidden }: ComposerProps) {
-  const [text, setText] = useState("");
-  const [chosen, setChosen] = useState<CommentPerson[]>([]);
+  const draft = useHeldDraft<CommentDraft>(`comment:${api.noteId}:${findingKey ?? ""}`, () => EMPTY_COMMENT);
+  const { text, chosen } = draft.value;
 
   async function submit(): Promise<void> {
     const body = text.trim();
     if (body === "") return;
-    if (await api.post(findingKey, body, mentionedIds(text, chosen))) {
-      setText("");
-      setChosen([]);
-    }
+    if (await api.post(findingKey, body, mentionedIds(text, chosen))) draft.clear();
   }
 
   return (
@@ -72,8 +76,8 @@ export function CommentComposer({ api, findingKey, label, labelHidden }: Compose
         value={text}
         maxLength={COMMENT_MAX}
         people={api.people}
-        onChange={setText}
-        onMention={(person) => setChosen((current) => [...current, person])}
+        onChange={(next) => draft.change((current) => ({ ...current, text: next }))}
+        onMention={(person) => draft.change((current) => ({ ...current, chosen: [...current.chosen, person] }))}
         onSubmit={() => void submit()}
       />
       {api.actionError ? (

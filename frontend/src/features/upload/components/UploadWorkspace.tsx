@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { flushSync } from "react-dom";
+import { useLeaveGuard } from "@/components/shared/leave-guard/useLeaveGuard";
 import { useDroppedFiles } from "@/components/shared/upload-drop/droppedFiles";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import type { PickerConfig, UploadResult } from "@/lib/api/types";
@@ -49,6 +50,7 @@ export function UploadWorkspace({ references, maxFileMb, picker, onUploaded }: U
     void files.addFiles(chosen);
   }
 
+  useLeaveGuard(files.entries.length > 0 && !result && !sending.progress ? UPLOAD_TEXT.leavePrepared : null);
   useDroppedFiles(addFiles);
   const drive = useGoogleDrive(picker, maxFileMb, addFiles);
 

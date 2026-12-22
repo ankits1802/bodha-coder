@@ -33,8 +33,8 @@ function renderDialog(fixes: FixItem[]) {
   const onSent = vi.fn();
   const base = noteDetail([]);
   const detail = { ...base, note: { ...base.note, patient_name: "Nadia Brennan", service_date: "2026-11-25" } };
-  render(<AskProviderDialog detail={detail} questions={[]} fixes={fixes} onClose={vi.fn()} onSent={onSent} />);
-  return { user: userEvent.setup(), onSent, dialog: screen.getByRole("dialog", { name: "Ask Elena Varga" }) };
+  const { unmount } = render(<AskProviderDialog detail={detail} questions={[]} fixes={fixes} onClose={vi.fn()} onSent={onSent} />);
+  return { user: userEvent.setup(), onSent, close: unmount, dialog: screen.getByRole("dialog", { name: "Ask Elena Varga" }) };
 }
 
 describe("the ask dialog with items to fix", () => {
@@ -95,5 +95,22 @@ describe("the ask dialog with items to fix", () => {
     await user.click(send);
     expect(vi.mocked(askProvider).mock.calls[0]?.[1].written).toHaveLength(10);
     expect(vi.mocked(askProvider).mock.calls[0]?.[1].left_out).toBeUndefined();
+  });
+
+  it("keeps the wording when the dialog is closed before sending, and starts afresh once sent", async () => {
+    const asked = { ...SIGNATURE, key: "required:Kept" };
+    const wording = () => screen.getByRole("textbox", { name: "Question 1 wording" });
+    const first = renderDialog([asked]);
+    await first.user.clear(wording());
+    await first.user.type(wording(), "Who signed this visit?");
+    first.close();
+
+    const second = renderDialog([asked]);
+    expect(wording()).toHaveValue("Who signed this visit?");
+    await second.user.click(screen.getByRole("button", { name: "Send 1 question" }));
+    second.close();
+
+    renderDialog([asked]);
+    expect(wording()).toHaveValue(SIGNATURE.text);
   });
 });

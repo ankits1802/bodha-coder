@@ -16,6 +16,11 @@ export interface WrittenDraft {
   detail?: string;
 }
 
+export interface AskDraft {
+  drafts: Record<string, QuestionDraft>;
+  written: WrittenDraft[];
+}
+
 type WrittenItem = string | WrittenQuestionInput;
 
 export interface AskOptions {
@@ -27,6 +32,10 @@ export interface AskOptions {
 function fixDraft(item: FixItem): WrittenDraft {
   const draft = { id: `fix-${item.key}`, text: item.text, fixKey: item.key };
   return item.provider_detail ? { ...draft, detail: item.provider_detail } : draft;
+}
+
+export function askKey(noteId: string, questions: readonly Finding[], fixes: readonly FixItem[]): string {
+  return JSON.stringify([noteId, questions.map((finding) => [finding.key, finding.title]), fixes.map((item) => [item.key, item.text])]);
 }
 
 export function initialWritten(questions: Finding[], fixes: readonly FixItem[]): WrittenDraft[] {

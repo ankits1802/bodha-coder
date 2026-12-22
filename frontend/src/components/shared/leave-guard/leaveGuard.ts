@@ -1,7 +1,12 @@
-let held: { question: string } | null = null;
+interface Hold {
+  question: string;
+  letGo: () => void;
+}
 
-export function holdPage(question: string): () => void {
-  const hold = { question };
+let held: Hold | null = null;
+
+export function holdPage(question: string, letGo: () => void = () => undefined): () => void {
+  const hold = { question, letGo };
   held = hold;
   return () => {
     if (held === hold) held = null;
@@ -10,4 +15,8 @@ export function holdPage(question: string): () => void {
 
 export function mayLeave(): boolean {
   return held === null || window.confirm(held.question);
+}
+
+export function letPageGo(): void {
+  held?.letGo();
 }
