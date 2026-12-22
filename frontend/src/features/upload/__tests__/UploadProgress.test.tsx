@@ -31,7 +31,7 @@ beforeEach(() => {
 describe("UploadProgress", () => {
   it("takes the focus to its heading when it replaces the table", () => {
     renderWithLinks();
-    expect(screen.getByRole("heading", { name: "Sending notes" })).toHaveFocus();
+    expect(screen.getByRole("heading", { name: "Sending Notes" })).toHaveFocus();
     expect(screen.getByText("1,250 of 5,000 sent")).toBeInTheDocument();
   });
 

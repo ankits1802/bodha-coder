@@ -11,7 +11,7 @@ import type {
 } from "@/lib/api/types";
 
 export const EHR_TEXT = {
-  title: "EHR connection",
+  title: "EHR Connection",
   loading: "Loading EHR connection",
   retry: "Try again",
   status: "Status",
@@ -31,7 +31,7 @@ export const EHR_TEXT = {
   authMethod: "Client authentication",
   createKey: "Create key",
   newKey: "New key",
-  newKeyTitle: "Replace this key?",
+  newKeyTitle: "Replace This Key?",
   replace: "Replace",
   cancel: "Cancel",
   copy: "Copy",
@@ -43,7 +43,7 @@ export const EHR_TEXT = {
   clientId: "Client ID",
   scopes: "Scopes",
   tokenEndpoint: "Token endpoint",
-  noteTypes: "Note types",
+  noteTypes: "Note Types",
   noteTypeNames: {
     progress: "Progress notes",
     consult: "Consult notes",

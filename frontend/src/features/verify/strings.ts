@@ -1,7 +1,7 @@
 import type { SigningEventType, VerificationProblem } from "@/lib/api/types";
 
 export const VERIFY_TEXT = {
-  title: "Verify a signed record",
+  title: "Verify Signed Record",
   code: "Verification code",
   verify: "Verify",
   incomplete: "Enter the 12-character code.",

@@ -39,7 +39,7 @@ async function openVoidDialog() {
   render(<RecentUploads refresh={0} />);
   await user.click(await screen.findByRole("button", { name: "Actions for Elena Varga, 25 Nov" }));
   await user.click(screen.getByRole("menuitem", { name: "Void batch…" }));
-  return { user, dialog: screen.getByRole("dialog", { name: "Void the batch of 25 Nov?" }) };
+  return { user, dialog: screen.getByRole("dialog", { name: "Void Batch of 25 Nov?" }) };
 }
 
 describe("voiding a batch from Recent uploads", () => {

@@ -70,7 +70,7 @@ describe("the end of a project upload", () => {
 
     await uploadInto(onDone);
 
-    expect(await screen.findByRole("heading", { level: 2, name: "Upload complete" })).toHaveFocus();
+    expect(await screen.findByRole("heading", { level: 2, name: "Upload Complete" })).toHaveFocus();
     expect(screen.getByText("1 note is being read.")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(`locked.pdf · ${REFUSAL}`);
     expect(screen.queryByRole("button", { name: "Upload more" })).not.toBeInTheDocument();
@@ -91,7 +91,7 @@ describe("the end of a project upload", () => {
 
     await uploadInto(onDone);
 
-    expect(await screen.findByRole("heading", { level: 2, name: "Upload complete" })).toHaveFocus();
+    expect(await screen.findByRole("heading", { level: 2, name: "Upload Complete" })).toHaveFocus();
     expect(screen.getByText("1 note is being read.")).toBeInTheDocument();
     expect(screen.getByText("Billed outside the project's codes, left out: locked.pdf")).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();
@@ -109,7 +109,7 @@ describe("the end of a project upload", () => {
 
     await waitFor(() => expect(onDone).toHaveBeenCalledWith("project-1"));
     expect(onDone).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("heading", { name: "Upload complete" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Upload Complete" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Open project" })).not.toBeInTheDocument();
   });
 });

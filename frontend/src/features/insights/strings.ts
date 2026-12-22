@@ -18,13 +18,13 @@ export const INSIGHTS_TEXT = {
   approvedCount: (count: string) => `${count} approved`,
   matched: "Matched the note",
   changedShare: (share: string) => `${share} changed`,
-  perDayTitle: "Notes read per day",
+  perDayTitle: "Notes Read per Day",
   weekday: "Weekday",
   weekend: "Weekend",
   perDaySummary: (start: string, end: string, low: string, high: string) =>
     `Notes read per day, ${start} to ${end}: ${low} to ${high} a day.`,
   barTitle: (day: string, count: string) => `${day} · ${count}`,
-  outcomesTitle: "Billed codes vs. the note",
+  outcomesTitle: "Billed Codes vs. Note",
   outcomes: {
     matched: "Matched",
     billed_too_low: "Billed too low",
@@ -56,7 +56,7 @@ export const INSIGHTS_TEXT = {
   providersLoading: "Loading providers",
   estimate: "Est. Medicare national difference",
   estimateNotes: (count: string) => `${count} approved notes`,
-  estimatesTitle: "Estimated Medicare national difference",
+  estimatesTitle: "Estimated Medicare National Difference",
   estimatesLabel: "Estimated Medicare national difference by provider",
   estimateColumns: {
     provider: "Provider",
@@ -64,7 +64,7 @@ export const INSIGHTS_TEXT = {
     difference: "Est. difference",
   },
   noEstimates: "No approved notes with an estimate in this period",
-  peopleTitle: "Coder productivity",
+  peopleTitle: "Coder Productivity",
   peopleLabel: "Approvals by person in this period",
   peopleColumns: {
     person: "Person",
@@ -84,7 +84,7 @@ export const INSIGHTS_TEXT = {
 } as const;
 
 export const VISIT_LEVELS_TEXT = {
-  title: "Visit levels by provider",
+  title: "Visit Levels by Provider",
   periodLabel: "Period",
   periods: { month: "Month", quarter: "Quarter" } satisfies Record<VisitLevelPeriod, string>,
   chosenLabel: { month: "Month", quarter: "Quarter" } satisfies Record<VisitLevelPeriod, string>,
@@ -92,10 +92,10 @@ export const VISIT_LEVELS_TEXT = {
   loading: "Loading visit levels",
   empty: "No visits read in this period",
   retry: "Try again",
-  shareTitle: (code: string, period: string) => `${code} share · ${period}`,
+  shareTitle: (code: string, period: string) => `${code} Share · ${period}`,
   practice: (share: string) => `Practice ${share}`,
   noShares: "No subsequent nursing facility visits read in this period",
-  seenOftenTitle: (period: string) => `Patients seen often · ${period}`,
+  seenOftenTitle: (period: string) => `Patients Seen Often · ${period}`,
   threshold: (count: number) => `${formatCount(count)} or more visits by one provider`,
   noneSeenOften: "No patient seen this often",
 } as const;

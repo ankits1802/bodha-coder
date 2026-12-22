@@ -40,7 +40,7 @@ describe("practice rules in a bulk audit", () => {
   it("shows the practice's rules as checkboxes apart from this audit's own rules", async () => {
     render(<RulesEditor projectId="project-11" />);
 
-    const practice = await screen.findByRole("list", { name: "Practice rules" });
+    const practice = await screen.findByRole("list", { name: "Practice Rules" });
 
     expect(within(practice).getByRole("checkbox", { name: ROS_QUESTION })).toBeChecked();
     expect(within(practice).getByText("Billed codes: 99310")).toBeInTheDocument();
@@ -50,7 +50,7 @@ describe("practice rules in a bulk audit", () => {
     expect(within(practice).getByText("Not checked on 3 notes")).toBeInTheDocument();
     expect(within(practice).queryByText(EXAM_QUESTION)).not.toBeInTheDocument();
     expect(within(practice).queryByRole("button")).not.toBeInTheDocument();
-    const own = screen.getByRole("list", { name: "This audit's rules" });
+    const own = screen.getByRole("list", { name: "This Audit's Rules" });
     expect(within(own).getByText(PLAN_QUESTION)).toBeInTheDocument();
     expect(within(own).getByText("Billed codes: 99213")).toBeInTheDocument();
     expect(within(own).queryByText(ROS_QUESTION)).not.toBeInTheDocument();
@@ -80,7 +80,7 @@ describe("practice rules in a bulk audit", () => {
     const link = await screen.findByRole("link", { name: "Add practice rules" });
 
     expect(link).toHaveAttribute("href", "/settings/setup?section=rules");
-    expect(screen.queryByRole("list", { name: "Practice rules" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Practice Rules" })).not.toBeInTheDocument();
     unmount();
     setSession({ access_token: "token", user: CODER });
     render(<RulesEditor projectId="project-14" />);

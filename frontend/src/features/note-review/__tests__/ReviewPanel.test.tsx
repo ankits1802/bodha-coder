@@ -37,7 +37,7 @@ describe("the review tabs from the keyboard", () => {
   it("decides the suspected conditions on CDI, with Risk adjustment open", async () => {
     navigation.search = "tab=cdi";
     const user = renderPanel();
-    expect(screen.getByRole("button", { name: /^Risk adjustment/ })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: /^Risk Adjustment/ })).toHaveAttribute("aria-expanded", "true");
     await user.keyboard("y");
     expect(saveDecisions).toHaveBeenLastCalledWith("note-1", { "hcc:18": "add" }, {}, null);
     expect(currentTitle()).toBeNull();
@@ -61,7 +61,7 @@ describe("the review tabs from the keyboard", () => {
     const changes = screen.getByRole("heading", { level: 2, name: "Changes" });
     expect(changes.parentElement).toHaveTextContent("1 needs a decision");
     expect(within(changes.closest("section")!).queryByText("Chronic kidney disease")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Billed codes/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Billed Codes/ })).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "CDI, 1 needs a decision" })).toBeInTheDocument();
   });
 
@@ -78,8 +78,8 @@ describe("the review tabs from the keyboard", () => {
   it("shows the billed and supported codes open on CDI", () => {
     navigation.search = "tab=cdi";
     renderPanel();
-    expect(screen.getByRole("button", { name: /^Billed codes/ })).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("button", { name: /^Supported codes/ })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: /^Billed Codes/ })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: /^Supported Codes/ })).toHaveAttribute("aria-expanded", "true");
   });
 
   it("asks for a reason instead of saving when N turns down a proposed change", async () => {
@@ -113,7 +113,7 @@ describe("the review tabs from the keyboard", () => {
     vi.mocked(saveBilledCodes).mockResolvedValue(noteDetail([]));
     const user = renderPanel();
     await user.keyboard("e");
-    const field = screen.getByRole("textbox", { name: "Billed codes" });
+    const field = screen.getByRole("textbox", { name: "Billed Codes" });
     expect(field).toHaveFocus();
     await user.keyboard(", 99417{Enter}");
     expect(saveBilledCodes).not.toHaveBeenCalled();

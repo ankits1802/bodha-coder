@@ -67,7 +67,7 @@ describe("claims on the billing screen", () => {
     const send = await screen.findByRole("button", { name: "Send 2 claims" });
     expect(screen.getByRole("button", { name: "Download 837P" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /claim lines/ })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Claim files" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Claim Files" })).toBeInTheDocument();
     fireEvent.click(send);
     await waitFor(() => expect(sendClaims).toHaveBeenCalledWith(["note-ready", "note-rejected"]));
     expect(await screen.findByText("2 claims sent")).toBeInTheDocument();
@@ -92,6 +92,6 @@ describe("claims on the billing screen", () => {
     const table = await screen.findByRole("table", { name: "Approved visits" });
     expect(within(table).queryByRole("columnheader", { name: "Claim" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Download 837P" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Claim files" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Claim Files" })).not.toBeInTheDocument();
   });
 });

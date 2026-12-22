@@ -105,7 +105,7 @@ describe("TeamScreen", () => {
     const user = userEvent.setup();
     render(<TeamScreen />);
     await user.click(await screen.findByRole("button", { name: "Invite" }));
-    const dialog = screen.getByRole("dialog", { name: "Invite your team" });
+    const dialog = screen.getByRole("dialog", { name: "Invite Your Team" });
     await user.type(within(dialog).getByRole("textbox", { name: "Name, person 1" }), "Lee Park");
     await user.type(within(dialog).getByRole("textbox", { name: "Email, person 1" }), "lee@lakeside.example.com");
     await user.type(within(dialog).getByRole("textbox", { name: "Name, person 2" }), "Ana Ruiz");

@@ -52,7 +52,7 @@ describe("HqOrganizationsScreen", () => {
     render(<HqOrganizationsScreen />);
     await screen.findByText("Acme Health");
     await user.click(screen.getByRole("button", { name: "Add organization" }));
-    const dialog = await screen.findByRole("dialog", { name: "Add organization" });
+    const dialog = await screen.findByRole("dialog", { name: "Add Organization" });
     await user.click(within(dialog).getByRole("button", { name: "Add organization" }));
     expect(within(dialog).getByText("Use at least 2 characters")).toBeInTheDocument();
     expect(addOrganization).not.toHaveBeenCalled();

@@ -1,7 +1,7 @@
 import type { UsageStep, UsageTask } from "@/lib/api/types";
 
 export const USAGE_TEXT = {
-  tasksTitle: "Time per task",
+  tasksTitle: "Time per Task",
   tasksLabel: "Time per task by role",
   stallsTitle: "Stalls",
   stallsLabel: "Stalls by step and role",

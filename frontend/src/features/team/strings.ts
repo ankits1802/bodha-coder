@@ -38,7 +38,7 @@ export const TEAM_TEXT = {
   } satisfies Record<SendKind, (email: string) => string>,
   roleChanged: (name: string) => `Role changed for ${name}`,
   requests: {
-    title: "Join requests",
+    title: "Join Requests",
     listLabel: "People asking to join",
     from: (email: string, domain: string) => `${email} · ${domain}`,
     roleFor: (name: string) => `Role for ${name}`,
@@ -54,7 +54,7 @@ export const TEAM_TEXT = {
     titles: {
       block: (name: string) => `Block ${name}?`,
       unblock: (name: string) => `Unblock ${name}?`,
-      reset: (name: string) => `Reset two-step for ${name}?`,
+      reset: (name: string) => `Reset Two-Step for ${name}?`,
       remove: (name: string) => `Remove ${name}?`,
     } satisfies Record<ConfirmKind, (name: string) => string>,
     descriptions: {

@@ -42,7 +42,7 @@ describe("ReviewTopBar", () => {
     renderBar(vi.fn());
 
     expect(screen.getByText("Note 2 of 2")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Review queue" })).toHaveAttribute("href", "/queue");
+    expect(screen.getByRole("link", { name: "Review Queue" })).toHaveAttribute("href", "/queue");
   });
 
   it("puts the file actions behind a menu for a phone, and the patient's name in the bar", () => {

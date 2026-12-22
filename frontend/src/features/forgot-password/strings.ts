@@ -1,6 +1,6 @@
 export const FORGOT_PASSWORD_TEXT = {
   pageTitle: "Reset password",
-  title: "Reset your password",
+  title: "Reset Your Password",
   email: "Email",
   invalidEmail: "Enter a valid email.",
   send: "Send reset link",

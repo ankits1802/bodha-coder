@@ -88,7 +88,7 @@ describe("OrganizationPracticesScreen", () => {
     const events = userEvent.setup();
     render(<OrganizationPracticesScreen organizationId={ORGANIZATION_ID} />);
     await events.click(await screen.findByRole("button", { name: "Add person" }));
-    const dialog = screen.getByRole("dialog", { name: "Add person" });
+    const dialog = screen.getByRole("dialog", { name: "Add Person" });
     await events.type(within(dialog).getByRole("textbox", { name: "Name" }), "Dana Fox");
     await events.type(within(dialog).getByRole("textbox", { name: "Email" }), "dana@acme.example.com");
     await events.click(within(dialog).getByRole("button", { name: "Add" }));
@@ -113,7 +113,7 @@ describe("OrganizationPracticesScreen", () => {
     const events = userEvent.setup();
     render(<OrganizationPracticesScreen organizationId={ORGANIZATION_ID} />);
     await events.click(await screen.findByRole("button", { name: "New practice" }));
-    const dialog = screen.getByRole("dialog", { name: "New practice" });
+    const dialog = screen.getByRole("dialog", { name: "New Practice" });
     await events.click(within(dialog).getByRole("button", { name: "Create practice" }));
     expect(within(dialog).getByText("Enter the practice name")).toBeInTheDocument();
     await events.type(within(dialog).getByRole("textbox", { name: "Practice name" }), "Acme North");
@@ -128,7 +128,7 @@ describe("OrganizationPracticesScreen", () => {
     const events = userEvent.setup();
     render(<OrganizationPracticesScreen organizationId={ORGANIZATION_ID} />);
     await events.click(await screen.findByRole("button", { name: "New practice" }));
-    const dialog = screen.getByRole("dialog", { name: "New practice" });
+    const dialog = screen.getByRole("dialog", { name: "New Practice" });
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Can't reach Bodha Assure");
     expect(within(dialog).getByRole("button", { name: "Create practice" })).toBeDisabled();
 

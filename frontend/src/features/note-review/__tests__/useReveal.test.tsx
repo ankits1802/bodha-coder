@@ -35,7 +35,7 @@ describe("revealing an item on another tab", () => {
     render(<RevealHarness onOpen={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: "Reveal" }));
     expect(screen.getByRole("button", { name: "Reveal" })).toHaveFocus();
-    await user.click(screen.getByRole("button", { name: "To fix" }));
+    await user.click(screen.getByRole("button", { name: "To Fix" }));
     expect(screen.getByText("Stage of the kidney disease")).toHaveFocus();
   });
 

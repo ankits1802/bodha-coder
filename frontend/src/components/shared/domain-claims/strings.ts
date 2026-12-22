@@ -1,7 +1,7 @@
 import type { AdminMailbox, DomainJoinMode } from "@/lib/api/types";
 
 export const DOMAIN_TEXT = {
-  title: "Email domains",
+  title: "Email Domains",
   listLabel: "Claimed domains",
   loading: "Loading domains",
   retry: "Try again",

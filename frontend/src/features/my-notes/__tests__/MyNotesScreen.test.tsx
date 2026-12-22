@@ -52,8 +52,8 @@ describe("MyNotesScreen", () => {
     vi.mocked(getMyNotes).mockResolvedValue(notes({ needs_you: [row({}), level], waiting: [signed], done_this_month: 42 }));
     render(<MyNotesScreen />);
 
-    const needs = await screen.findByRole("region", { name: "Needs you" });
-    expect(within(needs).getByRole("heading", { name: /^Needs you\s*2$/ })).toBeInTheDocument();
+    const needs = await screen.findByRole("region", { name: "Needs You" });
+    expect(within(needs).getByRole("heading", { name: /^Needs You\s*2$/ })).toBeInTheDocument();
     const [first, second] = within(needs).getAllByRole("link");
     expect(first).toHaveAttribute("href", "/my-notes/note-1");
     expect(first).toHaveTextContent("Visit 25 Nov 2026");

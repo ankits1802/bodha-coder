@@ -25,14 +25,14 @@ describe("HelpScreen", () => {
     signIn("coder");
     render(<HelpScreen />);
     expect(headings()).toEqual([
-      "Upload notes",
-      "Review notes",
-      "A note's tabs",
-      "Ask the provider",
-      "Bulk audit",
-      "Two-step verification and recovery codes",
+      "Upload Notes",
+      "Review Notes",
+      "Note Tabs",
+      "Ask Provider",
+      "Bulk Audit",
+      "Two-Step Verification and Recovery Codes",
       "Appearance",
-      "Keyboard shortcuts",
+      "Keyboard Shortcuts",
     ]);
     expect(screen.queryByText(/the menu under your name in the sidebar/)).not.toBeInTheDocument();
     await openAll();
@@ -47,7 +47,7 @@ describe("HelpScreen", () => {
   it("shows a viewer only what applies to them", async () => {
     signIn("viewer");
     render(<HelpScreen />);
-    expect(headings()).toEqual(["Upload notes", "Two-step verification and recovery codes", "Appearance", "Keyboard shortcuts"]);
+    expect(headings()).toEqual(["Upload Notes", "Two-Step Verification and Recovery Codes", "Appearance", "Keyboard Shortcuts"]);
     await openAll();
     expect(screen.getByText("Show keyboard shortcuts")).toBeInTheDocument();
     expect(screen.queryByText("Search notes")).not.toBeInTheDocument();
@@ -55,8 +55,8 @@ describe("HelpScreen", () => {
   it("shows an admin Bulk audit and Visit levels, and how the provider answers Doesn't apply", async () => {
     signIn("admin");
     render(<HelpScreen />);
-    expect(headings()).toEqual(expect.arrayContaining(["A note's tabs", "Bulk audit", "Visit levels"]));
-    expect(headings().indexOf("Bulk audit")).toBeLessThan(headings().indexOf("Billing"));
+    expect(headings()).toEqual(expect.arrayContaining(["Note Tabs", "Bulk Audit", "Visit Levels"]));
+    expect(headings().indexOf("Bulk Audit")).toBeLessThan(headings().indexOf("Billing"));
     await openAll();
     expect(screen.getByText(/marks it Doesn't apply/)).toBeInTheDocument();
     expect(screen.getByText(/Nothing is sent to the provider or billed/)).toBeInTheDocument();
@@ -65,7 +65,7 @@ describe("HelpScreen", () => {
   it("keeps Visit levels from a coder, who runs bulk audits", () => {
     signIn("coder");
     render(<HelpScreen />);
-    expect(headings()).toContain("Bulk audit");
-    expect(headings()).not.toContain("Visit levels");
+    expect(headings()).toContain("Bulk Audit");
+    expect(headings()).not.toContain("Visit Levels");
   });
 });

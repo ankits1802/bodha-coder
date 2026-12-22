@@ -1,5 +1,5 @@
 export const ASSIGNED_TEXT = {
-  title: "Assigned to you",
+  title: "Assigned to You",
   tableLabel: "Blind coding assigned to you",
   empty: "Nothing assigned to you",
   purposes: { audit: "Blind audit", training: "Training set" },

@@ -1,5 +1,5 @@
 export const INVITE_ROWS_TEXT = {
-  title: "Invite your team",
+  title: "Invite Your Team",
   name: "Name",
   email: "Email",
   role: "Role",

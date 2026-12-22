@@ -1,7 +1,7 @@
 import type { IntakeRefusal } from "@/lib/api/types";
 
 export const INTAKE_TEXT = {
-  title: "Watched folder",
+  title: "Watched Folder",
   enabled: "Read dropped notes",
   status: "Status",
   reading: "Reading dropped notes",
@@ -45,12 +45,12 @@ export const EMAIL_INTAKE_TEXT = {
   copied: "Copied",
   copyFailed: "Copy failed",
   newAddress: "New address",
-  newAddressTitle: "Replace this address?",
+  newAddressTitle: "Replace This Address?",
   replace: "Replace",
   turnOff: "Turn off",
-  turnOffTitle: "Turn off email intake?",
+  turnOffTitle: "Turn Off Email Intake?",
   cancel: "Cancel",
-  previous: "Earlier addresses",
+  previous: "Earlier Addresses",
   senders: "Allowed senders",
   sender: "Address or domain",
   allow: "Allow",

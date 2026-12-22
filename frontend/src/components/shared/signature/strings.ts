@@ -2,7 +2,7 @@ import type { SignatureSource } from "@/lib/api/types";
 
 export const SIGNATURE_TEXT = {
   title: "Signature",
-  addTitle: "Add your signature",
+  addTitle: "Add Your Signature",
   modesLabel: "How to sign",
   modes: { drawn: "Draw", typed: "Type", uploaded: "Upload" } satisfies Record<SignatureSource, string>,
   fullName: "Full name",

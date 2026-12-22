@@ -71,10 +71,10 @@ describe("EmailIntake", () => {
     const events = userEvent.setup();
     render(<EmailIntake />);
     await events.click(await screen.findByRole("button", { name: "New address" }));
-    await events.click(within(screen.getByRole("dialog", { name: "Replace this address?" })).getByRole("button", { name: "Replace" }));
+    await events.click(within(screen.getByRole("dialog", { name: "Replace This Address?" })).getByRole("button", { name: "Replace" }));
     expect(await screen.findByText(NEXT_ADDRESS)).toBeInTheDocument();
     await events.click(screen.getByRole("button", { name: "Turn off" }));
-    await events.click(within(screen.getByRole("dialog", { name: "Turn off email intake?" })).getByRole("button", { name: "Turn off" }));
+    await events.click(within(screen.getByRole("dialog", { name: "Turn Off Email Intake?" })).getByRole("button", { name: "Turn off" }));
     expect(await screen.findByRole("button", { name: "Get an address" })).toBeInTheDocument();
     expect(retireIntakeAddress).toHaveBeenCalledTimes(1);
   });

@@ -1,8 +1,8 @@
 export const MY_NOTES_TEXT = {
-  title: "My notes",
+  title: "My Notes",
   loading: "Loading your notes",
   retry: "Try again",
-  needsYou: "Needs you",
+  needsYou: "Needs You",
   waiting: "Waiting",
   doneThisMonth: "Done this month",
   levelCorrect: "Level correct",

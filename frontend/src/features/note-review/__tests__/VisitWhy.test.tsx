@@ -27,7 +27,7 @@ describe("why the visit level", () => {
     expect(row(TABLES.data)).toHaveAttribute("aria-expanded", "true");
     expect(row(TABLES.risk)).toHaveAttribute("aria-expanded", "true");
     expect(row(/^What 99309 needs/)).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("button", { name: /^Rules and alternatives/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Rules and Alternatives/ })).toBeNull();
     expect(row(TABLES.data)).toHaveTextContent("Required component absent");
     expect(row(TABLES.data)).toHaveTextContent("Straightforward");
     expect(screen.getByText("Hypertension")).toBeInTheDocument();
@@ -36,7 +36,7 @@ describe("why the visit level", () => {
 
   it("keeps the rules and alternatives folded under the tables when the reading gives them", () => {
     render(<VisitWhy em={{ ...UPCODED, detail: { ...UPCODED.detail, why: { would_change: ["A prescription drug decision documented at this visit"] } } }} />);
-    expect(row(/^Rules and alternatives/)).toHaveAttribute("aria-expanded", "false");
+    expect(row(/^Rules and Alternatives/)).toHaveAttribute("aria-expanded", "false");
     expect(row(TABLES.risk)).toHaveAttribute("aria-expanded", "true");
   });
 
@@ -105,7 +105,7 @@ describe("the evidence of the visit level", () => {
   it("folds the quotes and what the billed level needs against what the note shows", async () => {
     const user = userEvent.setup();
     render(<EvidenceRow em={{ ...UPCODED, evidence: ["Hypertension, stable"] }} inChanges={false} />);
-    const toggle = screen.getByRole("button", { name: /^Evidence in the note/ });
+    const toggle = screen.getByRole("button", { name: /^Evidence in Note/ });
     expect(toggle).toHaveTextContent("1 quote");
     await user.click(toggle);
     const table = screen.getByRole("table", { name: "What the billed level needs and what the note shows" });

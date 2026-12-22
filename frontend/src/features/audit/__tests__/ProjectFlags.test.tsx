@@ -34,7 +34,7 @@ const FLAGS: Flags = {
 describe("a project's flags", () => {
   it("shows the patients the server counts, two of one name told apart, and says the share's standing in words", () => {
     render(<ProjectFlags flags={FLAGS} />);
-    expect(screen.getByRole("button", { name: /Patients seen often/ })).toHaveTextContent("2 patients");
+    expect(screen.getByRole("button", { name: /Patients Seen Often/ })).toHaveTextContent("2 patients");
     expect(screen.getByRole("button", { name: /99310 share/ })).toHaveTextContent("Above practice · Of this provider's visits · practice 18%");
   });
 
@@ -58,7 +58,7 @@ describe("a project's flags", () => {
 
   it("opens a flag as an accordion with a down chevron", async () => {
     render(<ProjectFlags flags={FLAGS} />);
-    const seen = screen.getByRole("button", { name: /Patients seen often/ });
+    const seen = screen.getByRole("button", { name: /Patients Seen Often/ });
     expect(seen).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(seen);
     expect(seen).toHaveAttribute("aria-expanded", "true");

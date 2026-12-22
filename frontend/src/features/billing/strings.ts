@@ -1,7 +1,7 @@
 import type { BillingShow, ClaimFileOutcome, ClaimLinesFormat, ClaimStatus, PatientSex, Relationship } from "@/lib/api/types";
 
 export const BILLING_TEXT = {
-  title: "Ready to bill",
+  title: "Ready to Bill",
   subtitle: (count: string) => `${count} visits`,
   claimLines: {
     format: "Format",
@@ -40,7 +40,7 @@ export const BILLING_TEXT = {
   exportedAt: (when: string) => `Exported ${when}`,
   seenGroup: (day: string, count: string) => `Seen ${day} · ${count}`,
   heldForConfirmation: "Held for provider",
-  files: "Export files",
+  files: "Export Files",
   fileMeta: (name: string, visits: string) => `${name} · ${visits} visits`,
   download: "Download",
   filesEmpty: "No exports yet",
@@ -91,7 +91,7 @@ export const CLAIM_TEXT = {
 } as const;
 
 export const CLAIM_FILE_TEXT = {
-  title: "Claim files",
+  title: "Claim Files",
   loading: "Loading claim files",
   empty: "No claim files yet",
   retry: "Try again",
@@ -107,7 +107,7 @@ export const CLAIM_FILE_TEXT = {
 } as const;
 
 export const CLAIM_DETAILS_TEXT = {
-  title: "Claim details",
+  title: "Claim Details",
   loading: "Loading claim details",
   retry: "Try again",
   readName: (name: string) => `Name on the note: ${name}`,

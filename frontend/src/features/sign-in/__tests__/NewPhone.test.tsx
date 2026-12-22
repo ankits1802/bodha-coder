@@ -41,7 +41,7 @@ describe("setting up a new phone", () => {
     fireEvent.change(screen.getByLabelText("Recovery code"), { target: { value: CODE } });
     fireEvent.click(screen.getByRole("button", { name: "Set up a new phone" }));
 
-    expect(await screen.findByText("Set up two-step verification")).toBeInTheDocument();
+    expect(await screen.findByText("Set Up Two-Step Verification")).toBeInTheDocument();
     expect(startNewPhone).toHaveBeenCalledWith("mfa-token-1", CODE);
     expect(startMfaSetup).toHaveBeenCalledWith("mfa-token-2");
     expect(recoverMfa).not.toHaveBeenCalled();

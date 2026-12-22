@@ -61,7 +61,7 @@ describe("signing on the first approval", () => {
     render(<Approve approve={approve} />);
 
     await user.click(screen.getByRole("button", { name: "Approve" }));
-    expect(await screen.findByRole("heading", { name: "Add your signature" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Add Your Signature" })).toBeInTheDocument();
     expect(screen.getByText("Approving")).toBeInTheDocument();
 
     screen.getByRole("radio", { name: "Draw" }).focus();
@@ -75,7 +75,7 @@ describe("signing on the first approval", () => {
     expect(draftSignature).toHaveBeenCalledWith(BODY);
     expect(adoptSignature).toHaveBeenCalledWith("signature-1");
     await waitFor(() => expect(screen.queryByText("Approving")).not.toBeInTheDocument());
-    expect(screen.queryByRole("heading", { name: "Add your signature" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Add Your Signature" })).not.toBeInTheDocument();
     expect(screen.queryByText(/signature/i)).not.toBeInTheDocument();
   });
 
@@ -87,7 +87,7 @@ describe("signing on the first approval", () => {
     await user.click(screen.getByRole("button", { name: "Approve" }));
 
     await waitFor(() => expect(approve).toHaveBeenCalledTimes(1));
-    expect(screen.queryByRole("heading", { name: "Add your signature" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Add Your Signature" })).not.toBeInTheDocument();
     expect(draftSignature).not.toHaveBeenCalled();
   });
 
@@ -99,6 +99,6 @@ describe("signing on the first approval", () => {
     await user.click(screen.getByRole("button", { name: "Approve" }));
 
     expect(await screen.findByText("There are no codes to bill")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Add your signature" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Add Your Signature" })).not.toBeInTheDocument();
   });
 });

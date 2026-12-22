@@ -5,9 +5,9 @@ function notes(count: number): string {
 }
 
 export const PROJECT_UPLOAD_TEXT = {
-  newTitle: "New project",
-  moreTitle: "Upload more",
-  back: "Bulk audit",
+  newTitle: "New Project",
+  moreTitle: "Upload More",
+  back: "Bulk Audit",
   loading: "Loading providers",
   loadingProject: "Loading project",
   retry: "Try again",
@@ -39,7 +39,7 @@ export const PROJECT_UPLOAD_TEXT = {
     months: (count: number) => (count === 1 ? "1 month" : `${formatCount(count)} months`),
     folders: (count: number) => (count === 1 ? "1 folder" : `${formatCount(count)} folders`),
     total: (count: string, groups: string) => `${count} · ${groups}`,
-    toCheck: "To check",
+    toCheck: "To Check",
     states: {
       reading: "Reading",
       ready: "Ready",

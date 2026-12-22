@@ -3,7 +3,7 @@ import type { AuthKind, ClaimFiling, ClaimTransport, ClaimUsage, ProviderSignIn,
 export type SetupNavKey = SetupSectionKey | "providers" | "checks" | "clearinghouse" | "intake" | "ehr" | "mips" | "rules";
 
 export const SETUP_TEXT = {
-  title: "Practice setup",
+  title: "Practice Setup",
   loading: "Loading setup",
   empty: "No setup sections",
   retry: "Try again",
@@ -12,23 +12,23 @@ export const SETUP_TEXT = {
   sectionsLabel: "Sections",
   marker: { complete: "Complete", incomplete: "Not complete", attention: "Needs attention" },
   sections: {
-    practice_details: "Practice details",
+    practice_details: "Practice Details",
     providers: "Providers",
-    payers: "Insurance payors",
+    payers: "Insurance Payors",
     payments: "Payments",
-    coding_rules: "Coding rules",
-    charge_capture: "Charge capture",
-    documentation_rules: "Documentation rules",
+    coding_rules: "Coding Rules",
+    charge_capture: "Charge Capture",
+    documentation_rules: "Documentation Rules",
     compliance: "Compliance",
     reports: "Reports",
     contacts: "Contacts",
-    patient_registration: "Patient registration",
+    patient_registration: "Patient Registration",
     software: "Software",
     checks: "Features",
     clearinghouse: "Clearinghouse",
-    intake: "Automatic intake",
-    ehr: "EHR connection",
-    mips: "Quality measures",
+    intake: "Automatic Intake",
+    ehr: "EHR Connection",
+    mips: "Quality Measures",
     rules: "Rules",
   } satisfies Record<SetupNavKey, string>,
   fields: {
@@ -84,7 +84,7 @@ export const SETUP_TEXT = {
     phone: "Enter a 10-digit phone number",
   } as Record<string, string>,
   review: {
-    title: "Review workflow",
+    title: "Review Workflow",
     switches: {
       ask_lower_acceptance: "Ask the provider to accept a lower visit level",
       ask_raise_approval: "Ask the provider to approve a higher visit level",
@@ -113,7 +113,7 @@ export const SETUP_TEXT = {
     saved: "Saved",
   },
   repeatVisits: {
-    title: "Repeat visits",
+    title: "Repeat Visits",
     loading: "Loading repeat visits",
     empty: "No repeat visit settings",
     retry: "Try again",
@@ -171,7 +171,7 @@ export const PROVIDER_TEXT = {
     twoStepReset: (name: string) => `${name} sets up two-step again at their next sign-in`,
     sent: (name: string) => `Invite sent to ${name}`,
     confirm: {
-      title: (name: string) => `Remove sign-in for ${name}?`,
+      title: (name: string) => `Remove Sign-In for ${name}?`,
       description: "Their requests go back to the emailed link.",
       action: "Remove sign-in",
       cancel: "Cancel",
@@ -192,8 +192,8 @@ export const PROVIDER_TEXT = {
     deactivated: (name: string) => `${name} has notes, so is now inactive`,
   } satisfies Record<RemovalOutcome, (name: string) => string>,
   dialog: {
-    addTitle: "Add provider",
-    editTitle: "Edit provider",
+    addTitle: "Add Provider",
+    editTitle: "Edit Provider",
     name: "Name",
     lastName: "Last name",
     firstName: "First name",
@@ -243,7 +243,7 @@ export const PROVIDER_TEXT = {
     },
   },
   importDialog: {
-    title: "Import providers",
+    title: "Import Providers",
     csv: "CSV",
     columns:
       "name, last_name, first_name, name_suffix, credential, specialty, npi, place_code, email, phone, channel, taxonomy_code, license_number, license_state, dea_number, bills_under, group_npi, supervising_physician, signature_on_file",
@@ -256,7 +256,7 @@ export const PROVIDER_TEXT = {
 } as const;
 
 export const PAYER_TEXT = {
-  title: "Payor list",
+  title: "Payor List",
   add: "Add payor",
   empty: "No payors yet",
   tableLabel: "Payors",
@@ -294,8 +294,8 @@ export const PAYER_TEXT = {
   editFor: (name: string) => `Edit ${name}`,
   removeFor: (name: string) => `Remove ${name}`,
   dialog: {
-    addTitle: "Add payor",
-    editTitle: "Edit payor",
+    addTitle: "Add Payor",
+    editTitle: "Edit Payor",
     name: "Name",
     payerId: "Payor ID",
     planType: "Plan type",
@@ -315,7 +315,7 @@ export const PAYER_TEXT = {
 } as const;
 
 export const MIPS_TEXT = {
-  title: "Quality measures",
+  title: "Quality Measures",
   loading: "Loading measures",
   empty: "No measures available",
   retry: "Try again",
@@ -332,15 +332,15 @@ export const MIPS_TEXT = {
 } as const;
 
 export const PRACTICE_MEASURE_TEXT = {
-  group: "Your measures",
+  group: "Your Measures",
   add: "Add your own",
   edit: "Edit",
   retire: "Retire",
   editFor: (name: string) => `Edit ${name}`,
   retireFor: (name: string) => `Retire ${name}`,
   dialog: {
-    addTitle: "Add your own measure",
-    editTitle: "Edit measure",
+    addTitle: "Add Your Own Measure",
+    editTitle: "Edit Measure",
     name: "Name",
     identifier: "Your identifier",
     inScope: "In scope when",
@@ -406,7 +406,7 @@ export const CLEARINGHOUSE_TEXT = {
   responsesChecked: "Responses checked",
   remove: "Remove",
   noKey: "SFTP connections are not available on this server yet",
-  confirm: { title: "Remove the clearinghouse connection?", action: "Remove", cancel: "Cancel" },
+  confirm: { title: "Remove Clearinghouse Connection?", action: "Remove", cancel: "Cancel" },
   errors: {
     name: "Enter the clearinghouse name",
     senderId: "Use up to 15 letters, digits or hyphens",
@@ -435,7 +435,7 @@ export const CHARGE_TEXT = {
   editFor: (code: string) => `Edit ${code}`,
   removeFor: (code: string) => `Remove ${code}`,
   dialog: {
-    addTitle: "Add charge",
+    addTitle: "Add Charge",
     editTitle: (code: string) => `Charge for ${code}`,
     code: "CPT or HCPCS code",
     amount: "Charge",
@@ -444,7 +444,7 @@ export const CHARGE_TEXT = {
     errors: { code: "Use a CPT or HCPCS code, like 99214 or G2211", amount: "Enter an amount, like 150.00" },
   },
   importDialog: {
-    title: "Import charges",
+    title: "Import Charges",
     csv: "CSV",
     columns: "code, charge",
     file: "Choose a CSV file",
@@ -454,7 +454,7 @@ export const CHARGE_TEXT = {
     imported: (count: number) => (count === 1 ? "1 code in the charge schedule" : `${count} codes in the charge schedule`),
   },
   confirm: {
-    title: (code: string) => `Remove the charge for ${code}?`,
+    title: (code: string) => `Remove Charge for ${code}?`,
     action: "Remove",
     cancel: "Cancel",
   },

@@ -41,7 +41,7 @@ describe("99310 share by provider", () => {
   it("ranks each provider's share against the practice and opens a provider to its months", async () => {
     render(<ProviderShares shares={SHARES} period="Q4 2026" />);
 
-    const panel = screen.getByRole("region", { name: "99310 share · Q4 2026" });
+    const panel = screen.getByRole("region", { name: "99310 Share · Q4 2026" });
     expect(panel).toHaveTextContent("Practice 18%");
     const ortiz = within(panel).getByRole("button", { name: /Rena Ortiz/ });
     expect(ortiz).toHaveTextContent("61%");

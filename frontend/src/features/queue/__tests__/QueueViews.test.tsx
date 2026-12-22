@@ -92,7 +92,7 @@ describe("queue views", () => {
     expect(await screen.findByText("You already have a view with that name")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(saveQueueView).toHaveBeenLastCalledWith({ name: "Late", filters: { ...PLAIN, assigned: "me", overdue: true } }));
-    await waitFor(() => expect(screen.queryByRole("heading", { name: "Save this view" })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Save This View" })).not.toBeInTheDocument());
     expect(getQueueViews).toHaveBeenCalledTimes(2);
   });
 

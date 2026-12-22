@@ -89,7 +89,7 @@ describe("the To fix tab", () => {
   it("opens an old Questions link on To fix", () => {
     navigation.search = "tab=questions";
     renderPanel();
-    expect(screen.getByRole("tab", { name: "To fix 1" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "To Fix 1" })).toHaveAttribute("aria-selected", "true");
   });
 });
 
@@ -103,9 +103,9 @@ describe("tabs and History", () => {
     navigation.search = "filter=hcc";
     const user = renderPanel();
     expect(screen.getByRole("tab", { name: "CDI" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: "To fix 1" })).toBeInTheDocument();
-    expect(screen.queryByRole("tab", { name: /Audit readiness/ })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: /^To fix/ }));
+    expect(screen.getByRole("tab", { name: "To Fix 1" })).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /Audit Readiness/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: /^To Fix/ }));
     expect(navigation.replace).toHaveBeenCalledWith("/notes/note-1?tab=fix", { scroll: false });
   });
 
@@ -113,6 +113,6 @@ describe("tabs and History", () => {
     navigation.search = "tab=history";
     renderPanel();
     expect(screen.getByRole("dialog", { name: "History" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Returned to the coder" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Returned to Coder" })).toBeInTheDocument();
   });
 });

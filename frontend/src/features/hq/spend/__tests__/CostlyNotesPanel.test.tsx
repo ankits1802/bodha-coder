@@ -9,7 +9,7 @@ describe("Costly notes", () => {
   it("lists each note over the line with its practice, readings and cost, costliest first", () => {
     render(<CostlyNotesPanel costly={{ threshold_usd: 0.2, total: 2, items: [COSTLY_HILLSIDE, LAKESIDE_NOTE] }} showPractice />);
 
-    const panel = screen.getByRole("region", { name: "Costly notes" });
+    const panel = screen.getByRole("region", { name: "Costly Notes" });
     expect(within(panel).getByText("Over $0.20 each")).toBeInTheDocument();
     const rows = within(panel).getAllByRole("row").slice(1);
     expect(rows.map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent).slice(0, 4))).toEqual([

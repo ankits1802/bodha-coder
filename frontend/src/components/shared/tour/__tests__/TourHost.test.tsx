@@ -99,7 +99,7 @@ describe("TourHost", () => {
     await openFirstTour();
     const user = userEvent.setup();
     for (let step = 1; step < CODER_STEPS; step += 1) await user.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByRole("dialog")).toHaveAccessibleName("Your account");
+    expect(screen.getByRole("dialog")).toHaveAccessibleName("Your Account");
     await user.click(screen.getByRole("button", { name: "Done" }));
     expect(saveTour).toHaveBeenCalledWith("practice", { version: TOUR_VERSION, outcome: "completed" });
     expect(navigation.push.mock.calls.map(([path]) => path)).toEqual(["/inbox", "/upload", "/queue", "/audit", "/help", "/today"]);

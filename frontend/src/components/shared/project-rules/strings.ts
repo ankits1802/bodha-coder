@@ -37,14 +37,14 @@ const DICTATION_PROBLEMS = {
 
 export const RULE_TEXT = {
   title: "Rules",
-  back: "Bulk audit",
+  back: "Bulk Audit",
   loading: "Loading rules",
   retry: "Try again",
   ask: "What should Bodha look for?",
   dictate: "Dictate",
   stopDictating: "Stop dictating",
   turn: "Turn into rules",
-  listTitle: "This audit's rules",
+  listTitle: "This Audit's Rules",
   empty: "No rules yet",
   summary: (approved: number, proposed: number) =>
     [approved > 0 ? `${formatCount(approved)} approved` : null, proposed > 0 ? `${formatCount(proposed)} to approve` : null].filter(Boolean).join(" · "),
@@ -90,7 +90,7 @@ export const RULE_TEXT = {
   ruleFilter: "Rule",
   anyRule: "Any",
   practice: {
-    title: "Practice rules",
+    title: "Practice Rules",
     add: "Add practice rules",
     updating: "Updating rule results",
   },

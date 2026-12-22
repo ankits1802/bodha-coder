@@ -70,7 +70,7 @@ describe("EhrConnectionPanel", () => {
     render(<EhrConnectionPanel />);
     await events.click(await screen.findByRole("button", { name: "New key" }));
     expect(createEhrKey).not.toHaveBeenCalled();
-    await events.click(within(screen.getByRole("dialog", { name: "Replace this key?" })).getByRole("button", { name: "Replace" }));
+    await events.click(within(screen.getByRole("dialog", { name: "Replace This Key?" })).getByRole("button", { name: "Replace" }));
     expect(createEhrKey).toHaveBeenCalledTimes(1);
   });
 

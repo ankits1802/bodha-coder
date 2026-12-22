@@ -1,6 +1,6 @@
 export const SET_PASSWORD_TEXT = {
   pageTitle: "Set password",
-  title: "Choose a password",
+  title: "Choose Password",
   password: "New password",
   confirm: "Confirm password",
   tooShort: (length: number) => `Use at least ${length} characters.`,

@@ -54,7 +54,7 @@ describe("Google Drive on the upload screen", () => {
       developerKey: "synthetic-picker-key",
       token: TOKEN,
       origin: window.location.origin,
-      title: "Choose visit notes",
+      title: "Choose Visit Notes",
       selectable: `${PDF},${DOCX},${GOOGLE_DOC},${FOLDER}`,
     });
     expect(builder.features).toEqual(["multiselectEnabled"]);

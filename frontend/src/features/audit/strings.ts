@@ -20,7 +20,7 @@ function visits(count: number): string {
 }
 
 export const AUDIT_TEXT = {
-  title: "Bulk audit",
+  title: "Bulk Audit",
   newProject: "New project",
   loading: "Loading projects",
   empty: "No projects yet",
@@ -44,12 +44,12 @@ export const AUDIT_TEXT = {
     loading: "Loading project",
     everyVisit: "Every visit",
     facts: (provider: string, dates: string, codes: string) => `${provider} · ${dates} · ${codes}`,
-    back: "Bulk audit",
+    back: "Bulk Audit",
     uploadMore: "Upload more",
     rules: "Rules",
     download: "Download report",
     close: "Close project",
-    closeTitle: "Close this project?",
+    closeTitle: "Close This Project?",
     closeConfirm: "Close project",
     cancel: "Cancel",
     progressLabel: "Notes read",
@@ -95,11 +95,11 @@ export const AUDIT_TEXT = {
   },
   flags: {
     title: "Flags",
-    seenOften: "Patients seen often",
+    seenOften: "Patients Seen Often",
     patients: (count: number) => (count === 1 ? "1 patient" : `${formatCount(count)} patients`),
     seenOftenFacts: (threshold: number, most: number, month: string) => `${threshold} or more visits in a month · most ${most} in ${month}`,
     noneSeenOften: (threshold: number) => `None seen ${threshold} or more times in a month`,
-    share: (code: string) => `${code} share`,
+    share: (code: string) => `${code} Share`,
     shareFacts: (practice: string) => `Of this provider's visits · practice ${practice}`,
     standingFacts: (standing: string, facts: string) => `${standing} · ${facts}`,
     noShare: "No subsequent nursing facility visits read yet",

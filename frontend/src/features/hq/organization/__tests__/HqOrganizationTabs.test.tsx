@@ -71,7 +71,7 @@ describe("HqOrganizationScreen tabs", () => {
     await user.click(screen.getByRole("button", { name: "Resend invite to Casey Fox" }));
     await waitFor(() => expect(resendOrganizationAdminInvite).toHaveBeenCalledWith("o1", "u3"));
     await user.click(screen.getByRole("button", { name: "Add admin" }));
-    const dialog = await screen.findByRole("dialog", { name: "Add an admin to Acme Health" });
+    const dialog = await screen.findByRole("dialog", { name: "Add Admin to Acme Health" });
     await user.type(within(dialog).getByLabelText("Name"), "Lee Park");
     await user.type(within(dialog).getByLabelText("Email"), "lee@acme.example.com");
     await user.type(within(dialog).getByLabelText("Reason"), "Runs the group");

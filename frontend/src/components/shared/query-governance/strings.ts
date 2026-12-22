@@ -1,5 +1,5 @@
 export const QUERY_TEXT = {
-  title: "Provider queries",
+  title: "Provider Queries",
   tableLabel: "Provider queries by provider in this period",
   columns: {
     provider: "Provider",

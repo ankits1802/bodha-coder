@@ -98,7 +98,7 @@ describe("the coders' tables", () => {
     const next = "Document the response to the new dose.";
     const supported = { ...CODED, action: "keep" as const, code_after: "99309", detail: { ...CODED.detail, verdict: "supported", gaps: [], next_level_needs: [next] } };
     render(<VisitWhy em={supported} />);
-    const needs = row(/^What the next level needs/);
+    const needs = row(/^What Next Level Needs/);
     expect(needs).toHaveTextContent("2 items");
     await user.click(needs);
     expect(screen.getByText(RECOMMENDATION)).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe("the coders' tables", () => {
     const capped = { ...UPCODED, detail: { ...UPCODED.detail, gaps: [], next_level_needs: [next] } };
     render(<VisitWhy em={capped} />);
     expect(screen.queryByRole("button", { name: /^What 99309 needs/ })).toBeNull();
-    expect(row(/^What the next level needs/)).toHaveTextContent("1 item");
+    expect(row(/^What Next Level Needs/)).toHaveTextContent("1 item");
   });
 
   it("falls back to the next level's needs when the reading has no recommendation", async () => {
@@ -118,10 +118,10 @@ describe("the coders' tables", () => {
     const next = "Document the response to the new dose.";
     const older = { ...UPCODED, action: "keep" as const, code_after: "99309", detail: { ...UPCODED.detail, verdict: "supported", gaps: [], next_level_needs: [next] } };
     render(<VisitWhy em={older} />);
-    const needs = row(/^What the next level needs/);
+    const needs = row(/^What Next Level Needs/);
     expect(needs).toHaveTextContent("1 item");
     await user.click(needs);
-    expect(screen.getByRole("heading", { name: "Next level needs" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Next Level Needs" })).toBeInTheDocument();
     expect(screen.getByText(next)).toBeInTheDocument();
   });
 });

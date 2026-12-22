@@ -22,7 +22,7 @@ export const COMPLIANCE_TEXT = {
   askForAddendum: "Ask for addendum",
   confirm: (code: string) => `Confirm ${code}`,
   confirmClaim: "Confirm and approve",
-  keepTitle: "Keep the billed level",
+  keepTitle: "Keep Billed Level",
   keepReason: "Reason",
   keepSubmit: "Keep and approve",
   cancel: "Cancel",
@@ -38,7 +38,7 @@ export const COMPLIANCE_TEXT = {
   othersLabel: "More notes for compliance",
   severity: (severity: string, risk: string) => `${severity}: ${risk}`,
   flaggedProviders: {
-    title: "Flagged providers",
+    title: "Flagged Providers",
     label: (month: string) => `Flagged providers in ${month}`,
     loading: "Loading flagged providers",
     empty: "No flagged notes in this month",
@@ -54,7 +54,7 @@ export const COMPLIANCE_TEXT = {
     meta: (day: string, by: string | null) => (by ? `Seen ${day} · flagged by ${by}` : `Seen ${day}`),
   },
   copiedText: {
-    title: "Copied text",
+    title: "Copied Text",
     label: (month: string) => `Copied text in ${month}`,
     window: (days: string) => `${days}-day window`,
     outsideAi: (count: string, total: number) => (total === 1 ? "1 outside AI note" : `${count} outside AI notes`),

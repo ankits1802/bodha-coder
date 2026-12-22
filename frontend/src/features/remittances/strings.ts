@@ -42,7 +42,7 @@ export const REMITTANCE_TEXT = {
   amounts: (billed: string, paid: string) => `${billed} · ${paid}`,
   fileTitle: (name: string, payer: string | null) => (payer ? `${name} · ${payer}` : name),
   draftAppeal: "Draft appeal",
-  appealTitle: "Appeal letter",
+  appealTitle: "Appeal Letter",
   appealBy: (day: string) => `Appeal by ${day}`,
   appealLabel: "Appeal letter text",
   copy: "Copy",
@@ -51,7 +51,7 @@ export const REMITTANCE_TEXT = {
   defensePacket: "Defense packet",
   close: "Close",
   defaultPacketName: "defense-packet.pdf",
-  windowsTitle: "Appeal windows",
+  windowsTitle: "Appeal Windows",
   windowsLabel: (plan: string) => `${plan} appeal window in days`,
   planTypes: {
     commercial: "Commercial",

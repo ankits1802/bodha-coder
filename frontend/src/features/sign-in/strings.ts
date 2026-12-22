@@ -1,5 +1,5 @@
 export const SIGN_IN_TEXT = {
-  title: "Sign in",
+  title: "Sign In",
   email: "Email",
   password: "Password",
   continue: "Continue",
@@ -9,8 +9,8 @@ export const SIGN_IN_TEXT = {
   idle: "Signed out after inactivity",
   finishing: "Signing in",
   missingDetails: "Enter your email and password.",
-  verifyTitle: "Two-step verification",
-  setupTitle: "Set up two-step verification",
+  verifyTitle: "Two-Step Verification",
+  setupTitle: "Set Up Two-Step Verification",
   setupApps: "Google Authenticator or Microsoft Authenticator",
   setupSteps: "Open the app, tap + and choose Scan a QR code, then enter the 6-digit code it shows.",
   qrAlt: "QR code for your authenticator app",
@@ -25,7 +25,7 @@ export const SIGN_IN_TEXT = {
   newPhone: "Set up a new phone",
   recoveryLabel: "Recovery code",
   incompleteRecoveryCode: "Enter all 16 characters.",
-  codesTitle: "Save your recovery codes",
+  codesTitle: "Save Your Recovery Codes",
   newPractice: "New practice?",
   startTrial: "Start a free trial",
   providerErrors: {

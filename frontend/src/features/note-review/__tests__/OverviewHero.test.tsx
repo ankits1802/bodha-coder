@@ -44,9 +44,9 @@ function rung(code: string): HTMLElement {
 describe("the overview's visit level", () => {
   it("leads with the suggested code, the code the provider billed beside it and the estimated difference", () => {
     render(<OverviewHero em={LOWERED} />);
-    expect(screen.getByText("Suggested code")).toBeInTheDocument();
+    expect(screen.getByText("Suggested Code")).toBeInTheDocument();
     expect(screen.getByText("99308", { selector: "p" })).toBeInTheDocument();
-    expect(screen.getByText("Coded by provider")).toBeInTheDocument();
+    expect(screen.getByText("Coded by Provider")).toBeInTheDocument();
     expect(screen.getByText("99309", { selector: "p" })).toBeInTheDocument();
     expect(screen.queryByText("99309", { selector: "s" })).not.toBeInTheDocument();
     expect(screen.getByText("-$40.42 est.")).toBeInTheDocument();
@@ -67,7 +67,7 @@ describe("the overview's visit level", () => {
     const added = finding({ kind: "em", key: "em", action: "add", code_before: null, code_after: "99214" });
     render(<OverviewHero em={added} source="none" />);
     expect(screen.getByText("No billed visit code")).toBeInTheDocument();
-    expect(screen.queryByText("Coded by provider")).not.toBeInTheDocument();
+    expect(screen.queryByText("Coded by Provider")).not.toBeInTheDocument();
   });
 
   it("marks the billed and the suggested level on the family's ladder", () => {
@@ -96,9 +96,9 @@ describe("the overview's visit level", () => {
         <LevelScale em={UNCONFIRMED} ladder={NURSING} />
       </>,
     );
-    expect(screen.getByText("Billed code")).toBeInTheDocument();
-    expect(screen.queryByText("Suggested code")).not.toBeInTheDocument();
-    expect(screen.getAllByText("Coded by provider")).toHaveLength(1);
+    expect(screen.getByText("Billed Code")).toBeInTheDocument();
+    expect(screen.queryByText("Suggested Code")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Coded by Provider")).toHaveLength(1);
     expect(screen.getByText("Could not confirm")).toBeInTheDocument();
     expect(rung("99309")).toHaveTextContent("99309Coded by provider");
     expect(screen.queryByText("Suggested")).not.toBeInTheDocument();

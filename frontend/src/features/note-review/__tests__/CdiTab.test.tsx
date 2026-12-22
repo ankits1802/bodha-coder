@@ -37,9 +37,9 @@ function renderCdi(detail: NoteDetail) {
 describe("the CDI tab", () => {
   it("leads with medical necessity and the CDI score, then MEAT per condition and the specificity gaps", async () => {
     const user = renderCdi(noteDetail([DIABETES, LIPIDS, GAP], analysis([NECESSITY_MET], [LINK], 92)));
-    expect(screen.getByRole("heading", { name: "Medical necessity" })).toHaveClass("text-heading-accent", "font-bold");
+    expect(screen.getByRole("heading", { name: "Medical Necessity" })).toHaveClass("text-heading-accent", "font-bold");
     expect(screen.getByRole("heading", { name: "MEAT" })).toHaveClass("text-heading-accent");
-    expect(screen.getByRole("heading", { name: "Specificity gaps" })).toHaveClass("text-heading-accent");
+    expect(screen.getByRole("heading", { name: "Specificity Gaps" })).toHaveClass("text-heading-accent");
     expect(screen.getByText("Met", { selector: "p" })).toBeInTheDocument();
     expect(screen.getByText("Follow-up of diabetes and blood pressure")).toBeInTheDocument();
     expect(screen.getByText("92")).toBeInTheDocument();
@@ -77,13 +77,13 @@ describe("the CDI tab", () => {
     renderCdi(noteDetail([DIABETES, LIPIDS], read as never));
     expect(screen.getByRole("heading", { name: "Guidance" })).toHaveClass("text-heading-accent");
     expect(screen.getByText("Document the CKD stage when it is known.")).toBeVisible();
-    const claims = screen.getByRole("region", { name: "Claim checks" });
-    expect(within(claims).getByRole("heading", { level: 2, name: "Claim checks" })).toHaveClass("text-heading-accent");
-    expect(within(claims).getByRole("button", { name: /^Same-day claims/ })).toHaveAttribute("aria-expanded", "true");
-    expect(within(claims).getByRole("button", { name: /^Billed codes/ })).toHaveAttribute("aria-expanded", "true");
-    expect(within(claims).getByRole("heading", { level: 3, name: /^Billed codes/ })).toBeInTheDocument();
+    const claims = screen.getByRole("region", { name: "Claim Checks" });
+    expect(within(claims).getByRole("heading", { level: 2, name: "Claim Checks" })).toHaveClass("text-heading-accent");
+    expect(within(claims).getByRole("button", { name: /^Same-Day Claims/ })).toHaveAttribute("aria-expanded", "true");
+    expect(within(claims).getByRole("button", { name: /^Billed Codes/ })).toHaveAttribute("aria-expanded", "true");
+    expect(within(claims).getByRole("heading", { level: 3, name: /^Billed Codes/ })).toBeInTheDocument();
     expect(within(claims).queryByRole("heading", { level: 4 })).not.toBeInTheDocument();
-    const links = screen.getByRole("button", { name: /^Code linking/ });
+    const links = screen.getByRole("button", { name: /^Code Linking/ });
     expect(links).toHaveTextContent("1 opportunity");
     expect(links).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText(LINK.suggestion)).toBeInTheDocument();
@@ -101,8 +101,8 @@ describe("the CDI tab", () => {
     const added = finding({ key: "dx:N18.30", action: "add", code_before: null, code_after: "N18.30", choice: "add", allowed: ["add", "skip"], title: "Chronic kidney disease, stage 3" });
     const removal = finding({ key: "dx:E11.9", action: "remove", code_before: "E11.9", choice: "accept", allowed: ["accept", "keep"], title: "Type 2 diabetes without complications" });
     renderCdi(noteDetail([DIABETES, added, removal], analysis([NECESSITY_MET])));
-    const section = screen.getByRole("region", { name: "Documented, not billed" });
-    expect(within(section).getByRole("heading", { level: 2, name: "Documented, not billed" })).toHaveClass("text-heading-accent");
+    const section = screen.getByRole("region", { name: "Documented, Not Billed" });
+    expect(within(section).getByRole("heading", { level: 2, name: "Documented, Not Billed" })).toHaveClass("text-heading-accent");
     expect(section).toHaveTextContent("1 to decide");
     expect(within(section).getByText("Chronic kidney disease, stage 3")).toBeInTheDocument();
     expect(within(section).queryByText("Type 2 diabetes without complications")).not.toBeInTheDocument();
@@ -113,9 +113,9 @@ describe("the CDI tab", () => {
     renderCdi(noteDetail([], analysis([{ ...NECESSITY_MET, compliant: false }])));
     expect(screen.getByText("Not met", { selector: "p" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "MEAT" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Specificity gaps" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Code linking/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Documented, not billed" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Specificity Gaps" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Code Linking/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Documented, Not Billed" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Guidance" })).not.toBeInTheDocument();
   });
 });

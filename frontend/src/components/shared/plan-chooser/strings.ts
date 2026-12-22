@@ -39,7 +39,7 @@ export const PLAN_CHOOSER_TEXT = {
   manage: "Manage billing",
   cancel: {
     button: "Cancel at period end",
-    title: "Cancel at the end of this period?",
+    title: "Cancel at End of This Period?",
     confirm: "Cancel subscription",
     keep: "Keep subscription",
     requested: "Cancellation requested",
@@ -47,7 +47,7 @@ export const PLAN_CHOOSER_TEXT = {
   checkout: { done: "Checkout complete", cancelled: "Checkout cancelled", confirmingPayPal: "Confirming PayPal" },
   sales: {
     button: "Contact sales",
-    title: "Contact sales",
+    title: "Contact Sales",
     message: "Message",
     optional: "Optional",
     send: "Send",

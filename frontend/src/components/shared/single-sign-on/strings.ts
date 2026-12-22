@@ -1,5 +1,5 @@
 export const SSO_TEXT = {
-  title: "Single sign-on",
+  title: "Single Sign-On",
   loading: "Loading single sign-on",
   retry: "Try again",
   setUp: "Set up single sign-on",
@@ -9,7 +9,7 @@ export const SSO_TEXT = {
   nameIdFormat: "NameID format",
   emailFormat: "Email address",
   downloadMetadata: "Download metadata",
-  identityProvider: "Identity provider",
+  identityProvider: "Identity Provider",
   metadataFile: "Choose metadata file",
   metadataUrl: "Metadata URL",
   fetch: "Fetch",
@@ -33,7 +33,7 @@ export const SSO_TEXT = {
   mfaContext: "Two-step from the identity provider",
   mfaPlaceholder: "AuthnContextClassRef",
   required: "Require single sign-on",
-  breakGlass: "Break-glass admins",
+  breakGlass: "Break-Glass Admins",
   breakGlassFor: (name: string) => `Keep password sign-in for ${name}`,
   notReady: (email: string) => `${email} · Needs a password and two-step`,
   save: "Save",
@@ -53,7 +53,7 @@ export const SSO_TEXT = {
   no: "No",
   none: "None",
   removeAll: "Turn off single sign-on",
-  removeTitle: "Turn off single sign-on?",
+  removeTitle: "Turn Off Single Sign-On?",
   cancel: "Cancel",
   reasons: {
     signature: "Not signed with the identity provider's certificate",

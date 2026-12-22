@@ -39,13 +39,13 @@ export const TOUR_TEXT = {
     help: "Guides and the shortcuts for your role.",
   } as Readonly<Record<string, string>>,
   extras: {
-    decide: { title: "Accept or keep", line: "Press Y to accept a change, N to keep the billed code." },
+    decide: { title: "Accept or Keep", line: "Press Y to accept a change, N to keep the billed code." },
     evidence: { title: "Evidence", line: "Each change quotes the sentence in the note behind it." },
-    ask: { title: "To fix", line: "Ask the provider from To fix when detail is missing." },
-    accessLog: { title: "Access log", line: "Who opened, changed or exported each note." },
+    ask: { title: "To Fix", line: "Ask the provider from To Fix when detail is missing." },
+    accessLog: { title: "Access Log", line: "Who opened, changed or exported each note." },
   } satisfies Record<TourExtra, { title: string; line: string }>,
   replay: {
-    practice: { title: "Your account", line: "Devices, recovery codes, practices, this tour and sign out." },
-    hq: { title: "Your account", line: "Replay this tour or sign out from here." },
+    practice: { title: "Your Account", line: "Devices, recovery codes, practices, this tour and sign out." },
+    hq: { title: "Your Account", line: "Replay this tour or sign out from here." },
   } satisfies Record<TourKey, { title: string; line: string }>,
 } as const;

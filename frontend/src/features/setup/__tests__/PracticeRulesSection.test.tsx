@@ -46,7 +46,7 @@ describe("the practice's rules in Setup", () => {
     await user.click(screen.getByRole("button", { name: "Turn into rules" }));
 
     expect(draftPracticeRules).toHaveBeenCalledWith(REQUEST);
-    const list = await screen.findByRole("list", { name: "Practice rules" });
+    const list = await screen.findByRole("list", { name: "Practice Rules" });
     expect(within(list).getByText(ROS_QUESTION)).toBeInTheDocument();
     expect(within(list).getByText("Billed codes: 99310")).toBeInTheDocument();
     expect(screen.getByText("1 to approve")).toBeInTheDocument();

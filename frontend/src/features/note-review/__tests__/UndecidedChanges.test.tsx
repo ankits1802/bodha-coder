@@ -33,11 +33,11 @@ describe("changes left at Bodha's default, from the overview", () => {
 
   it("lists a change to a billed code and a documented code left at Bodha's default, so neither is approved unseen", async () => {
     const user = renderPanel([LEVEL, REMOVAL, NOTE_CODE, DOCUMENTED]);
-    const card = screen.getByRole("region", { name: "Needs a decision" });
+    const card = screen.getByRole("region", { name: "Needs Decision" });
     expect(within(card).getAllByRole("button").map((button) => button.textContent)).toEqual([
       "Visit level 99215 to 99213 · Changes",
       "Type 2 diabetes without complications · Changes",
-      "Essential hypertension · CDI · Documented, not billed",
+      "Essential hypertension · CDI · Documented, Not Billed",
     ]);
     expect(screen.getByRole("tab", { name: "Overview, 2 need a decision" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "CDI, 1 needs a decision" })).toBeInTheDocument();
@@ -51,17 +51,17 @@ describe("changes left at Bodha's default, from the overview", () => {
 
   it("sends a billed code nobody confirmed to Billed codes on CDI, the only place that clears it", async () => {
     const user = renderPanel([DECIDED_LEVEL, { ...UNCONFIRMED, title: "R69 not confirmed" }]);
-    const card = screen.getByRole("region", { name: "Needs a decision" });
-    expect(within(card).getAllByRole("button").map((button) => button.textContent)).toEqual(["R69 not confirmed · CDI · Billed codes"]);
+    const card = screen.getByRole("region", { name: "Needs Decision" });
+    expect(within(card).getAllByRole("button").map((button) => button.textContent)).toEqual(["R69 not confirmed · CDI · Billed Codes"]);
     expect(screen.getByRole("tab", { name: "Overview" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "CDI, 1 needs a decision" })).toBeInTheDocument();
-    await user.click(within(card).getByRole("button", { name: "R69 not confirmed · CDI · Billed codes" }));
+    await user.click(within(card).getByRole("button", { name: "R69 not confirmed · CDI · Billed Codes" }));
     expect(navigation.replace).toHaveBeenCalledWith("/notes/note-1?tab=cdi", { scroll: false });
   });
 
   it("asks for nothing on a note already approved, where the defaults stand", () => {
     renderPanel([EM, REMOVAL, DOCUMENTED], { note: { ...noteDetail([]).note, status: "approved" } });
-    expect(screen.queryByRole("region", { name: "Needs a decision" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Needs Decision" })).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Overview" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "CDI" })).toBeInTheDocument();
   });

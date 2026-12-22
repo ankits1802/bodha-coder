@@ -46,19 +46,19 @@ describe("what needs a decision, from the overview", () => {
 
   it("lists every item that holds approval with where it lives, and marks the tabs that hold one", () => {
     renderPanel([RETURNED_LEVEL, RETURNED_QUESTION]);
-    const card = screen.getByRole("region", { name: "Needs a decision" });
+    const card = screen.getByRole("region", { name: "Needs Decision" });
     expect(within(card).getAllByRole("button").map((button) => button.textContent)).toEqual([
       "Visit level 99215 to 99213 · Changes",
-      "Stage of the kidney disease · To fix",
+      "Stage of the kidney disease · To Fix",
     ]);
-    expect(within(card).getByRole("button", { name: "Stage of the kidney disease · To fix" })).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Stage of the kidney disease · To Fix" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Overview, 1 needs a decision" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: "To fix 1, 1 needs a decision" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "To Fix 1, 1 needs a decision" })).toBeInTheDocument();
   });
 
   it("opens the tab that holds an item", async () => {
     const user = renderPanel([RETURNED_LEVEL, RETURNED_QUESTION]);
-    await user.click(screen.getByRole("button", { name: "Stage of the kidney disease · To fix" }));
+    await user.click(screen.getByRole("button", { name: "Stage of the kidney disease · To Fix" }));
     expect(navigation.replace).toHaveBeenCalledWith("/notes/note-1?tab=fix", { scroll: false });
   });
 
@@ -73,8 +73,8 @@ describe("what needs a decision, from the overview", () => {
 
   it("scrolls to a critical risk in Audit readiness, below on the overview, opens it and focuses it without leaving the tab", async () => {
     const user = renderPanel([DECIDED_LEVEL, CLONED], WITH_COMPLIANCE);
-    const card = screen.getByRole("region", { name: "Needs a decision" });
-    await user.click(within(card).getByRole("button", { name: "Cloned exam · Audit readiness, below" }));
+    const card = screen.getByRole("region", { name: "Needs Decision" });
+    await user.click(within(card).getByRole("button", { name: "Cloned exam · Audit Readiness, Below" }));
     const section = document.getElementById("audit-readiness") as HTMLElement;
     const row = within(section).getByRole("button", { name: /^Cloned exam/ });
     expect(row).toHaveAttribute("aria-expanded", "true");
@@ -86,14 +86,14 @@ describe("what needs a decision, from the overview", () => {
   it("sends a diagnosis documented and not billed to CDI, where its decision now lives", async () => {
     const user = renderPanel([EM, RETURNED_DIAGNOSIS]);
     expect(screen.getByRole("tab", { name: "CDI, 1 needs a decision" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Diabetes with hyperglycemia · CDI · Documented, not billed" }));
+    await user.click(screen.getByRole("button", { name: "Diabetes with hyperglycemia · CDI · Documented, Not Billed" }));
     expect(navigation.replace).toHaveBeenCalledWith("/notes/note-1?tab=cdi", { scroll: false });
   });
 
   it("opens an Audit readiness link on its own tab, where the critical risk can be decided too", () => {
     navigation.search = "tab=audit";
     renderPanel([EM, CLONED], WITH_COMPLIANCE);
-    expect(screen.getByRole("tab", { name: /^Audit readiness/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /^Audit Readiness/ })).toHaveAttribute("aria-selected", "true");
     const panel = screen.getByRole("tabpanel");
     expect(within(panel).getByRole("button", { name: /^Cloned exam/ })).toBeInTheDocument();
     expect(navigation.replace).not.toHaveBeenCalled();
@@ -101,7 +101,7 @@ describe("what needs a decision, from the overview", () => {
 
   it("lists a flagged rule after what holds approval, without holding approval or marking a tab", () => {
     renderPanel([RETURNED_LEVEL], WITH_RULES);
-    const card = screen.getByRole("region", { name: "Needs a decision" });
+    const card = screen.getByRole("region", { name: "Needs Decision" });
     expect(within(card).getAllByRole("button").map((button) => button.textContent)).toEqual(["Visit level 99215 to 99213 · Changes", `${ROS} Flagged`]);
     expect(within(card).getByText("Flagged").querySelector("[aria-hidden='true']")).toHaveClass("bg-bad");
     expect(screen.getByRole("tab", { name: "Overview, 1 needs a decision" })).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe("what needs a decision, from the overview", () => {
   it("shows the card for flagged rules alone, and a click scrolls to the Rules section and focuses it", async () => {
     const user = renderPanel([DECIDED_LEVEL, QUERY], WITH_RULES);
     expect(screen.getByRole("tab", { name: "Overview" })).toBeInTheDocument();
-    const card = screen.getByRole("region", { name: "Needs a decision" });
+    const card = screen.getByRole("region", { name: "Needs Decision" });
     await user.click(within(card).getByRole("button", { name: `${ROS} Flagged` }));
     const section = screen.getByRole("region", { name: "Rules" });
     expect(section).toHaveFocus();
@@ -128,7 +128,7 @@ describe("what needs a decision, from the overview", () => {
 
   it("shows nothing when every change is decided and no item holds approval", () => {
     renderPanel([DECIDED_LEVEL, QUERY]);
-    expect(screen.queryByRole("region", { name: "Needs a decision" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Needs Decision" })).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Overview" })).toBeInTheDocument();
   });
 });

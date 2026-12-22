@@ -1,7 +1,7 @@
 import type { PayerFlagRule } from "@/lib/api/types";
 
 export const CLAIM_CHECK_TEXT = {
-  heading: "Claim checks",
+  heading: "Claim Checks",
   loading: "Checking the claim",
   retry: "Try again",
   clean: "No claim edits",

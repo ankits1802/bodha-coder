@@ -75,6 +75,6 @@ describe("Doesn't apply", () => {
     const visit = screen.getByRole("region", { name: "Visit 25 Nov 2026" });
     await user.click(within(visit).getByRole("button", { name: "Questions · 1 to answer" }));
     await user.click(within(visit).getByRole("checkbox", { name: "Doesn't apply" }));
-    expect(within(screen.getByRole("region", { name: "Addendum preview" })).getByText("Nothing is added to the note.")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Addendum Preview" })).getByText("Nothing is added to the note.")).toBeInTheDocument();
   });
 });

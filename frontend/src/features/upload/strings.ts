@@ -9,7 +9,7 @@ function notes(count: number): string {
 }
 
 export const UPLOAD_TEXT = {
-  title: "Upload notes",
+  title: "Upload Notes",
   loading: "Loading providers",
   retry: "Try again",
   noProviders: "Add a provider in Practice setup first.",
@@ -121,11 +121,11 @@ export const UPLOAD_TEXT = {
     show: "Show",
   },
   history: {
-    title: "Recent uploads",
+    title: "Recent Uploads",
     loading: "Loading uploads",
     empty: "No uploads yet",
     retry: "Try again",
-    tableLabel: "Recent uploads",
+    tableLabel: "Recent Uploads",
     columns: { uploaded: "Uploaded", provider: "Provider", seen: "Date of service", place: "Place", by: "By", notes: "Notes", status: "Status" },
     openBatch: (provider: string, day: string) => `Open ${provider}, ${day} in the review queue`,
     read: "Read",
@@ -137,19 +137,19 @@ export const UPLOAD_TEXT = {
     voidBatch: "Void batch…",
   },
   voidBatch: {
-    title: (day: string) => `Void the batch of ${day}?`,
+    title: (day: string) => `Void Batch of ${day}?`,
     facts: (provider: string, count: number, day: string, by: string) =>
       by ? `${provider} · ${notes(count)} · uploaded ${day} by ${by}` : `${provider} · ${notes(count)} · uploaded ${day}`,
   },
   leavePrepared: "Leave this page? The files listed here have not been sent.",
   sending: {
-    title: "Sending notes",
+    title: "Sending Notes",
     progressLabel: "Notes sent",
     progress: (sent: number, total: number) => `${formatCount(sent)} of ${formatCount(total)} sent`,
     leave: "Stop sending notes and leave this page?",
   },
   done: {
-    title: "Upload complete",
+    title: "Upload Complete",
     accepted: (count: number) => (count === 1 ? "1 note is being read." : `${notes(count)} are being read.`),
     batches: (count: number) => (count === 1 ? "1 batch" : `${formatCount(count)} batches`),
     duplicates: (names: string) => `Already uploaded: ${names}`,
@@ -172,7 +172,7 @@ export const UPLOAD_TEXT = {
     disconnect: "Disconnect",
     picked: "Google Drive",
     picker: {
-      title: "Choose visit notes",
+      title: "Choose Visit Notes",
       myDrive: "My Drive",
       sharedWithMe: "Shared with me",
       sharedDrives: "Shared drives",

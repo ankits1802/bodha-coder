@@ -13,7 +13,7 @@ describe("what to fix, in the provider's words", () => {
   it("shows the words the practice sent, with the kind under them", () => {
     const fix = { kind: "diagnosis", text: "Please document the stage of the kidney disease.", element: null, section: "specificity" } as const;
     expect(fixText(fix)).toBe("Please document the stage of the kidney disease.");
-    expect(fixKind(fix)).toBe("Diagnosis detail");
+    expect(fixKind(fix)).toBe("Diagnosis Detail");
   });
 
   it("names each short element of the visit level in plain words, and the level itself when none is named", () => {
@@ -23,8 +23,8 @@ describe("what to fix, in the provider's words", () => {
   });
 
   it("names an item from Missing from the note and from Findings by its To fix section, whatever its words say", () => {
-    expect(fixKind(SIGNATURE)).toBe("Missing from the note");
-    expect(fixKind(FINDING)).toBe("Point to review");
+    expect(fixKind(SIGNATURE)).toBe("Missing From Note");
+    expect(fixKind(FINDING)).toBe("Point to Review");
   });
 
   it("falls back to a plain line when the server held back words that named a code or money", () => {
@@ -35,7 +35,7 @@ describe("what to fix, in the provider's words", () => {
   it("lists what is missing first, then specificity, then the findings, and the questions last, as To fix does", () => {
     expect(orderedFixes([QUESTION, FINDING, GAP, SIGNATURE])).toEqual([SIGNATURE, GAP, FINDING, QUESTION]);
     render(<FixCard fixes={[QUESTION, FINDING, GAP, SIGNATURE]} />);
-    const rows = within(screen.getByRole("region", { name: "What to fix" })).getAllByRole("listitem");
+    const rows = within(screen.getByRole("region", { name: "What to Fix" })).getAllByRole("listitem");
     expect(rows.map((row) => row.firstChild?.textContent)).toEqual([SIGNATURE.text, GAP.text, FINDING.text, QUESTION.text]);
   });
 });
@@ -57,19 +57,19 @@ const NECESSITY: ProviderFix = { kind: "medical_necessity", text: NECESSITY_SENT
 describe("what to fix, one sentence per section", () => {
   it("lists the diagnoses under the specificity sentence and the findings under theirs, as To fix does", () => {
     render(<FixCard fixes={[QUESTION, PLAN, ANXIETY, CKD, NECESSITY, SIGNATURE]} />);
-    const card = screen.getByRole("region", { name: "What to fix" });
+    const card = screen.getByRole("region", { name: "What to Fix" });
     expect(within(card).getByText("6")).toBeInTheDocument();
     const lines = [...(within(card).getAllByRole("list")[0]?.children ?? [])];
     expect(lines.map((line) => line.firstChild?.textContent)).toEqual([SIGNATURE.text, NECESSITY_SENTENCE, GAP_LEAD, FINDING_LEAD, QUESTION.text]);
     expect(within(lines[2] as HTMLElement).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Anxiety", "CKD"]);
-    expect(within(lines[2] as HTMLElement).getByText("Diagnosis detail")).toBeInTheDocument();
+    expect(within(lines[2] as HTMLElement).getByText("Diagnosis Detail")).toBeInTheDocument();
     expect(within(lines[3] as HTMLElement).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["the plan"]);
     expect(within(card).queryByText("Please document any further detail you can confirm about “CKD”.")).not.toBeInTheDocument();
   });
 
   it("shows what is weak under the medical necessity sentence", () => {
     render(<FixCard fixes={[NECESSITY]} />);
-    const [line] = within(screen.getByRole("region", { name: "What to fix" })).getAllByRole("listitem");
+    const [line] = within(screen.getByRole("region", { name: "What to Fix" })).getAllByRole("listitem");
     expect(line).toHaveTextContent(`${NECESSITY_SENTENCE}${WEAK}Medical necessity`);
   });
 

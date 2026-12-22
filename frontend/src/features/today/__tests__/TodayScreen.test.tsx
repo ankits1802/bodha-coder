@@ -66,7 +66,7 @@ describe("TodayScreen", () => {
   it("gives a new admin the first steps in place of the review button, the first step as the one primary action", async () => {
     signIn("admin");
     render(<TodayScreen />);
-    const checklist = await screen.findByRole("region", { name: "Get set up" });
+    const checklist = await screen.findByRole("region", { name: "Get Set Up" });
     expect(within(checklist).getByText("0 of 6 done")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Start reviewing" })).not.toBeInTheDocument();
     const add = within(checklist).getByRole("link", { name: "Add provider" });
@@ -82,7 +82,7 @@ describe("TodayScreen", () => {
     vi.mocked(getSetup).mockResolvedValue(setupWith({ providers: true }));
     const user = userEvent.setup();
     render(<TodayScreen />);
-    const checklist = await screen.findByRole("region", { name: "Get set up" });
+    const checklist = await screen.findByRole("region", { name: "Get Set Up" });
     await user.click(within(checklist).getByRole("switch", { name: "Quality measures (MIPS)" }));
     await user.click(within(checklist).getByRole("button", { name: "Save features" }));
     expect(saveChecks).toHaveBeenCalledWith({ em: true, icd: true, cdi: true, audit: true, mips: true, hcc: false });
@@ -101,7 +101,7 @@ describe("TodayScreen", () => {
     vi.mocked(getPlanStatus).mockResolvedValue(planStatus({ standing: "active", plan: "per_chart" }));
     render(<TodayScreen />);
     await waitFor(() => expect(screen.getByRole("link", { name: "Upload notes" })).toHaveClass("bg-primary"));
-    expect(screen.queryByRole("region", { name: "Get set up" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Get Set Up" })).not.toBeInTheDocument();
   });
 
   it("starts a coder on their own next note, shows the samples to check and never asks for the practice setup", async () => {
@@ -133,7 +133,7 @@ describe("TodayScreen", () => {
       sets: [{ id: "set-1", purpose: "training", started_at: "2026-11-20T10:00:00+00:00", done: 2, total: 10 }],
     });
     render(<TodayScreen />);
-    const card = await screen.findByRole("region", { name: "Assigned to you" });
+    const card = await screen.findByRole("region", { name: "Assigned to You" });
     expect(within(card).getByRole("link", { name: /^Code Training set assigned/ })).toHaveAttribute("href", "/training/set-1");
     expect(within(card).getByRole("link", { name: "Training" })).toHaveAttribute("href", "/training");
   });

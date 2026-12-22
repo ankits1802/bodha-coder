@@ -1,6 +1,6 @@
 export const BLIND_TEXT = {
   formLabel: "Blind coding",
-  noteLabel: "Visit note",
+  noteLabel: "Visit Note",
   progress: (position: number, total: number) => `Note ${position} of ${total}`,
   openPdf: "Open PDF",
   document: "Document",

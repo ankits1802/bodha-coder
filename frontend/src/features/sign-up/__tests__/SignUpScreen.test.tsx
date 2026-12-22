@@ -102,7 +102,7 @@ describe("SignUpScreen", () => {
         agreed: true,
       }),
     );
-    expect(await screen.findByRole("heading", { name: "Check your email" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Check Your Email" })).toBeInTheDocument();
     expect(screen.getByText("rosa@lakeside.example.com")).toBeInTheDocument();
   });
 

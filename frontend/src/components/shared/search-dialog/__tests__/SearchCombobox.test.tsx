@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { optionId } from "@/hooks/useActiveOption";
 import { SearchCombobox } from "../SearchCombobox";
 
-const PAGES = ["Today", "Review queue", "Billing"];
+const PAGES = ["Today", "Review Queue", "Billing"];
 
 function Box({ onChoose }: { onChoose: (page: string) => void }) {
   const [text, setText] = useState("");
@@ -41,7 +41,7 @@ describe("the search box both palettes share", () => {
     expect(box).toHaveAttribute("aria-activedescendant", screen.getByRole("option", { name: "Today" }).id);
 
     await user.keyboard("{ArrowDown}");
-    expect(box).toHaveAttribute("aria-activedescendant", screen.getByRole("option", { name: "Review queue" }).id);
+    expect(box).toHaveAttribute("aria-activedescendant", screen.getByRole("option", { name: "Review Queue" }).id);
 
     await user.type(box, "e");
     expect(box).toHaveAttribute("aria-activedescendant", screen.getByRole("option", { name: "Today" }).id);

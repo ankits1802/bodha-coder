@@ -87,7 +87,7 @@ describe("tourStepsFor", () => {
   it("points each area at its sidebar entry and opens its page", () => {
     const steps = tourStepsFor({ role: "admin", billing_only: false });
     const byKey = new Map(steps.map((step) => [step.key, step]));
-    expect(byKey.get("queue")).toMatchObject({ title: "Review queue", target: "/queue", path: "/queue" });
+    expect(byKey.get("queue")).toMatchObject({ title: "Review Queue", target: "/queue", path: "/queue" });
     expect(byKey.get("settings")).toMatchObject({
       title: "Settings",
       line: "Providers, payors, features, team, plan and security.",
@@ -95,13 +95,13 @@ describe("tourStepsFor", () => {
       path: "/settings/setup",
     });
     expect(byKey.get("billing")).toMatchObject({ title: "Billing", target: "/billing", path: "/billing" });
-    expect(byKey.get("decide")).toMatchObject({ title: "Accept or keep", target: null, path: "/queue" });
-    expect(byKey.get("ask")).toMatchObject({ title: "To fix", target: null, path: "/queue" });
-    expect(byKey.get("accessLog")).toMatchObject({ title: "Access log", target: "/insights", path: "/insights/access-log" });
+    expect(byKey.get("decide")).toMatchObject({ title: "Accept or Keep", target: null, path: "/queue" });
+    expect(byKey.get("ask")).toMatchObject({ title: "To Fix", target: null, path: "/queue" });
+    expect(byKey.get("accessLog")).toMatchObject({ title: "Access Log", target: "/insights", path: "/insights/access-log" });
     expect(byKey.get("search")).toMatchObject({ title: "Search", target: "search", path: null });
     expect(byKey.get("help")).toMatchObject({ title: "Help", target: "/help", path: "/help" });
     expect(byKey.get("welcome")).toMatchObject({ target: null, path: null });
-    expect(byKey.get("replay")).toMatchObject({ title: "Your account", target: "tour", path: null });
+    expect(byKey.get("replay")).toMatchObject({ title: "Your Account", target: "tour", path: null });
   });
 
   it("has a line for every sidebar area, each short", () => {

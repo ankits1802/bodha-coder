@@ -18,7 +18,7 @@ function batchCounts(batch: Pick<QueueBatch, "total" | "ready" | "reading" | "fa
 }
 
 export const QUEUE_TEXT = {
-  title: "Review queue",
+  title: "Review Queue",
   subtitle: {
     month: (total: number, months: number) => (months > 1 ? `${notes(total)} in ${formatCount(months)} months` : notes(total)),
     week: (total: number, weeks: number) => (weeks > 1 ? `${notes(total)} in ${formatCount(weeks)} weeks` : notes(total)),
@@ -42,7 +42,7 @@ export const QUEUE_TEXT = {
     actions: (name: string) => `Batch actions for ${name}`,
     rename: "Rename batch",
     voidAll: (count: number) => (count === 1 ? "Void 1 note…" : `Void all ${notes(count)}…`),
-    renameTitle: "Rename batch",
+    renameTitle: "Rename Batch",
     name: "Name",
     save: "Save",
     nameEmpty: "Give the batch a name",
@@ -114,7 +114,7 @@ export const QUEUE_TEXT = {
       flagged: "Flagged",
     } satisfies Record<BuiltinViewKey, string>,
     save: "Save view",
-    saveTitle: "Save this view",
+    saveTitle: "Save This View",
     name: "Name",
     saveConfirm: "Save",
     manage: "Saved views",
@@ -153,7 +153,7 @@ export const QUEUE_TEXT = {
   undo: "Undo",
   reopened: (count: string) => `${count} back in the queue`,
   assign: "Assign to…",
-  assignTitle: (count: number, amount: string) => (count === 1 ? "Assign 1 note" : `Assign ${amount} notes`),
+  assignTitle: (count: number, amount: string) => (count === 1 ? "Assign 1 Note" : `Assign ${amount} Notes`),
   assignee: "Person",
   choosePerson: "Choose a person",
   nobody: "Nobody",
@@ -161,7 +161,7 @@ export const QUEUE_TEXT = {
   cancel: "Cancel",
   assignedNotice: (count: string) => `${count} assigned`,
   void: (count: string) => `Void ${count}`,
-  voidTitle: (count: number, amount: string) => (count === 1 ? "Void 1 note?" : `Void ${amount} notes?`),
+  voidTitle: (count: number, amount: string) => (count === 1 ? "Void 1 Note?" : `Void ${amount} Notes?`),
   voidReason: "Reason",
   voidConfirm: (count: number, amount: string) => (count === 1 ? "Void 1 note" : `Void ${amount} notes`),
   voidReasonTooShort: "Give the reason",

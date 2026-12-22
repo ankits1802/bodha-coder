@@ -73,7 +73,7 @@ describe("HqOrganizationScreen", () => {
     const user = userEvent.setup();
     render(<HqOrganizationScreen organizationId="o1" />);
     await user.click(await screen.findByRole("button", { name: "Add practice" }));
-    const dialog = await screen.findByRole("dialog", { name: "Add a practice" });
+    const dialog = await screen.findByRole("dialog", { name: "Add Practice" });
     expect(await within(dialog).findByText("Northside Clinic")).toBeInTheDocument();
     expect(within(dialog).queryByText("Bayview")).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Add practice" }));
@@ -87,7 +87,7 @@ describe("HqOrganizationScreen", () => {
     render(<HqOrganizationScreen organizationId="o1" />);
     await user.click(await screen.findByRole("button", { name: "More for Lakeside Primary Care" }));
     await user.click(screen.getByRole("menuitem", { name: "Remove from organization" }));
-    const dialog = await screen.findByRole("dialog", { name: "Remove Lakeside Primary Care from the organization?" });
+    const dialog = await screen.findByRole("dialog", { name: "Remove Lakeside Primary Care From Organization?" });
     await user.click(within(dialog).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(detachPractice).toHaveBeenCalledWith("o1", "p1"));
     expect(await screen.findByText("Lakeside Primary Care removed from the organization")).toBeInTheDocument();

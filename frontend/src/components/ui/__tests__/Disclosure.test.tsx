@@ -24,11 +24,11 @@ describe("Disclosure", () => {
   it("is a heading button that says whether it is open and which region it controls", async () => {
     const user = userEvent.setup();
     render(
-      <Disclosure title="Claim checks" aside="No claim edits">
+      <Disclosure title="Claim Checks" aside="No claim edits">
         <p>Checks</p>
       </Disclosure>,
     );
-    const toggle = screen.getByRole("button", { name: "Claim checks No claim edits" });
+    const toggle = screen.getByRole("button", { name: "Claim Checks No claim edits" });
     expect(screen.getByRole("heading", { level: 3 })).toContainElement(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     const region = document.getElementById(toggle.getAttribute("aria-controls") ?? "");

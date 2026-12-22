@@ -53,7 +53,7 @@ describe("To fix", () => {
     expect(screen.queryByText("Name the glucose trend you reviewed.")).not.toBeInTheDocument();
     expect(screen.queryByText("Type 2 diabetes with hyperglycemia")).not.toBeInTheDocument();
     expect(screen.getByText("1 of 1 included")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "To fix 1" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "To Fix 1" })).toBeInTheDocument();
   });
 
   it("folds Notes, which holds the unmet conditions and Bodha's suggested plan", async () => {
@@ -82,7 +82,7 @@ describe("To fix", () => {
 
   it("puts the provider's code, the suggested code and the difference under the heading, with where the billed code came from", () => {
     renderPanel(undefined, { note: { ...noteDetail([]).note, billed_source: "note" } as never });
-    const card = screen.getByRole("group", { name: "Visit code" });
+    const card = screen.getByRole("group", { name: "Visit Code" });
     expect(card).toHaveTextContent("Coded by provider99215Read from the noteSuggested99213-$96.40 est.");
     expect(within(card).getByText("99215")).toHaveClass("text-bad-text");
     expect(within(card).getByText("99213")).toHaveClass("text-label");
@@ -91,13 +91,13 @@ describe("To fix", () => {
   it("leaves the visit code out when the note supports what was billed", () => {
     const kept = { ...EM, action: "keep" as const, code_after: "99215", amount_change: null };
     renderPanel([kept, QUERY], { note: { ...noteDetail([]).note, billed_source: "upload" } as never });
-    expect(screen.queryByRole("group", { name: "Visit code" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Visit Code" })).not.toBeInTheDocument();
   });
 
   it("offers to add the billed code when neither the upload nor the note has one, and opens Billed codes on CDI", async () => {
     const history = { ...noteDetail([]).history, code_sets: [] };
     const user = renderPanel(undefined, { note: { ...noteDetail([]).note, billed_source: "none" } as never, history: history as never });
-    expect(screen.queryByRole("group", { name: "Visit code" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Visit Code" })).not.toBeInTheDocument();
     expect(screen.getByText("No visit code on the upload or in the note")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Add billed code" }));
     expect(navigation.replace).toHaveBeenCalledWith("/notes/note-1?tab=cdi", { scroll: false });

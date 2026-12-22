@@ -30,7 +30,7 @@ describe("ReplacePdfButton", () => {
     const amended = new File(["%PDF-1.7 amended"], "amended.pdf", { type: "application/pdf" });
 
     fireEvent.change(screen.getByLabelText("Choose the amended note"), { target: { files: [amended] } });
-    expect(await screen.findByText("Replace the PDF with amended.pdf?")).toBeInTheDocument();
+    expect(await screen.findByText("Replace PDF with amended.pdf?")).toBeInTheDocument();
     expect(replaceNoteDocument).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Replace" }));
 
@@ -42,7 +42,7 @@ describe("ReplacePdfButton", () => {
     render(<ReplacePdfButton noteId="note-1" onReplaced={vi.fn()} />);
     const word = new File(["PK"], "amended.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
     fireEvent.change(screen.getByLabelText("Choose the amended note"), { target: { files: [word] } });
-    expect(await screen.findByText("Replace the PDF with amended.docx?")).toBeInTheDocument();
+    expect(await screen.findByText("Replace PDF with amended.docx?")).toBeInTheDocument();
   });
 
   it("ignores a file that is neither a PDF nor a Word .docx note", () => {
@@ -51,6 +51,6 @@ describe("ReplacePdfButton", () => {
     fireEvent.change(screen.getByLabelText("Choose the amended note"), { target: { files: [text] } });
     const older = new File(["ÐÏ"], "note.doc", { type: "application/msword" });
     fireEvent.change(screen.getByLabelText("Choose the amended note"), { target: { files: [older] } });
-    expect(screen.queryByText(/Replace the PDF with/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Replace PDF with/)).not.toBeInTheDocument();
   });
 });

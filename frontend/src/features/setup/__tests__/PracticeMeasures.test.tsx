@@ -43,11 +43,11 @@ describe("practice measures in the MIPS editor", () => {
 
   it("lists the practice's own measures only in a custom list", async () => {
     render(<MipsEditor overview={overview([FOOT], [])} onReload={vi.fn()} />);
-    expect(screen.queryByRole("group", { name: "Your measures" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Your Measures" })).not.toBeInTheDocument();
 
     await userEvent.setup().click(screen.getByRole("radio", { name: "Custom list" }));
 
-    const group = screen.getByRole("group", { name: "Your measures" });
+    const group = screen.getByRole("group", { name: "Your Measures" });
     expect(within(group).getByRole("checkbox", { name: /Diabetic foot follow-up/ })).not.toBeChecked();
     expect(within(group).getByText("QM-7")).toBeInTheDocument();
   });
@@ -60,7 +60,7 @@ describe("practice measures in the MIPS editor", () => {
     const { rerender } = render(<MipsEditor overview={overview([], ["117"])} onReload={onReload} />);
 
     await user.click(screen.getByRole("button", { name: "Add your own" }));
-    const dialog = screen.getByRole("dialog", { name: "Add your own measure" });
+    const dialog = screen.getByRole("dialog", { name: "Add Your Own Measure" });
     await user.type(within(dialog).getByRole("textbox", { name: "Name" }), FOOT.name);
     await user.type(within(dialog).getByRole("textbox", { name: "In scope when" }), FOOT.in_scope);
     await user.type(within(dialog).getByRole("textbox", { name: "Met when the note documents" }), FOOT.to_meet);
@@ -80,7 +80,7 @@ describe("practice measures in the MIPS editor", () => {
     render(<MipsEditor overview={overview([], ["117"])} onReload={vi.fn()} />);
 
     await user.click(screen.getByRole("button", { name: "Add your own" }));
-    const dialog = screen.getByRole("dialog", { name: "Add your own measure" });
+    const dialog = screen.getByRole("dialog", { name: "Add Your Own Measure" });
     await user.type(within(dialog).getByRole("textbox", { name: "Your identifier, optional" }), "117");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
 

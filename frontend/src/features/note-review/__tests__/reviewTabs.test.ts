@@ -155,7 +155,7 @@ describe("what needs a decision", () => {
       ["audit", "bad"],
       ["fix", "warn"],
     ]);
-    expect(items.map((item) => item.short)).toEqual(["Overview", "CDI", "Audit", "To fix"]);
+    expect(items.map((item) => item.short)).toEqual(["Overview", "CDI", "Audit", "To Fix"]);
     const coder = noteDetail(ALL);
     expect(tabItems(coder, reviewGroups(coder), "overview").find((item) => item.value === "overview")?.attentionTone).toBe("warn");
   });

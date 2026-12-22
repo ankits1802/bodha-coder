@@ -33,7 +33,7 @@ describe("RulesEditor", () => {
     await user.click(screen.getByRole("button", { name: "Turn into rules" }));
 
     expect(draftProjectRules).toHaveBeenCalledWith("project-1", REQUEST);
-    const list = await screen.findByRole("list", { name: "This audit's rules" });
+    const list = await screen.findByRole("list", { name: "This Audit's Rules" });
     expect(within(list).getByText("Billed 99310")).toBeInTheDocument();
     expect(within(list).getByText("Billed codes: 99310")).toBeInTheDocument();
     expect(within(list).getByText("Note how long each call lasted. · It needs records outside the note")).toBeInTheDocument();

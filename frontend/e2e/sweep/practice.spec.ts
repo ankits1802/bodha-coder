@@ -34,7 +34,7 @@ const TAB_VISITS: readonly [Who, NoteKey, ShownTab][] = [
   ["compliance", "compliance", "audit"],
   ["cdi", "provider", "fix"],
 ];
-const TAB_TITLES: Record<ShownTab, string> = { cdi: "CDI", audit: "Audit readiness", fix: "To fix" };
+const TAB_TITLES: Record<ShownTab, string> = { cdi: "CDI", audit: "Audit Readiness", fix: "To Fix" };
 const TAB_CONTENT: Record<ShownTab, (panel: Locator) => Locator> = {
   cdi: (panel) => panel.getByRole("heading", { name: REVIEW_TEXT.cdi.claims, exact: true }),
   audit: (panel) => panel.getByRole("list", { name: REVIEW_TEXT.readiness.requiredTitle }),

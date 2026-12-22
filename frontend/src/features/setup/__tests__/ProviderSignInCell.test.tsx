@@ -82,7 +82,7 @@ describe("a provider's sign-in in Settings", () => {
     expect(screen.queryByRole("button", { name: /Invite|Resend/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Remove sign-in for Elena Varga" }));
     expect(removeProviderSignIn).not.toHaveBeenCalled();
-    const dialog = screen.getByRole("dialog", { name: "Remove sign-in for Elena Varga?" });
+    const dialog = screen.getByRole("dialog", { name: "Remove Sign-In for Elena Varga?" });
     await user.click(within(dialog).getByRole("button", { name: "Remove sign-in" }));
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
     expect(removeProviderSignIn).toHaveBeenCalledWith("prov-1");

@@ -23,7 +23,7 @@ const RESCAN: SameVisitNote = { note_id: "note-2", file_name: "scan-0042.pdf", s
 const REASON = "Morning and evening visits";
 
 function decisionCard(): HTMLElement {
-  return screen.getByRole("region", { name: "Needs a decision" });
+  return screen.getByRole("region", { name: "Needs Decision" });
 }
 
 describe("another note of the same visit", () => {
@@ -45,7 +45,7 @@ describe("another note of the same visit", () => {
     const user = renderPanel([], { same_visits: [RESCAN] });
 
     await user.click(within(decisionCard()).getByRole("button", { name: "Separate visits, scan-0042.pdf" }));
-    const form = screen.getByRole("heading", { name: "Separate visits" }).closest("dialog")?.querySelector("form");
+    const form = screen.getByRole("heading", { name: "Separate Visits" }).closest("dialog")?.querySelector("form");
     if (!form) throw new Error("separate visits dialog not open");
     fireEvent.submit(form);
     expect(await screen.findByText("Write at least 3 characters.")).toBeInTheDocument();
@@ -53,7 +53,7 @@ describe("another note of the same visit", () => {
     fireEvent.submit(form);
 
     await waitFor(() => expect(confirmSeparateVisits).toHaveBeenCalledWith("note-1", "note-2", REASON));
-    await waitFor(() => expect(screen.queryByRole("region", { name: "Needs a decision" })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Needs Decision" })).not.toBeInTheDocument());
   });
 
   it("offers no Separate visits to someone who cannot approve the note", () => {

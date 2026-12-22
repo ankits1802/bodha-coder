@@ -62,7 +62,7 @@ describe("the Rules page", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.mocked(getRuleChecks).mockResolvedValue({ done: 1, total: 2 });
     render(<RulesScreen projectId="project-21" />);
-    const own = await screen.findByRole("list", { name: "This audit's rules" });
+    const own = await screen.findByRole("list", { name: "This Audit's Rules" });
     expect(await screen.findByRole("status")).toHaveTextContent("Checking 1 of 2");
     expect(within(own).getByText("0 notes")).toBeInTheDocument();
     expect(within(own).getByText("Not checked on 2 notes")).toBeInTheDocument();
@@ -84,7 +84,7 @@ describe("the Rules page", () => {
     render(<RulesScreen projectId="project-22" />);
 
     expect(await screen.findByRole("link", { name: DETAIL.name })).toBeInTheDocument();
-    await screen.findByRole("list", { name: "This audit's rules" });
+    await screen.findByRole("list", { name: "This Audit's Rules" });
 
     expect(screen.queryByRole("button", { name: /^Check / })).toBeNull();
     expect(estimateRuleChecks).not.toHaveBeenCalled();

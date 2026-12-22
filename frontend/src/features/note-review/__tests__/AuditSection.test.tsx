@@ -17,22 +17,22 @@ function renderSection(lane = "coder", documentation: NoteDocumentation | null =
 }
 
 function requiredRows(): HTMLElement[] {
-  return within(screen.getByRole("list", { name: "Required elements" })).getAllByRole("listitem");
+  return within(screen.getByRole("list", { name: "Required Elements" })).getAllByRole("listitem");
 }
 
 describe("Audit readiness on the overview", () => {
   it("is a section of its own with its heading, the score as a ring, the highest risk and the required elements with ticks and crosses", () => {
     renderSection();
-    const section = screen.getByRole("region", { name: "Audit readiness" });
+    const section = screen.getByRole("region", { name: "Audit Readiness" });
     expect(section).toHaveAttribute("id", "audit-readiness");
-    expect(within(section).getByRole("heading", { level: 2, name: "Audit readiness" })).toHaveClass("text-heading-accent", "font-bold");
+    expect(within(section).getByRole("heading", { level: 2, name: "Audit Readiness" })).toHaveClass("text-heading-accent", "font-bold");
     expect(screen.getByRole("img", { name: "Audit readiness 62 of 100" })).toBeInTheDocument();
     expect(screen.getByText("Critical risk · 2")).toBeInTheDocument();
     expect(screen.getByText("2 findings · 4 of 5 required elements")).toBeInTheDocument();
     expect(screen.getByText("Assessment and plan are thin.")).toBeInTheDocument();
     expect(requiredRows()[0]).toHaveTextContent("Chief complaint, Pass");
     expect(requiredRows()[2]).toHaveTextContent("Plan for each problem, Not metMissing for hypertension");
-    expect(screen.getByRole("heading", { level: 3, name: "Required elements" })).toHaveClass("font-semibold", "text-label");
+    expect(screen.getByRole("heading", { level: 3, name: "Required Elements" })).toHaveClass("font-semibold", "text-label");
   });
 
   it("shows the review of systems and exam notes on their rows when the reading has them, and nothing more without", () => {
@@ -77,9 +77,9 @@ describe("Audit readiness on the overview", () => {
 
   it("folds the coding checks and CMS documentation with how many pass", async () => {
     const user = renderSection();
-    const checks = screen.getByRole("button", { name: /^Coding checks/ });
+    const checks = screen.getByRole("button", { name: /^Coding Checks/ });
     expect(checks).toHaveTextContent("1 of 2 pass");
-    expect(screen.getByRole("button", { name: /^CMS documentation/ })).toHaveTextContent("1 of 1 meet");
+    expect(screen.getByRole("button", { name: /^CMS Documentation/ })).toHaveTextContent("1 of 1 meet");
     await user.click(checks);
     expect(screen.getByText("E78.5 is unspecified")).toBeInTheDocument();
   });
@@ -87,6 +87,6 @@ describe("Audit readiness on the overview", () => {
   it("is not there when the reading has no audit", () => {
     const detail = noteDetail([]);
     render(<AuditSection detail={detail} groups={reviewGroups(detail)} />);
-    expect(screen.queryByRole("region", { name: "Audit readiness" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Audit Readiness" })).not.toBeInTheDocument();
   });
 });

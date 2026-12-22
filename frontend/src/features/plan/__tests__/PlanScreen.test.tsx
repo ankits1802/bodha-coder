@@ -125,7 +125,7 @@ describe("PlanScreen", () => {
     const user = userEvent.setup();
     render(<PlanScreen />);
     await user.click(await screen.findByRole("button", { name: "Cancel at period end" }));
-    const dialog = screen.getByRole("dialog", { name: "Cancel at the end of this period?" });
+    const dialog = screen.getByRole("dialog", { name: "Cancel at End of This Period?" });
     await user.click(within(dialog).getByRole("button", { name: "Cancel subscription" }));
     expect(cancelSubscription).toHaveBeenCalledTimes(1);
     expect(await screen.findByText("Cancellation requested")).toBeInTheDocument();

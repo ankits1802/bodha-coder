@@ -92,7 +92,7 @@ describe("queue assignment and bulk actions", () => {
     render(<QueueScreen />);
     fireEvent.click(await screen.findByRole("checkbox", { name: "Select Marisol Reyes" }));
     fireEvent.click(screen.getByRole("button", { name: "Void 1" }));
-    expect(screen.getByRole("heading", { name: "Void 1 note?" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Void 1 Note?" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Void 1 note" }));
     expect(await screen.findByText("Give the reason")).toBeInTheDocument();
     expect(voidNotes).not.toHaveBeenCalled();

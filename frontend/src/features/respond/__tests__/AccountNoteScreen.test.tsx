@@ -63,11 +63,11 @@ describe("a provider's note page when signed in", () => {
       "Needs High · Note shows Moderate",
     );
     expect(getMyNote).toHaveBeenCalledWith("note-1");
-    const fixes = screen.getByRole("region", { name: "What to fix" });
+    const fixes = screen.getByRole("region", { name: "What to Fix" });
     expect(within(fixes).getByText("Each problem you addressed and its status")).toBeInTheDocument();
-    expect(within(fixes).getByText("Visit level")).toBeInTheDocument();
+    expect(within(fixes).getByText("Visit Level")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Visit levels" })).toHaveTextContent("99214Supported");
-    expect(screen.getByRole("link", { name: "My notes" })).toHaveAttribute("href", "/my-notes");
+    expect(screen.getByRole("link", { name: "My Notes" })).toHaveAttribute("href", "/my-notes");
     await user.click(screen.getByRole("radio", { name: "Accept 99214" }));
     await user.click(screen.getByRole("checkbox", { name: WORDING }));
     await user.click(screen.getByRole("button", { name: "Send" }));
@@ -83,14 +83,14 @@ describe("a provider's note page when signed in", () => {
       request_id: "level-1",
     });
     expect(answerLevelChange).not.toHaveBeenCalled();
-    expect(await screen.findByText("Level accepted")).toBeInTheDocument();
+    expect(await screen.findByText("Level Accepted")).toBeInTheDocument();
   });
 
   it("says nothing needs the provider once the note has gone back to the practice", async () => {
     vi.mocked(getMyNote).mockResolvedValue(null);
     render(<AccountNoteScreen noteId="note-1" />);
     expect(await screen.findByText("Nothing on this note needs you now.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "My notes" })).toHaveAttribute("href", "/my-notes");
+    expect(screen.getByRole("link", { name: "My Notes" })).toHaveAttribute("href", "/my-notes");
   });
 
   it("is not open to staff", () => {

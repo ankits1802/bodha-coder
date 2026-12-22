@@ -1,6 +1,6 @@
 export const DAY_TEXT = {
   bannerLabel: "Same provider, same day",
-  title: "Same day",
+  title: "Same Day",
   clear: "No same-day issues",
   flags: {
     time_over_day: "Time over a plausible day",
@@ -22,7 +22,7 @@ export const DAY_TEXT = {
   loading: "Checking the provider's day",
   failed: "Same-day checks are unavailable",
   retry: "Try again",
-  panelTitle: "Provider days",
+  panelTitle: "Provider Days",
   listLabel: "Flagged provider days",
   rangeLabel: "Range",
   ranges: { "14": "14 days", "30": "30 days", "90": "Quarter" },

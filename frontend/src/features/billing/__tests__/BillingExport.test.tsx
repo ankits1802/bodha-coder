@@ -95,7 +95,7 @@ describe("exporting claim lines", () => {
     search.value = "show=exported";
     vi.mocked(getBilling).mockResolvedValue(billing([{ ...ROW, exported_at: "2026-11-27T10:00:00Z" }]));
     render(<BillingScreen />);
-    expect(await screen.findByRole("region", { name: "Export files" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Export Files" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /claim lines/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /again/ })).not.toBeInTheDocument();
   });

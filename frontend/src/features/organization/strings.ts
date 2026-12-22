@@ -11,11 +11,11 @@ export const ORGANIZATION_TEXT = {
     insights: "Insights",
     plan: "Plan",
     domains: "Domains",
-    "sign-in": "Single sign-on",
+    "sign-in": "Single Sign-On",
   } satisfies Record<OrganizationTabKey, string>,
   practices: {
     title: "Practices",
-    tableLabel: "Practices in the organization",
+    tableLabel: "Practices in Organization",
     empty: "No practices yet",
     newPractice: "New practice",
     addPerson: "Add person",
@@ -39,7 +39,7 @@ export const ORGANIZATION_TEXT = {
     reasonLength: "Use 3 to 200 characters",
   },
   location: {
-    title: "New practice",
+    title: "New Practice",
     name: "Practice name",
     timeZone: "Time zone",
     create: "Create practice",
@@ -48,10 +48,10 @@ export const ORGANIZATION_TEXT = {
     agreementNeeded: "Agree to the terms to add a practice",
   },
   person: {
-    title: "Add person",
+    title: "Add Person",
     name: "Name",
     email: "Email",
-    practicesLabel: "Practices and roles",
+    practicesLabel: "Practices and Roles",
     roleIn: (practice: string) => `Role in ${practice}`,
     notAdded: "Not added",
     add: "Add",
@@ -82,7 +82,7 @@ export const ORGANIZATION_TEXT = {
     },
   },
   plan: {
-    title: "Plan and billing",
+    title: "Plan and Billing",
     loading: "Loading plan",
     summaryLabel: "Combined plan",
     usageLabel: "Practices in combined billing",
@@ -91,5 +91,5 @@ export const ORGANIZATION_TEXT = {
     emptyUsage: "No practices in combined billing",
   },
   domains: { title: "Domains" },
-  signIn: { title: "Single sign-on" },
+  signIn: { title: "Single Sign-On" },
 } as const;

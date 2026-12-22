@@ -1,9 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { useQueryParams } from "@/hooks/useQueryParams";
 import type { NoteDetail } from "@/lib/api/types";
-import { ASK_OPEN, ASK_PARAM } from "@/lib/paths";
 import { askableQuestions } from "@/components/shared/noteQuestions";
 import { askCount, includedFixes, noteFixes } from "../fixChoices";
 import { SectionsContext, useOpenSections } from "../openSections";
@@ -20,11 +19,12 @@ import { QuoteFocusContext, useFocusedQuote } from "../quoteFocus";
 import { useNoteEntries } from "../useNoteEntries";
 import { useReviewShortcuts } from "../useReviewShortcuts";
 import { useCompactHeader } from "../useCompactHeader";
+import { useReviewDialog } from "../useReviewDialog";
 import { useReviewPane } from "../useReviewPane";
 import { ClaimBar } from "./ClaimBar";
 import { NotePanel } from "./NotePanel";
 import { PaneSlot, PaneSwitch } from "./PaneSwitch";
-import { ReviewDialogs, type OpenDialog } from "./ReviewDialogs";
+import { ReviewDialogs } from "./ReviewDialogs";
 import { ReviewHeader } from "./ReviewHeader";
 import { ReviewPanel } from "./ReviewPanel";
 import { SignatureGateDialog } from "@/components/shared/signature/SignatureDialog";
@@ -47,7 +47,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
   const { detail, permissions, neighbours, onGo, onReplace, onReload, onComplianceDone } = props;
   const query = useQueryParams();
   const view = reviewView({ filter: query.get("filter"), tab: query.get("tab"), history: query.get("history") });
-  const [dialog, setDialog] = useState<OpenDialog>(() => (permissions.ask && query.get(ASK_PARAM) === ASK_OPEN ? "ask" : null));
+  const dialog = useReviewDialog(permissions.ask);
   const decisions = useDecisions(detail, onReplace, props.onDecided);
   const prompt = useOverridePrompt(decisions);
   const comments = useNoteComments(detail.note.id, permissions.seeRemovedComments);
@@ -64,12 +64,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
   const top = useRef<HTMLDivElement>(null);
   const panes = useRef<HTMLDivElement>(null);
   const header = useCompactHeader(panes, top);
-  const openAsk = permissions.ask ? () => setDialog("ask") : null;
-
-  function closeDialog(): void {
-    setDialog(null);
-    if (query.get(ASK_PARAM) !== null) query.update({ [ASK_PARAM]: null });
-  }
+  const openAsk = permissions.ask ? () => dialog.show("ask") : null;
 
   useReviewShortcuts({
     nextNote: next ? () => onGo(next) : undefined,
@@ -128,19 +123,19 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
             permissions={permissions}
             actions={{ ...actions, pending: actions.pending || saving }}
             questionCount={askCount(questions.length, included)}
-            onAsk={() => setDialog("ask")}
-            onFlag={() => setDialog("flag")}
-            onKeep={() => setDialog("keep")}
+            onAsk={() => dialog.show("ask")}
+            onFlag={() => dialog.show("flag")}
+            onKeep={() => dialog.show("keep")}
           />
           <div data-usage-step="dialog" className="contents">
             <ReviewDialogs
-              open={dialog}
+              open={dialog.open}
               detail={detail}
               questions={questions}
               fixes={included}
-              onClose={closeDialog}
+              onClose={dialog.close}
               onChanged={() => {
-                closeDialog();
+                dialog.close();
                 onReload();
               }}
               onMovedOn={props.onMovedOn}

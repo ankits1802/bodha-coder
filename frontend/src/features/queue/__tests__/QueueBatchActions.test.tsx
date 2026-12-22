@@ -75,7 +75,7 @@ describe("a batch's actions", () => {
   it("renames a batch from its menu, refuses an empty name and lists the batches again", async () => {
     vi.mocked(renameBatch).mockResolvedValue({ id: "run-1", name: "Monday rounds" });
     const user = await openMenuItem("Rename batch");
-    const dialog = screen.getByRole("dialog", { name: "Rename batch" });
+    const dialog = screen.getByRole("dialog", { name: "Rename Batch" });
     const field = within(dialog).getByLabelText("Name");
     expect(field).toHaveValue(PRIYA);
 

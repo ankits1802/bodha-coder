@@ -64,7 +64,7 @@ describe("answering every open request in one sitting", () => {
     expect(sign).toBeEnabled();
     await user.click(sign);
 
-    expect(await screen.findByRole("heading", { name: "2 addenda signed" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "2 Addenda Signed" })).toBeInTheDocument();
     expect(signProviderRequests).toHaveBeenCalledTimes(1);
     const body = vi.mocked(signProviderRequests).mock.calls[0]?.[1];
     expect(body?.items.map((item) => item.request_id)).toEqual(["r-1", "r-2"]);
@@ -74,7 +74,7 @@ describe("answering every open request in one sitting", () => {
     const user = userEvent.setup();
     render(<RequestSet data={providerRequests([providerRequest({ preview: PREVIEW, draft: { answers: [], wording: null } })])} session={SESSION} />);
 
-    const preview = screen.getByRole("region", { name: "Addendum preview" });
+    const preview = screen.getByRole("region", { name: "Addendum Preview" });
     await user.click(within(preview).getByRole("button", { name: "Edit wording" }));
     const wording = within(preview).getByRole("textbox", { name: "Addendum wording" });
     expect(wording).toHaveValue("CKD, stable: Stage 3a.");
@@ -90,11 +90,11 @@ describe("answering every open request in one sitting", () => {
     const user = userEvent.setup();
     render(<RequestSet data={providerRequests([FIRST])} session={SESSION} />);
     const first = section("Visit 25 Nov 2026");
-    const fixes = within(first).getByRole("region", { name: "What to fix" });
+    const fixes = within(first).getByRole("region", { name: "What to Fix" });
     const toggle = within(first).getByRole("button", { name: "Questions · 1 to answer" });
 
     expect(within(fixes).getByText("What stage is the kidney disease?")).toBeInTheDocument();
-    expect(within(fixes).getByText("Diagnosis detail")).toBeInTheDocument();
+    expect(within(fixes).getByText("Diagnosis Detail")).toBeInTheDocument();
     expect(fixes).not.toHaveTextContent("N18.30");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(within(first).queryByRole("radio")).not.toBeInTheDocument();
@@ -109,7 +109,7 @@ describe("answering every open request in one sitting", () => {
     render(<RequestSet data={providerRequests([FIRST])} session={SESSION} />);
     const first = section("Visit 25 Nov 2026");
     expect(within(first).getByRole("button", { name: "Open PDF" })).toBeInTheDocument();
-    expect(within(first).getByRole("button", { name: "Your note" })).toHaveAttribute("aria-expanded", "false");
+    expect(within(first).getByRole("button", { name: "Your Note" })).toHaveAttribute("aria-expanded", "false");
   });
 
   it("shows what was signed earlier and says when nothing is waiting", () => {

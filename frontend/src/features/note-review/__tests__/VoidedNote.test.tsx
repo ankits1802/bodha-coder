@@ -38,7 +38,7 @@ describe("a voided note", () => {
     const onRestored = vi.fn();
     banner(true, onRestored);
     fireEvent.click(screen.getByRole("button", { name: "Restore" }));
-    const form = screen.getByRole("heading", { name: "Restore this note?" }).closest("dialog")?.querySelector("form");
+    const form = screen.getByRole("heading", { name: "Restore This Note?" }).closest("dialog")?.querySelector("form");
     if (!form) throw new Error("restore dialog not open");
     fireEvent.submit(form);
     expect(await screen.findByText("Give the reason")).toBeInTheDocument();

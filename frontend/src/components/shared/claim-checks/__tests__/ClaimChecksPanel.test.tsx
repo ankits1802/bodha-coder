@@ -27,7 +27,7 @@ function Checks({ noteId, claim }: { noteId: string; claim: string[] }) {
 }
 
 function rows(): HTMLElement[] {
-  return within(screen.getByRole("list", { name: "Claim checks" })).getAllByRole("listitem");
+  return within(screen.getByRole("list", { name: "Claim Checks" })).getAllByRole("listitem");
 }
 
 describe("ClaimChecksPanel", () => {

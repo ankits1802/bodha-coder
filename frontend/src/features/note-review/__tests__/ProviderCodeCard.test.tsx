@@ -40,11 +40,11 @@ describe("The visit code card on To fix", () => {
     renderCard("none", [{ code: "20610", type: "CPT", modifiers: [] }]);
     expect(screen.queryByText(NO_CODE)).not.toBeInTheDocument();
     expect(screen.queryByText(IN_NOTE)).not.toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Visit code" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Visit Code" })).not.toBeInTheDocument();
   });
 
   it("captions a visit code a coder entered by hand apart from one from the upload or the note", () => {
     renderCard("edited", [{ code: "99214", type: "CPT", modifiers: [] }]);
-    expect(screen.getByRole("group", { name: "Visit code" })).toHaveTextContent("Coded by provider99214Entered by a coder");
+    expect(screen.getByRole("group", { name: "Visit Code" })).toHaveTextContent("Coded by provider99214Entered by a coder");
   });
 });

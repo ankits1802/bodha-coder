@@ -17,7 +17,7 @@ describe("Sidebar", () => {
 
   it("keeps every link and the account menu named when collapsed to icons", () => {
     render(<Sidebar user={CODER} collapsed onToggle={() => undefined} onNavigate={() => undefined} />);
-    expect(screen.getByRole("link", { name: /Review queue/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: /Review Queue/ })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: SHARED_TEXT.brand })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Priya Nair, Coder" })).toHaveAttribute("aria-haspopup", "menu");
     expect(screen.getByRole("button", { name: SHARED_TEXT.expandSidebar })).toHaveAttribute("aria-expanded", "false");
@@ -26,7 +26,7 @@ describe("Sidebar", () => {
   it("gives a coder five entries, Bulk audit among them, and moves the account, the tour and sign out into the menu", async () => {
     render(<Sidebar user={CODER} collapsed={false} onToggle={() => undefined} onNavigate={() => undefined} />);
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["Today", "Inbox3", "Upload notes", "Review queue7", "Bulk audit"]);
+    expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["Today", "Inbox3", "Upload Notes", "Review Queue7", "Bulk Audit"]);
     expect(screen.queryByRole("button", { name: SHARED_TEXT.signOut })).not.toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: "Priya Nair, Coder" }));
     expect(screen.getByRole("menuitem", { name: "Take the tour" })).toBeInTheDocument();

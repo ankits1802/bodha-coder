@@ -1,5 +1,5 @@
 export const EM_MIX_TEXT = {
-  title: "Visit levels vs. CMS",
+  title: "Visit Levels vs. CMS",
   source: (dataset: string, year: string) => `${dataset}, ${year}`,
   legendLabel: "Legend",
   provider: "This provider",

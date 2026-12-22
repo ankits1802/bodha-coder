@@ -68,7 +68,7 @@ describe("the original PDF on a provider's note page", () => {
   it("opens on the PDF beside the questions and marks only the quotes the provider is shown", async () => {
     const user = userEvent.setup();
     render(<AccountNoteScreen noteId="note-1" />);
-    const note = await screen.findByRole("region", { name: "Your note" });
+    const note = await screen.findByRole("region", { name: "Your Note" });
 
     expect(await within(note).findByRole("img", { name: "Page 1 of 1" })).toBeInTheDocument();
     expect(getMyNoteDocumentFile).toHaveBeenCalledWith("note-1", expect.any(AbortSignal));
@@ -79,7 +79,7 @@ describe("the original PDF on a provider's note page", () => {
     expect(within(note).getByRole("button", { name: "Open in new tab" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Open PDF" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("region", { name: /^Visit (?!level)/ })).toHaveLength(2);
-    expect(screen.queryByRole("article", { name: "Your note", hidden: true })).not.toBeInTheDocument();
+    expect(screen.queryByRole("article", { name: "Your Note", hidden: true })).not.toBeInTheDocument();
 
     await user.click(within(note).getByRole("radio", { name: "Text" }));
 
@@ -91,7 +91,7 @@ describe("the original PDF on a provider's note page", () => {
   it("falls back to the text with an alert when the PDF cannot be fetched", async () => {
     vi.mocked(getMyNoteDocumentFile).mockRejectedValue(new Error("offline"));
     render(<AccountNoteScreen noteId="note-1" />);
-    const note = await screen.findByRole("region", { name: "Your note" });
+    const note = await screen.findByRole("region", { name: "Your Note" });
 
     expect(await within(note).findByText("The PDF could not be shown.")).toBeInTheDocument();
     expect(within(note).getByRole("radio", { name: "Text" })).toBeChecked();

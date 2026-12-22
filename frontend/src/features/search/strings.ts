@@ -1,5 +1,5 @@
 export const SEARCH_TEXT = {
-  title: "Search notes",
+  title: "Search Notes",
   label: "Search",
   placeholder: "Patient, provider, file or code",
   results: "Notes found",

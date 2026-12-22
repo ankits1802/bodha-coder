@@ -44,8 +44,8 @@ describe("SessionGate", () => {
   it("keeps a billing-only admin away from a note", async () => {
     navigation.pathname = "/notes/note-1";
     signInAdmin(true);
-    renderGate("Note review");
-    expect(screen.queryByText("Note review")).not.toBeInTheDocument();
+    renderGate("Note Review");
+    expect(screen.queryByText("Note Review")).not.toBeInTheDocument();
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/settings/plan"));
   });
 
