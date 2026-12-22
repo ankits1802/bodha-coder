@@ -55,7 +55,10 @@ export function useQueueActions(onChanged: () => void, projectId = ""): QueueAct
 
   async function undoApproval(noteIds: string[]): Promise<void> {
     const outcome = await reopen.run(noteIds);
-    if (!outcome.ok) return;
+    if (!outcome.ok) {
+      showToast(outcome.error);
+      return;
+    }
     showToast(QUEUE_TEXT.reopened(formatCount(outcome.value.reopened.length)));
     onChanged();
   }
@@ -129,6 +132,6 @@ export function useQueueActions(onChanged: () => void, projectId = ""): QueueAct
     retryOne,
     retryingId,
     notice,
-    error: approve.error ?? remind.error ?? remindAll.error ?? retry.error ?? retryOneNote.error ?? reopen.error,
+    error: approve.error ?? remind.error ?? remindAll.error ?? retry.error ?? retryOneNote.error,
   };
 }
