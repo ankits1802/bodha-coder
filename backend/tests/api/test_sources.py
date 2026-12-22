@@ -6,7 +6,7 @@ from sqlalchemy import select
 from app.ai.contracts import ModelReply
 from app.core.db import SessionFactory
 from app.models import Note, SourceRead
-from tests.builders import practice_with_member, practice_with_provider
+from tests.builders import invite_member, practice_with_provider, sign_in
 from tests.sources import (
     ANA,
     ANA_NEXT,
@@ -44,13 +44,15 @@ async def test_a_held_file_waits_with_the_notes_found_in_it(harness, icd_catalog
     assert await notes_of(practice.id) == []
 
 
-async def test_a_file_found_to_hold_one_note_is_placed_as_it_came(harness, icd_catalog):
+async def test_a_file_found_to_hold_one_note_waits_for_a_person_and_is_placed_as_it_came(harness, icd_catalog):
     practice = await practice_with_provider(harness)
     data = pages_pdf([ANA, ANA_NEXT])
 
     source = await held_and_read(harness, icd_catalog, practice.admin, data=data)
 
-    assert source["state"] == "splitting"
+    assert (source["state"], source["notes"], source["parts"]) == ("waiting", 1, [])
+    asked = await split(harness, practice.admin, source, [[1, 2]])
+    assert asked.status_code == 200, asked.text
     assert await split_next(harness, icd_catalog) is True
     ready = await detail(harness, practice.admin, source["id"])
     assert ready["state"] == "placing"
@@ -196,11 +198,14 @@ async def test_a_held_file_is_hidden_from_another_practice_and_from_a_colleague_
 ):
     practice = await practice_with_provider(harness)
     source = await held_and_read(harness, icd_catalog, practice.admin)
-    biller = await practice_with_member(harness, name="Bill Ing", email="bill@lakeside.example.com", role="biller")
+    await invite_member(harness, practice, name="Bill Ing", email="bill@lakeside.example.com", role="biller")
+    colleague = await sign_in(harness.client, "bill@lakeside.example.com", secret_box=practice.secrets)
+    other = await practice_with_provider(harness, name="Other Clinic", admin_email="admin@other.example.com")
 
-    for path in ("", "/document"):
-        found = await harness.client.get(f"/api/sources/{source['id']}{path}", headers=biller.admin)
-        assert found.status_code == 404
+    for headers in (colleague, other.admin):
+        for path in ("", "/document"):
+            found = await harness.client.get(f"/api/sources/{source['id']}{path}", headers=headers)
+            assert found.status_code == 404
     own = await harness.client.get(f"/api/sources/{source['id']}/document", headers=practice.admin)
     assert (own.status_code, own.content) == (200, CLINIC_PDF)
 

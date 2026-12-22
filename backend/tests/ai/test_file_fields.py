@@ -122,7 +122,7 @@ def test_the_schema_has_no_bounds_and_never_asks_where_a_quote_was_found():
 
     assert bound_words(schema) == set()
     assert '"found"' not in text
-    assert set(schema["properties"]) == {"provider", "serviceDate", "place", "patient", "billedCodes", "payer"}
+    assert set(schema["properties"]) == {"provider", "serviceDate", "place", "patient", "billedCodes", "payer", "notes"}
 
 
 @pytest.mark.parametrize("text", ["not json", "[1, 2]", '{"billedCodes": "99214"}', '{"provider": "Elena Varga"}'])

@@ -17,7 +17,8 @@ may be only some of the file's pages, so the first page may continue a note that
 may stop in the middle of a note.
 
 A note is the record of one visit: one patient, seen on one day by one clinician or team. A new note starts where
-the pages turn to another patient, to another visit of the same patient, or to another clinician's own note.
+the pages turn to another patient, to another visit of the same patient, or to another clinician's own note. A second
+visit of the same patient to the same clinician on the same day, written up in full again, is a note of its own.
 
 These do NOT start a new note:
 - a next page that repeats the patient's name, the date or the letterhead at its top;

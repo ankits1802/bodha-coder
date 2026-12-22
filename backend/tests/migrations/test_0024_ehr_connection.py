@@ -65,7 +65,7 @@ def test_the_migration_allows_exactly_the_values_the_models_name():
     assert module.PULL_REASONS == PULL_REASONS
     assert module.PULL_OUTCOMES == PULL_OUTCOMES
     assert (*module.DOCUMENT_REASONS, "no_code_set") == DOCUMENT_REASONS
-    assert module.DOCUMENT_OUTCOMES == DOCUMENT_OUTCOMES
+    assert (*module.DOCUMENT_OUTCOMES, "held") == DOCUMENT_OUTCOMES
     assert module.KEY_ALGORITHMS == EHR_KEY_ALGORITHMS
     assert module.SOURCES_AFTER == ("upload", "intake", "fhir")
     batches = Base.metadata.tables["batches"]

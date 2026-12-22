@@ -26,7 +26,6 @@ __all__ = [
     "current_split",
     "keep_whole",
     "make_next_split",
-    "split_as_one",
     "split_parts",
 ]
 
@@ -80,20 +79,6 @@ async def keep_whole(db: AsyncSession, actor: Actor, source_id: str, *, revision
     record_access(db, actor, "kept a file as one note", detail=f"file {source.id}")
     await db.commit()
     return source
-
-
-async def split_as_one(db: AsyncSession, source: SourceFile) -> None:
-    latest = await current_split(db, source.id)
-    db.add(
-        SourceSplit(
-            practice_id=source.practice_id,
-            source_id=source.id,
-            revision=latest.revision + 1 if latest else 1,
-            reason="bodha",
-            notes=[_every_page(source)],
-        )
-    )
-    source.state = "splitting"
 
 
 def _every_page(source: SourceFile) -> list[int]:

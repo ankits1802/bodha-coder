@@ -14,10 +14,9 @@ from app.adapters.pdf_copies import SplitRefused
 from app.ai.contracts import ModelReply
 from app.ai.note_boundaries import BOUNDARIES_VERSION, PageAnswer, WindowReading, ask_boundaries, windows
 from app.ai.page_transcripts import with_words
-from app.core.calendar import today_in, zone_named
 from app.core.each import all_or_none
 from app.core.model_prices import PriceBook
-from app.models import Practice, SourceFile, SourceRead, utcnow
+from app.models import SourceFile, SourceRead, utcnow
 from app.services.analysis import AnalysisDeps
 from app.services.claimed_jobs import (
     FAILED,
@@ -31,8 +30,6 @@ from app.services.claimed_jobs import (
     recover_stale_jobs,
 )
 from app.services.scanned_reads import read_pages
-from app.services.source_boundaries import ProposedSplit, proposed_split
-from app.services.source_splits import split_as_one
 
 __all__ = [
     "claim_source_read",
@@ -58,8 +55,6 @@ async def run_source_read(db: AsyncSession, read: SourceRead, deps: AnalysisDeps
     claimed_at = read.started_at
     source = await db.get_one(SourceFile, read.source_id, populate_existing=True)
     state, key = source.state, source_file_key(source.practice_id, source.id)
-    practice = await db.get_one(Practice, source.practice_id)
-    today = today_in(zone_named(practice.time_zone))
     await db.commit()
     if state != "reading":
         read.status, read.finished_at, read.error = FAILED, utcnow(), FILE_GONE
@@ -69,19 +64,11 @@ async def run_source_read(db: AsyncSession, read: SourceRead, deps: AnalysisDeps
     if not await job_still_claimed(db, SourceRead, read.id, claimed_at):
         await db.rollback()
         return
-    readings = [window.pages for window in found]
     _keep_answer(read, found, deps.prices)
     source = await db.get_one(SourceFile, read.source_id, with_for_update=True, populate_existing=True)
     if source.state == "reading":
-        if _is_one_note(proposed_split(readings, today=today)):
-            await split_as_one(db, source)
-        else:
-            source.state = "waiting"
+        source.state = "waiting"
     await db.commit()
-
-
-def _is_one_note(split: ProposedSplit) -> bool:
-    return len(split.notes) == 1 and not split.left_out and not split.needs_check
 
 
 async def _read_windows(deps: AnalysisDeps, pdf: bytes) -> list[WindowReading]:
