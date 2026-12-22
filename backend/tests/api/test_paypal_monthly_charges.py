@@ -9,8 +9,10 @@ from app.adapters.billing_contract import CHARGE_DECLINED
 from app.adapters.paypal_billing import PAYPAL
 from app.core.db import SessionFactory, exclusive_job
 from app.models import ChartUsage, PayPalCharge, PayPalChargeItem, Subscription, utcnow
+from app.services import rate_limits
 from app.services.chart_usage import report_chart_reads
 from app.services.paypal_charges import CHARGE_LOCK, charge_due_periods
+from app.services.rate_limits import RateRule
 from tests.builders import kept_on_coding, maintenance, practice_with_provider, read_next_note, upload_note
 from tests.fakes import NOTE_TEXT, FakeVaultBilling
 from tests.timing import promptly
@@ -246,3 +248,21 @@ async def test_a_paypal_webhook_needs_a_valid_signature_and_a_removed_account_en
         "/api/billing-webhooks/paypal", content=json.dumps(event), headers={"x-test-signature": "valid"}
     )
     assert (removed.status_code, (await _subscription(practice.id)).status) == (204, "canceled")
+
+
+async def test_paypal_events_from_one_address_are_limited_well_above_what_paypal_sends(harness, monkeypatch):
+    _paypal(harness)
+    assert (rate_limits.PAYPAL_EVENTS_PER_IP.limit, rate_limits.PAYPAL_EVENTS_PER_IP.window) == (
+        600,
+        timedelta(minutes=15),
+    )
+    monkeypatch.setattr(rate_limits, "PAYPAL_EVENTS_PER_IP", RateRule("paypal_event_ip", 2, timedelta(minutes=15)))
+
+    answers = [
+        await harness.client.post(
+            "/api/billing-webhooks/paypal", content=b'{"id": "WH-2"}', headers={"x-test-signature": "forged"}
+        )
+        for _ in range(3)
+    ]
+
+    assert [answer.status_code for answer in answers] == [400, 400, 429]

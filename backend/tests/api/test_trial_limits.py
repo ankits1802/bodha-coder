@@ -2,11 +2,10 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import update
 
 from app.core.db import SessionFactory
-from app.models import Note, Practice, utcnow
-from app.models.file_reads import FileRead
+from app.models import Practice, utcnow
 from app.services import trial_limits
 from app.services.trial_limits import TRIAL_FULL
 from tests.api.ehr_helpers import NOW, connected, one_note, pull_again, runs
@@ -53,9 +52,8 @@ async def test_files_added_more_than_a_day_ago_leave_room_again(harness, monkeyp
             assert (await upload_note(harness, practice, file_name=f"{name}.pdf", body=name)).status_code == 200
         row = await db.get_one(Practice, practice.id)
         assert not await trial_limits.trial_has_room(db, row)
-        for table in (Note, FileRead):
-            await db.execute(update(table).values(created_at=utcnow() - timedelta(hours=25)))
-        assert await db.scalar(select(func.count()).select_from(Note)) == 2
+        tomorrow = utcnow() + timedelta(hours=25)
+        monkeypatch.setattr(trial_limits, "utcnow", lambda: tomorrow)
         assert await trial_limits.trial_has_room(db, row)
 
 

@@ -45,6 +45,7 @@ EHR_SAVES_PER_PRACTICE = RateRule("ehr_save", 20, timedelta(hours=1))
 SSO_PER_IP = RateRule("sso_ip", 30, timedelta(minutes=15))
 SSO_LOOKUPS_PER_IP = RateRule("sso_lookup_ip", 60, timedelta(minutes=15))
 SSO_METADATA_PER_OWNER = RateRule("sso_metadata", 20, timedelta(hours=1))
+PAYPAL_EVENTS_PER_IP = RateRule("paypal_event_ip", 600, timedelta(minutes=15))
 TEAM_EMAILS_PER_SENDER = RateRule("team_email_sender", 100, timedelta(hours=1))
 TEAM_EMAILS_PER_RECIPIENT = RateRule("team_email_recipient", 10, timedelta(days=1))
 RULES = (
@@ -70,6 +71,7 @@ RULES = (
     SSO_PER_IP,
     SSO_LOOKUPS_PER_IP,
     SSO_METADATA_PER_OWNER,
+    PAYPAL_EVENTS_PER_IP,
     TEAM_EMAILS_PER_SENDER,
     TEAM_EMAILS_PER_RECIPIENT,
 )
