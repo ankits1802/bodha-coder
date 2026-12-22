@@ -39,6 +39,7 @@ from app.services.intake_mail import (
     read_envelope,
     sender_allowed,
 )
+from app.services.trial_limits import trial_has_room
 
 __all__ = ["EMAIL_INTAKE_LOCK", "MAX_MESSAGE_FILES", "Gate", "files_refusal", "poll_email_intake", "refusal_of"]
 
@@ -236,12 +237,14 @@ async def _deliver_files(db: AsyncSession, stores: Sources, delivery: Delivery, 
     tries = await read_tries(db, message)
     if tries.waiting(delivery.now):
         return True
+    practice = await db.get_one(Practice, message.practice_id)
+    if not await trial_has_room(db, practice):
+        return True
     attachments = await delivery.letter.files()
     refusal = files_refusal(attachments)
     if refusal is not None:
         db.add(_message(delivery.envelope, "refused", refusal, delivery=delivery))
         return False
-    practice = await db.get_one(Practice, message.practice_id)
     delivered = await deliver_attachments(
         db,
         stores.documents,

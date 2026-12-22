@@ -25,6 +25,7 @@ from app.services.held_files import held_digests, unless_held
 from app.services.note_files import DOCX_TYPE, PDF_TYPE, REQUEST_READING_SECONDS, check_pdf, read_note_file
 from app.services.payers import INACTIVE_PAYER, is_active_payer, usual_payer
 from app.services.same_visits import Visit, visit_held
+from app.services.trial_limits import ensure_trial_room
 from app.services.upload_dates import due_at, service_date_problem
 from app.services.upload_matching import SeenPatient, named_codes_text, seen_patient
 from app.services.upload_results import UploadResult, combined_results
@@ -128,6 +129,7 @@ async def create_upload(
 ) -> UploadResult:
     owner = RunOwner(actor.practice_id, actor.user.id, project_id)
     await refuse_other_run(db, owner, run)
+    await ensure_trial_room(db, actor.own_practice, sum(len(files) for _, files in batches))
     until = Deadline.after(REQUEST_READING_SECONDS)
     received = [(plan, [await received_file(file, until=until) for file in files]) for plan, files in batches]
     sent = [SentFile(file.name, file_digest(file), file.data) for _, files in received for file in files]

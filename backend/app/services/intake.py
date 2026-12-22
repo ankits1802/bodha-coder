@@ -22,6 +22,7 @@ from app.services.intake_arrivals import Arrivals, intake_batches, named_arrival
 from app.services.intake_inbox import KEPT_SUFFIX, InboxGroup, move_out_of_inbox, sort_inbox
 from app.services.intake_settings import PROCESSED, REJECTED, IntakeConfig, inbox_prefix, intake_config
 from app.services.payer_matching import PayerRef, confident_payer, payer_of, payer_refs
+from app.services.trial_limits import trial_has_room
 from app.services.upload_matching import named_codes_text
 from app.services.uploads import OpenBatches, UploadFile, UploadPlan, create_intake_upload, file_digest
 
@@ -79,7 +80,7 @@ async def _locked_poll(
     db: AsyncSession, store: ListingStore, practice: Practice, now: datetime, *, fields: FieldReader | None
 ) -> int:
     async with exclusive_job(db, f"intake:{practice.id}") as held:
-        if not held:
+        if not held or not await trial_has_room(db, practice):
             return 0
         return await _poll_practice(db, store, practice, now, fields=fields)
 

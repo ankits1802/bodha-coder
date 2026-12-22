@@ -27,6 +27,7 @@ from app.services.payer_matching import PayerRef, confident_payer, payer_of, pay
 from app.services.practice_directory import active_places, active_providers, field_lists
 from app.services.same_visits import SameVisit, Visit, same_day_notes
 from app.services.scanned_text import page_scanner, with_scanned_text
+from app.services.trial_limits import ensure_trial_room
 from app.services.upload_matching import (
     FileMatch,
     Matched,
@@ -83,6 +84,7 @@ async def preview_files(
         raise Invalid("add at least one note")
     if len(sent) > UPLOAD_REQUEST_FILES:
         raise Invalid(f"add at most {UPLOAD_REQUEST_FILES} notes at a time")
+    await ensure_trial_room(db, actor.own_practice, len(sent))
     until = Deadline.after(REQUEST_READING_SECONDS)
     files = [replace(file, data=(await read_note_file(file.name, file.data, until=until)).pdf) for file in sent]
     directory = Directory(

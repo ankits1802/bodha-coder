@@ -29,6 +29,7 @@ from app.services.ehr_settings import latest_connection
 from app.services.intake import accepts_intake
 from app.services.intake_settings import intake_config
 from app.services.practice_directory import active_places, active_providers
+from app.services.trial_limits import trial_has_room
 
 __all__ = [
     "EHR_PULL_LOCK",
@@ -141,6 +142,8 @@ async def pull_practice(
     connection = await latest_connection(db, practice_id)
     key = await current_key(db, practice_id)
     if connection is None or connection.paused or key is None or not accepts_intake(practice, now):
+        return 0
+    if not await trial_has_room(db, practice):
         return 0
     run = EhrPullRun(practice_id=practice_id, connection_id=connection.id, since=await _cursor(db, connection))
     db.add(run)
