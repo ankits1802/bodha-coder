@@ -8,7 +8,7 @@ from pydantic import Field
 
 from app.api.blinding import SightedReader
 from app.api.bodies import Body
-from app.api.body_limits import X12_REQUEST_BYTES
+from app.api.body_limits import ONE_FILE_FORM, X12_REQUEST_BYTES
 from app.api.clearinghouse_bodies import ClaimDetailsBody, ClaimSendBody
 from app.api.responses.base import ExactRoute, attachment, file_download
 from app.api.responses.claims import ClaimChecks, ClaimLinesExport
@@ -77,6 +77,8 @@ async def claim_file(body: ClaimSendBody, db: Db, store: Store, actor: Biller) -
     return attachment(built.content, CLAIM_CONTENT_TYPE, built.file_name)
 
 
-@router.post("/billing/acknowledgments", response_model=AckUpload, max_body_size=X12_REQUEST_BYTES)
+@router.post(
+    "/billing/acknowledgments", response_model=AckUpload, max_body_size=X12_REQUEST_BYTES, form_limits=ONE_FILE_FORM
+)
 async def acknowledgment(db: Db, store: Store, actor: Biller, file: Annotated[UploadFile, File()]) -> dict[str, Any]:
     return await claim_acks.upload_ack_file(db, store, actor, await file.read())

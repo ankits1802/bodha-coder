@@ -9,6 +9,7 @@ from fastapi.responses import Response
 from pydantic import Field, StringConstraints
 
 from app.api.bodies import Body
+from app.api.body_limits import ONE_FILE_FORM
 from app.api.folder_params import FolderDays
 from app.api.responses.audits import (
     AuditNotePage,
@@ -130,7 +131,7 @@ async def report(project_id: str, db: Db, actor: Auditor) -> Response:
 @router.post(
     "/audits/{project_id}/coder-levels",
     response_model=CoderImport,
-    form_limits={"max_files": 1},
+    form_limits=ONE_FILE_FORM,
     max_body_size=CODER_FILE_BYTES + FORM_ENVELOPE_BYTES,
 )
 async def import_coder_levels(

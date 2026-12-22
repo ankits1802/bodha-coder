@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, File, Query, UploadFile
 from pydantic import Field
 
 from app.api.bodies import Body
-from app.api.body_limits import X12_REQUEST_BYTES
+from app.api.body_limits import ONE_FILE_FORM, X12_REQUEST_BYTES
 from app.api.responses.base import ExactRoute, PlanType
 from app.api.responses.remittances import AppealDays, AppealDraft, RemittanceDetail, RemittancePage, RemittanceUpload
 from app.api.wiring import Store
@@ -24,7 +24,9 @@ class AppealDaysBody(Body):
     days: dict[PlanType, Annotated[int, Field(ge=1, le=730)]] = Field(min_length=1)
 
 
-@router.post("/remittances", response_model=RemittanceUpload, max_body_size=X12_REQUEST_BYTES)
+@router.post(
+    "/remittances", response_model=RemittanceUpload, max_body_size=X12_REQUEST_BYTES, form_limits=ONE_FILE_FORM
+)
 async def upload(db: Db, store: Store, actor: Biller, file: Annotated[UploadFile, File()]) -> dict[str, Any]:
     uploaded = await remittances.upload_remittance(db, store, actor, file.filename or "", await file.read())
     return {"ids": uploaded.ids, "counts": uploaded.counts}

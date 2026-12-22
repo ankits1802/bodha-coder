@@ -10,7 +10,7 @@ from app.core.errors import ERROR_CODES
 
 from .view import View
 
-__all__ = ["ErrorResponse", "error_responses"]
+__all__ = ["ErrorResponse", "called_in", "error_responses"]
 
 SESSION_DEPENDENCIES = (session_actor, current_provider)
 
@@ -28,6 +28,10 @@ def _dependants(dependant: Dependant) -> Iterator[Dependant]:
     yield dependant
     for child in dependant.dependencies:
         yield from _dependants(child)
+
+
+def called_in(dependant: Dependant) -> set[Callable[..., Any] | None]:
+    return {node.call for node in _dependants(dependant)}
 
 
 def _takes_input(dependant: Dependant) -> bool:

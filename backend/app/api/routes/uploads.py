@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from app.api.bodies import RenameBatchBody, VoidBatchBody
+from app.api.body_limits import UPLOAD_FORM
 from app.api.responses.base import ExactRoute
 from app.api.responses.uploads import (
     BatchPage,
@@ -25,7 +26,7 @@ from app.codes.em import VISIT_RULES_FROM
 from app.codes.icd import served_through
 from app.codes.service_dates import first_readable_date
 from app.core.calendar import today_in
-from app.core.config import MEGABYTE, UPLOAD_REQUEST_FILES, UPLOAD_REQUEST_MB, get_settings
+from app.core.config import MEGABYTE, UPLOAD_REQUEST_MB, get_settings
 from app.core.deps import Actor, Db, require
 from app.core.errors import Invalid
 from app.core.roles import ADMINS, UPLOADERS
@@ -90,7 +91,7 @@ async def picker_config(actor: Uploader) -> dict[str, dict[str, str] | None]:
 @router.post(
     "/uploads/preview",
     response_model=list[FilePreview],
-    form_limits={"max_files": UPLOAD_REQUEST_FILES},
+    form_limits=UPLOAD_FORM,
     max_body_size=REQUEST_BYTES,
 )
 async def preview(
@@ -113,7 +114,7 @@ async def preview(
 @router.post(
     "/uploads",
     response_model=UploadResult,
-    form_limits={"max_files": UPLOAD_REQUEST_FILES},
+    form_limits=UPLOAD_FORM,
     max_body_size=REQUEST_BYTES,
 )
 async def upload(
