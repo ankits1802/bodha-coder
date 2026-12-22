@@ -2,15 +2,23 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import Select, and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest
 from app.services.claim_snapshots import latest_snapshots
 
-__all__ = ["UNCONFIRMED_STATUSES", "held_for_confirmation"]
+__all__ = ["UNCONFIRMED_STATUSES", "held_for_confirmation", "holding_notes"]
 
 UNCONFIRMED_STATUSES = ("sent",)
+
+
+def holding_notes(practice_id: str) -> Select[tuple[str]]:
+    return select(AddendumRequest.note_id).where(
+        AddendumRequest.practice_id == practice_id,
+        AddendumRequest.purpose == LEVEL_CHANGE_PURPOSE,
+        AddendumRequest.hold_claim.is_(True),
+    )
 
 
 async def held_for_confirmation(db: AsyncSession, note_ids: Sequence[str]) -> set[str]:
