@@ -104,7 +104,7 @@ export function Tabs<V extends string>(props: TabsProps<V>) {
     <>
       <div className={headerClassName}>
         <div ref={scroller} className={`scroll-quiet -m-1 max-w-[calc(100%+0.5rem)] min-w-0 overflow-x-auto p-1 ${fadeClass(edges)}`}>
-          <div role="tablist" aria-label={label} className="inline-flex rounded-segment bg-control p-0.5">
+          <div role="tablist" aria-label={label} className="inline-flex rounded-input-group bg-control p-0.5">
             {tabs.map((tab, index) => {
               const on = tab.value === value;
               return (
@@ -121,7 +121,7 @@ export function Tabs<V extends string>(props: TabsProps<V>) {
                   tabIndex={on ? 0 : -1}
                   onClick={() => onChange(tab.value)}
                   onKeyDown={(event) => onKeyDown(event, index)}
-                  className={`h-7 cursor-pointer rounded-nav px-3 text-subhead font-medium tracking-snug whitespace-nowrap text-label transition-[background-color,box-shadow] duration-200 motion-reduce:transition-none ${on ? "bg-segment-on shadow-segment-on" : "bg-transparent hover:bg-fill-hover"}`}
+                  className={`h-9 cursor-pointer rounded-field px-3.5 text-body font-semibold tracking-snug whitespace-nowrap pointer-coarse:min-h-11 transition-[background-color,box-shadow] duration-200 motion-reduce:transition-none ${on ? "bg-segment-on text-label shadow-segment-on" : "bg-transparent text-label-soft hover:bg-fill-hover"}`}
                 >
                   <TabLabel tab={tab} />
                 </button>

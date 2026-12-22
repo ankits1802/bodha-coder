@@ -78,6 +78,9 @@
   --color-primary-hover: #2D1B59;
   --color-heading-accent: #3A2470;
   --color-disabled: #C7C7CC;
+  --color-primary-off: #E9E6F1;
+  --color-on-primary-off: #6A6280;
+  --color-bad-hover: #FFF4F4;
   --color-focus: #1D1D1F;
   --color-inverse: #1D1D1F;
   --color-on-inverse: #FFFFFF;
@@ -186,6 +189,9 @@
   --shadow-control: inset 0 0 0 1px var(--color-field-border);
   --shadow-control-focus: inset 0 0 0 1px var(--color-outline), 0 0 0 3px color-mix(in srgb, var(--color-shade) 6%, transparent);
   --shadow-control-error: inset 0 0 0 1.5px var(--color-bad);
+  --shadow-button: 0 0 0 1px color-mix(in srgb, var(--color-shade) 13%, transparent), 0 1px 2px color-mix(in srgb, var(--color-shadow) 6%, transparent);
+  --shadow-button-primary: inset 0 1px 0 color-mix(in srgb, var(--color-white) 16%, transparent), 0 1px 2px color-mix(in srgb, var(--color-shadow) 22%, transparent);
+  --shadow-button-danger: 0 0 0 1px color-mix(in srgb, var(--color-bad-text) 28%, transparent);
   --shadow-pop: 0 0 0 1px color-mix(in srgb, var(--color-shade) 8%, transparent), 0 1px 2px color-mix(in srgb, var(--color-shadow) 4%, transparent);
   --shadow-option: inset 0 0 0 1px var(--color-separator);
   --shadow-option-on: inset 0 0 0 1.5px var(--color-label);
@@ -244,6 +250,9 @@
       --color-primary-hover: #664CBA;
       --color-heading-accent: #B7A4F0;
       --color-disabled: #3A3A3C;
+      --color-primary-off: #2F2A40;
+      --color-on-primary-off: #A9A1C2;
+      --color-bad-hover: #33201F;
       --color-focus: #F5F5F7;
       --color-inverse: #F5F5F7;
       --color-on-inverse: #1C1C1E;
@@ -330,6 +339,16 @@
   h2,
   h3 {
     font-family: var(--font-display);
+  }
+}
+
+@utility glass {
+  background: color-mix(in srgb, var(--color-surface) 72%, transparent);
+  backdrop-filter: blur(20px) saturate(1.7);
+
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--color-surface);
+    backdrop-filter: none;
   }
 }
 

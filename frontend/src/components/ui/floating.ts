@@ -45,3 +45,11 @@ export function floatingStyle(anchor: Anchor, viewport: Viewport, height: number
       : { right: Math.max(viewport.width - anchor.right, FLOAT_EDGE), maxWidth: endRoom };
   return { ...vertical, ...horizontal };
 }
+
+const ROW_HEIGHT = 36;
+const TOUCH_ROW_HEIGHT = 44;
+const TOUCH = "(pointer: coarse)";
+
+export function rowHeight(): number {
+  return typeof window.matchMedia === "function" && window.matchMedia(TOUCH).matches ? TOUCH_ROW_HEIGHT : ROW_HEIGHT;
+}

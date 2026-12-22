@@ -23,7 +23,7 @@ export interface ClaimActionsProps {
 
 const WORDS = REVIEW_TEXT.actions;
 const WIDE_ONLY = "max-sm:hidden";
-const MAIN = "max-sm:h-auto max-sm:min-h-9 max-sm:w-full max-sm:px-3 max-sm:py-1.5 max-sm:whitespace-normal max-sm:leading-tight";
+const MAIN = "max-sm:h-auto max-sm:min-h-11 max-sm:w-full max-sm:rounded-full max-sm:px-3 max-sm:py-1.5 max-sm:whitespace-normal max-sm:leading-tight";
 
 function WideHint({ shortcut, onPrimary }: { shortcut: ShortcutId; onPrimary: boolean }) {
   return (

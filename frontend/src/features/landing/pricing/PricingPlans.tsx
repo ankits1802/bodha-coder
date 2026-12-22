@@ -28,7 +28,7 @@ function PlanGrid({ catalog }: { catalog: PlanCatalog }) {
       ) : null}
       {catalog.tiers.map((tier) => (
         <TierCard key={tier.tier} tier={tier}>
-          <ButtonLink href={SIGN_UP_PATH} size="md">
+          <ButtonLink href={SIGN_UP_PATH} size="md" shape="pill">
             {LANDING_TEXT.startTrial}
           </ButtonLink>
         </TierCard>

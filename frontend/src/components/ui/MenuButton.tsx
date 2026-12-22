@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { CheckMark } from "./CheckMark";
-import type { FloatAlign } from "./floating";
+import { rowHeight, type FloatAlign } from "./floating";
 import { useFloating } from "./useFloating";
 
 export interface MenuItem {
@@ -24,10 +24,9 @@ interface MenuButtonProps {
 }
 
 const STEP: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
-const ITEM_HEIGHT = 34;
 const PADDING = 8;
 const DOTS_TRIGGER =
-  "size-7.5 cursor-pointer rounded-full text-body-lg leading-none text-secondary hover:bg-fill-plain-hover disabled:cursor-not-allowed disabled:opacity-40";
+  "size-9 cursor-pointer rounded-field pointer-coarse:size-11 text-body-lg leading-none text-secondary hover:bg-fill-plain-hover disabled:cursor-not-allowed disabled:opacity-40";
 
 function itemRole(item: MenuItem): "menuitem" | "menuitemradio" {
   return item.checked === undefined ? "menuitem" : "menuitemradio";
@@ -51,7 +50,7 @@ export function MenuButton(props: MenuButtonProps) {
 
   function toggle(): void {
     if (open) float.hide();
-    else float.show(items.length * ITEM_HEIGHT + PADDING);
+    else float.show(items.length * rowHeight() + PADDING);
   }
 
   function close(): void {
@@ -113,7 +112,7 @@ export function MenuButton(props: MenuButtonProps) {
                 close();
                 item.onSelect();
               }}
-              className={`flex h-8.5 flex-none cursor-pointer items-center gap-2 px-3.5 text-left text-body whitespace-nowrap hover:bg-row-hover focus:bg-row-selected focus:outline-none disabled:cursor-not-allowed disabled:text-tertiary ${item.tone === "danger" ? "text-bad-text" : "text-label"}`}
+              className={`flex h-9 flex-none pointer-coarse:h-11 cursor-pointer items-center gap-2 px-3.5 text-left text-body whitespace-nowrap hover:bg-row-hover focus:bg-row-selected focus:outline-none disabled:cursor-not-allowed disabled:text-tertiary ${item.tone === "danger" ? "text-bad-text" : "text-label"}`}
             >
               {item.checked === undefined ? null : <CheckMark className={item.checked ? "flex-none" : "invisible flex-none"} />}
               {item.label}

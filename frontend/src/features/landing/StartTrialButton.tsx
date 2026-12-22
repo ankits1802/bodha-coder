@@ -10,7 +10,7 @@ interface StartTrialButtonProps {
 
 export function StartTrialButton({ label, size = "lg", variant = "primary" }: StartTrialButtonProps) {
   return (
-    <ButtonLink href={SIGN_UP_PATH} variant={variant} size={size}>
+    <ButtonLink href={SIGN_UP_PATH} variant={variant} size={size} shape="pill">
       {label}
     </ButtonLink>
   );

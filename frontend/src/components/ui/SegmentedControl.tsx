@@ -21,14 +21,14 @@ interface SegmentedControlProps<V extends string> {
 const SIDE_KEYS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
 const NEXT_KEYS: Record<string, number> = { ...SIDE_KEYS, ArrowDown: 1, ArrowUp: -1 };
 
-const GROUP = "inline-flex w-fit max-w-full flex-wrap rounded-segment bg-control p-0.5";
+const GROUP = "inline-flex w-fit max-w-full flex-wrap rounded-input-group bg-control p-0.5";
 
 const MOTION = "transition-[background-color,box-shadow,color] duration-200 motion-reduce:transition-none";
 
 function segmentClass(size: "sm" | "md", on: boolean): string {
-  const height = size === "sm" ? "h-6.5 px-2.5" : "h-7 px-3";
-  const fill = on ? "bg-segment-on shadow-segment-on" : "bg-transparent";
-  return `${height} cursor-pointer rounded-nav text-subhead font-medium tracking-snug whitespace-nowrap text-label ${MOTION} ${fill}`;
+  const height = size === "sm" ? "h-8 px-3" : "h-9 px-3.5";
+  const fill = on ? "bg-segment-on text-label shadow-segment-on" : "bg-transparent text-label-soft";
+  return `${height} cursor-pointer rounded-field text-body font-semibold tracking-snug whitespace-nowrap pointer-coarse:min-h-11 ${MOTION} ${fill}`;
 }
 
 export function SegmentedControl<V extends string>(props: SegmentedControlProps<V>) {

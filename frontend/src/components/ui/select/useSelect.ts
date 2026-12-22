@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { rowHeight } from "../floating";
 import { useFloating } from "../useFloating";
 import { TYPEAHEAD_MS, isPrintable, navigatedOption, opensList } from "./selectKeys";
 import { SEARCH_AFTER, allIndexes, edgeOption, matchingIndexes, typeaheadOption, type SelectOption } from "./selectModel";
 
-const OPTION_HEIGHT = 34;
 const SEARCH_HEIGHT = 47;
 const LIST_PADDING = 8;
 const MAX_HEIGHT = 320;
@@ -45,7 +45,7 @@ export function useSelect<V extends string>(options: readonly SelectOption<V>[],
   function show(target: number, text = ""): void {
     setQuery(text);
     setActive(target);
-    float.show(Math.min(MAX_HEIGHT, (searchable ? SEARCH_HEIGHT : 0) + Math.max(options.length, 1) * OPTION_HEIGHT + LIST_PADDING));
+    float.show(Math.min(MAX_HEIGHT, (searchable ? SEARCH_HEIGHT : 0) + Math.max(options.length, 1) * rowHeight() + LIST_PADDING));
   }
 
   function hide(focus: boolean): void {

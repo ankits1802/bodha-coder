@@ -1,10 +1,11 @@
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from "react";
-import { buttonClasses, type ButtonSize, type ButtonVariant } from "./buttonStyles";
+import { buttonClasses, type ButtonShape, type ButtonSize, type ButtonVariant } from "./buttonStyles";
 import { Spinner } from "./Spinner";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  shape?: ButtonShape;
   pending?: boolean;
   children: ReactNode;
 }
@@ -12,6 +13,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 export function Button({
   variant = "secondary",
   size = "md",
+  shape = "control",
   pending = false,
   type = "button",
   disabled,
@@ -35,7 +37,7 @@ export function Button({
       aria-disabled={pending || undefined}
       aria-busy={pending || undefined}
       onClick={press}
-      className={buttonClasses(variant, size, className)}
+      className={buttonClasses(variant, size, className, shape)}
       {...rest}
     >
       {pending ? <Spinner size="sm" /> : null}

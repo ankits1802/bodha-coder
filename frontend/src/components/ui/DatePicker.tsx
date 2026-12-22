@@ -33,10 +33,10 @@ export interface DatePickerProps {
 const CALENDAR_HEIGHT = 380;
 const BOXES: Record<DatePickerVariant, string> = { field: "w-full", filter: "w-37" };
 const INPUTS: Record<DatePickerVariant, string> = {
-  field: `${FIELD_CLASSES} h-9 w-full pr-10 pl-3`,
+  field: `${FIELD_CLASSES} h-10 w-full pr-10 pl-3`,
   filter: `${FILTER_CLASSES} w-full pr-8 pl-3`,
 };
-const BUTTONS: Record<DatePickerVariant, string> = { field: "right-1 size-7", filter: "right-0.5 size-6.5" };
+const BUTTONS: Record<DatePickerVariant, string> = { field: "right-1 size-7", filter: "right-1 size-7" };
 
 function problemText(problem: DateProblem, min?: string, max?: string): string {
   const words = UI_TEXT.date;

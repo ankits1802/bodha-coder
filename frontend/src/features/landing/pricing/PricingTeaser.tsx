@@ -23,7 +23,7 @@ export function PricingTeaser({ catalog }: { catalog: PlanCatalog | null }) {
             {PRICING_TEXT.lead}
           </p>
           <div data-reveal="" style={cssVars({ "--delay": "160ms" })} className="mt-2">
-            <ButtonLink href={PRICING_PATH} size="md">
+            <ButtonLink href={PRICING_PATH} size="md" shape="pill">
               {words.more}
               <span aria-hidden="true">›</span>
             </ButtonLink>

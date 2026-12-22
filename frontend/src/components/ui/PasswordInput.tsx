@@ -11,7 +11,7 @@ interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>,
 }
 
 const LOOKS: Record<PasswordLook, string> = {
-  boxed: `${CONTROL} h-9 pl-3 pr-10`,
+  boxed: `${CONTROL} h-10 pl-3 pr-10`,
   bare: "pr-9",
 };
 

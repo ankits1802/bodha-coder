@@ -24,7 +24,7 @@ export function DemoRequestButton({ size = "lg", variant = "secondary" }: DemoRe
           {label}
         </button>
       ) : (
-        <Button variant={variant} size={size} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <Button variant={variant} size={size} shape="pill" aria-haspopup="dialog" onClick={() => setOpen(true)}>
           {label}
         </Button>
       )}

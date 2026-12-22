@@ -23,7 +23,7 @@ export function SelectOptionRow({ id, option, selected, active, onHover, onChoos
       onMouseDown={(event) => event.preventDefault()}
       onMouseMove={disabled ? undefined : onHover}
       onClick={disabled ? undefined : onChoose}
-      className={`flex min-h-8.5 items-center gap-2 py-1.5 pr-4 pl-2.5 text-body whitespace-nowrap ${active ? "bg-fill-plain-hover" : ""} ${tone}`}
+      className={`flex min-h-9 items-center pointer-coarse:min-h-11 gap-2 py-1.5 pr-4 pl-2.5 text-body whitespace-nowrap ${active ? "bg-fill-plain-hover" : ""} ${tone}`}
     >
       <CheckMark className={`flex-none ${selected ? "" : "invisible"}`} />
       {option.tone ? <ToneDot tone={option.tone} /> : null}
