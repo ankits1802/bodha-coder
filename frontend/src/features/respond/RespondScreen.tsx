@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
-import { useFragmentToken } from "@/hooks/useFragmentToken";
+import { useLinkToken } from "@/hooks/useLinkToken";
 import { LinkGate } from "./LinkGate";
 import { SessionView } from "./SessionView";
 import { RESPOND_TEXT } from "./strings";
@@ -19,7 +19,7 @@ function Frame({ children }: { children: ReactNode }) {
 }
 
 export function RespondScreen() {
-  const token = useFragmentToken();
+  const token = useLinkToken();
   const [providerToken, setProviderToken] = useState<string | null>(null);
   const [expired, setExpired] = useState(false);
 
@@ -50,7 +50,7 @@ export function RespondScreen() {
       ) : null}
       {providerToken === null || expired ? (
         <Frame>
-          <LinkGate token={token} expired={expired} onVerified={verified} />
+          <LinkGate key={token} token={token} expired={expired} onVerified={verified} />
         </Frame>
       ) : null}
     </>

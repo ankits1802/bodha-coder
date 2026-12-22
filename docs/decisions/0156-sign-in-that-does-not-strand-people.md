@@ -35,3 +35,15 @@ The sign-in page's `next` now survives Google, Microsoft, Yahoo and single sign-
 sends it to the start route, the signed start cookie carries it, and the return to `/sign-in` has it again, also when
 a code is asked for or a sign-in service is refused. Both ways use one rule for what may be carried
 (`core.realms.same_site_path`): a path of this site, at most 512 characters, never under `/api/`.
+
+### Links from an email
+
+A page opened from an email (`/set-password`, `/respond`, `/verify-domain`, the join page) takes the token out of the
+address and now also keeps it in the tab's `sessionStorage`, under that page's path, so a reload, or a phone that drops
+the tab while the person fetches a code, does not lose the link. It is removed once the link is used or refused, and
+goes with the tab. A second link pasted into the same tab opens (`hooks/useLinkToken.ts`).
+
+This is an exception to keeping credentials out of storage that scripts can read. It is limited to links the person
+already holds in their mailbox. A provider's link still asks for a code. Sign-in results, two-step tokens, access
+tokens and test results are never stored: `/sign-in` and the single sign-on test keep `useFragmentToken`, which holds
+the fragment in memory only.

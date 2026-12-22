@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { RemoteView } from "@/components/ui/RemoteView";
+import { forgettingRefusedLink } from "@/hooks/useLinkToken";
 import { useRemote } from "@/hooks/useRemote";
 import { openProviderLink } from "@/lib/api/respond";
 import type { RespondLink } from "@/lib/api/types";
@@ -51,7 +52,7 @@ function Gate({ token, expired, link, onVerified }: LinkGateProps & { link: Resp
 }
 
 export function LinkGate({ token, expired, onVerified }: LinkGateProps) {
-  const remote = useRemote(`respond-link:${token}:${expired ? "again" : "first"}`, () => openProviderLink(token));
+  const remote = useRemote(`respond-link:${token}:${expired ? "again" : "first"}`, () => forgettingRefusedLink(openProviderLink(token)));
   const remembered = remote.state.status === "success" ? remote.state.data.provider_token : null;
 
   useEffect(() => {
