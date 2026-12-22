@@ -35,7 +35,7 @@ from app.api.responses.hq import (
 )
 from app.api.search_bodies import TextSearchBody
 from app.api.service_bodies import ServiceTierBody
-from app.api.wiring import Mail, Store, client_of
+from app.api.wiring import DriveAuth, Mail, Store, client_of
 from app.core.deps import Actor, Db, require
 from app.core.roles import HQ
 from app.core.text_search import MAX_SEARCH_LENGTH
@@ -115,8 +115,10 @@ async def set_practice_checks(practice_id: str, body: ChecksBody, db: Db, actor:
 
 
 @router.post("/hq/practices/{practice_id}/close", status_code=204)
-async def close_practice(practice_id: str, body: ConfirmPracticeBody, db: Db, actor: HqActor) -> None:
-    await retention.close_practice(db, actor, practice_id, confirm_name=body.confirm_name)
+async def close_practice(
+    practice_id: str, body: ConfirmPracticeBody, db: Db, actor: HqActor, authorizer: DriveAuth
+) -> None:
+    await retention.close_practice(db, authorizer, actor, practice_id, confirm_name=body.confirm_name)
 
 
 @router.post("/hq/practices/{practice_id}/purge", response_model=PracticePurged)

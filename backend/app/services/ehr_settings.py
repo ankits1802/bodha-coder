@@ -25,6 +25,7 @@ from app.models import (
     utcnow,
 )
 from app.services.audit_log import record_access
+from app.services.rate_limits import EHR_SAVES_PER_PRACTICE, hit
 
 __all__ = [
     "CONNECTION_SAVED",
@@ -96,6 +97,7 @@ def clean_settings(settings: EhrSettings, *, today: date) -> EhrSettings:
 async def save_connection(db: AsyncSession, actor: Actor, settings: EhrSettings, http: OutboundHttp) -> None:
     practice = await db.get_one(Practice, actor.practice_id)
     cleaned = clean_settings(settings, today=utcnow().astimezone(zone_named(practice.time_zone)).date())
+    await hit(db, EHR_SAVES_PER_PRACTICE, actor.practice_id)
     configuration = await _configuration(http, cleaned.base_url)
     await db.get_one(Practice, actor.practice_id, with_for_update=True, populate_existing=True)
     previous = await latest_connection(db, actor.practice_id)

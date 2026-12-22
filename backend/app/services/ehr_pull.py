@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from collections.abc import Callable, Sequence
@@ -11,7 +12,7 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.fhir_client import FhirClient, next_link
-from app.adapters.guarded_http import OutboundError, OutboundHttp
+from app.adapters.guarded_http import OutboundError, OutboundHttp, TimedOut
 from app.adapters.object_store import ObjectStore
 from app.codes.clinical_notes import LOINC_SYSTEM, loinc_codes_for
 from app.codes.npi import is_valid_npi
@@ -23,11 +24,13 @@ from app.core.deps import ACTIVE_PRACTICE_STATUSES
 from app.models import PULL_REASONS, EhrConnection, EhrDocument, EhrKey, EhrPullRun, Practice, utcnow
 from app.services.ehr_documents import ACCEPTED, DUPLICATE, Directory, Shelf, take_document
 from app.services.ehr_keys import EhrKeyUnavailable, current_key, ehr_ready, smart_client
+from app.services.ehr_offers import offer_again
 from app.services.ehr_resources import DocumentReference, documents_in, fhir_day, fhir_id, is_wanted
 from app.services.ehr_settings import latest_connection
 from app.services.intake import accepts_intake
 from app.services.intake_settings import intake_config
 from app.services.practice_directory import active_places, active_providers
+from app.services.trial_limits import trial_has_room
 
 __all__ = [
     "EHR_PULL_LOCK",
@@ -39,6 +42,7 @@ __all__ = [
     "RUN_SECONDS",
     "SETTLE",
     "WINDOW",
+    "WINDOW_PAGES",
     "poll_ehr_connections",
     "pull_practice",
     "search_params",
@@ -49,10 +53,13 @@ EHR_PULL_LOCK = "ehr pull"
 PULL_EVERY = timedelta(minutes=15)
 SETTLE = timedelta(minutes=2)
 WINDOW = timedelta(days=7)
+NARROWEST_WINDOW = timedelta(minutes=1)
+WINDOW_PAGES = 20
 PAGE_SIZE = 50
 MAX_PAGES = 200
 MAX_DOCUMENTS = 200
 RUN_SECONDS = 600
+RUN_STOP_SECONDS = RUN_SECONDS + 120
 PASS_SECONDS = 120
 NEVER_PULLED = datetime.min.replace(tzinfo=UTC)
 CURSOR_CANDIDATES = 50
@@ -140,12 +147,15 @@ async def pull_practice(
     key = await current_key(db, practice_id)
     if connection is None or connection.paused or key is None or not accepts_intake(practice, now):
         return 0
+    if not await trial_has_room(db, practice):
+        return 0
     run = EhrPullRun(practice_id=practice_id, connection_id=connection.id, since=await _cursor(db, connection))
     db.add(run)
     await db.commit()
     run_id, tally = run.id, Tally(time.monotonic() + RUN_SECONDS)
     try:
-        ending = await _pull(Pull(db, store, http, practice, run, connection, key), tally, now)
+        async with asyncio.timeout(RUN_STOP_SECONDS) as limit:
+            ending = await _pull(Pull(db, store, http, practice, run, connection, key), tally, now)
     except OutboundError as error:
         await db.rollback()
         ending = Ending("failed", error.reason if error.reason in PULL_REASONS else FALLBACK_REASON)
@@ -154,8 +164,10 @@ async def pull_practice(
         ending = Ending("failed", KEY_REASON)
     except Exception:
         await db.rollback()
-        await _finish(db, run_id, Ending("failed", FALLBACK_REASON), tally)
-        raise
+        await _finish(db, run_id, Ending("failed", TimedOut.reason if limit.expired() else FALLBACK_REASON), tally)
+        if not limit.expired():
+            raise
+        return tally.accepted
     await _finish(db, run_id, ending, tally)
     return tally.accepted
 
@@ -187,25 +199,36 @@ async def _pull(pull: Pull, tally: Tally, now: datetime) -> Ending:
         shelf = Shelf(pull.db, pull.store, fhir, pull.practice, pull.run, directory)
         window = Window(pull.connection, loinc_codes_for(pull.connection.note_types))
         cursor = await _walk(shelf, window, now, tally)
+        await offer_again(
+            shelf,
+            pull.connection,
+            wanted=lambda document: _wanted(document, window, directory),
+            spent=tally.exhausted,
+            count=tally.count,
+        )
     return Ending("partial" if tally.stopped else "succeeded", None, cursor)
 
 
 async def _walk(shelf: Shelf, window: Window, now: datetime, tally: Tally) -> datetime | None:
     cursor = shelf.run.since
     start = cursor or _day_start(window.connection.start_date, shelf.directory)
-    until = now - SETTLE
+    until, width = now - SETTLE, WINDOW
     while start < until and not tally.exhausted():
-        end = min(start + WINDOW, until)
-        if not await _window(shelf, window, (start, end), tally):
-            break
-        cursor = start = end
+        end, before = min(start + width, until), tally.pages
+        if await _window(shelf, window, (start, end), tally):
+            cursor = start = end
+            width = min(width * 2, WINDOW) if tally.pages - before <= WINDOW_PAGES // 4 else width
+        elif not tally.stopped:
+            width = max((end - start) / 2, NARROWEST_WINDOW)
     return cursor
 
 
 async def _window(shelf: Shelf, window: Window, span: tuple[datetime, datetime], tally: Tally) -> bool:
     url: str | None = shelf.fhir.search_url("DocumentReference", search_params(window.connection, *span))
+    start, end = span
+    too_wide_at = tally.pages + WINDOW_PAGES if end - start > NARROWEST_WINDOW else None
     while url is not None:
-        if tally.exhausted():
+        if tally.exhausted() or tally.pages == too_wide_at:
             return False
         bundle = await shelf.fhir.bundle(url)
         tally.pages += 1

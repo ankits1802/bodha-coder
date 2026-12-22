@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters.messenger import Messenger
 from app.core.calendar import zone_named
 from app.core.deps import Actor
+from app.core.each import each_apart
 from app.core.errors import Conflict, NotFound
 from app.models import AddendumRequest, Note, Provider, utcnow
 from app.services.audit_guard import requests_outside_audits
@@ -66,29 +67,40 @@ class RemindedNotes:
 
 
 async def expire_requests(db: AsyncSession, messenger: Messenger) -> int:
-    lapsed = (
-        await db.scalars(
-            select(AddendumRequest)
-            .where(AddendumRequest.status == OPEN, AddendumRequest.expires_at <= utcnow())
-            .limit(BATCH)
-            .with_for_update(skip_locked=True)
-        )
-    ).all()
-    for request in lapsed:
-        request.status = "expired"
-        await db.flush()
-        note = await db.get_one(Note, request.note_id)
-        await return_unanswered(db, note, request)
-        await refresh_placement(db, note)
-        await on_level_closed(db, request)
-        record_activity(db, None, "provider request expired", practice_id=request.practice_id, detail=request.note_id)
-        expired = Notice(EXPIRED, note_id=request.note_id, payload={"purpose": request.purpose})
-        asker = await asker_of(db, request)
-        await notify(db, request.practice_id, [asker] if asker else [], expired)
-    await drop_closed_drafts(db)
-    await db.commit()
-    await tell_senders(db, messenger, lapsed, EXPIRED_UPDATE)
-    return len(lapsed)
+    lapsed = (AddendumRequest.status == OPEN, AddendumRequest.expires_at <= utcnow())
+    due = list(await db.scalars(select(AddendumRequest.id).where(*lapsed).limit(BATCH)))
+    expired: list[str] = []
+
+    async def expire(request_id: str) -> int:
+        query = select(AddendumRequest).where(AddendumRequest.id == request_id, *lapsed)
+        request = await db.scalar(query.with_for_update(skip_locked=True))
+        if request is None:
+            return 0
+        await _expire(db, request)
+        await db.commit()
+        expired.append(request_id)
+        return 1
+
+    try:
+        return await each_apart(db, due, expire, job="expired requests")
+    finally:
+        await drop_closed_drafts(db)
+        await db.commit()
+        rows = await db.scalars(select(AddendumRequest).where(AddendumRequest.id.in_(expired)))
+        await tell_senders(db, messenger, rows.all(), EXPIRED_UPDATE)
+
+
+async def _expire(db: AsyncSession, request: AddendumRequest) -> None:
+    request.status = "expired"
+    await db.flush()
+    note = await db.get_one(Note, request.note_id)
+    await return_unanswered(db, note, request)
+    await refresh_placement(db, note)
+    await on_level_closed(db, request)
+    record_activity(db, None, "provider request expired", practice_id=request.practice_id, detail=request.note_id)
+    expired = Notice(EXPIRED, note_id=request.note_id, payload={"purpose": request.purpose})
+    asker = await asker_of(db, request)
+    await notify(db, request.practice_id, [asker] if asker else [], expired)
 
 
 async def open_request_of(db: AsyncSession, note: Note, request_id: str | None = None) -> AddendumRequest:

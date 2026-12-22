@@ -189,3 +189,5 @@ A review of this record on 13 December found the following, recorded with the re
 [0116](0116-project-notes-through-review.md) no longer passes over audit notes. With the setting on, a bulk audit note
 goes to the coder with the fewest open notes of its own project, and a regular note counts only regular open notes
 (`audit_guard.in_scope`).
+
+Amended by [0153](0153-limits-on-reading-files-and-requests.md) (2026-12-22): a file also has limits on pages, characters and the work of reading it.

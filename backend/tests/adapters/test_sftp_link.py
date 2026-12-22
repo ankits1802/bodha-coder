@@ -151,6 +151,21 @@ async def test_a_file_read_past_the_limit_is_left_out_whatever_size_the_server_r
     assert server["transport"].closed.is_set()
 
 
+async def test_the_clearinghouse_is_reached_from_threads_of_its_own(server, monkeypatch):
+    used: list[str] = []
+    listed = sftp._list_files
+
+    def watched(client, folder):
+        used.append(threading.current_thread().name)
+        return listed(client, folder)
+
+    monkeypatch.setattr(sftp, "_list_files", watched)
+    async with ParamikoLink(timeout_seconds=5).inbox(TARGET, "/inbound") as inbox:
+        await inbox.listing()
+
+    assert [name.startswith("sftp") for name in used] == [True]
+
+
 async def test_a_session_still_open_at_its_deadline_is_closed_and_refused_as_too_slow(server):
     server.update(files={"/inbound/999.txt": STALLED})
 

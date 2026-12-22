@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import Any
 
@@ -15,6 +15,7 @@ from app.codes.billing_codes import Code
 from app.codes.catalog_pfs import MLN_EDITION
 from app.codes.icd import fiscal_year_for, release_for, release_name
 from app.core.deps import Actor
+from app.core.quotes import NoteQuotes
 from app.models import (
     AccessLog,
     AddendumRequest,
@@ -44,6 +45,8 @@ from app.services.estimates import claim_estimate
 from app.services.finding import VISIT_KIND, Finding
 from app.services.fix_items import FIX_CHOICE_WORDS, asked_words, fix_subject
 from app.services.memberships import member_names
+from app.services.note_source import joined_text
+from app.services.note_texts import current_texts, note_texts
 from app.services.override_reasons import reason_text
 from app.services.placement import current_findings
 from app.services.pointer_decisions import read_pointer_key
@@ -128,7 +131,7 @@ async def build_packet(db: AsyncSession, store: ObjectStore, actor: Actor, note:
 async def _facts(db: AsyncSession, store: ObjectStore, actor: Actor, note: Note) -> PacketFacts:
     provider = await db.get_one(Provider, note.provider_id)
     names = await member_names(db, note.practice_id)
-    findings = await current_findings(db, note)
+    findings = await _with_quotes_found(db, note, await current_findings(db, note))
     decisions = await note_decisions(db, note.id)
     standing = await standing_decisions(db, note, findings)
     analyses = list(
@@ -156,6 +159,14 @@ async def _facts(db: AsyncSession, store: ObjectStore, actor: Actor, note: Note)
         records=await packet_records(db, note, findings, standing, names),
         certificates=tuple(await note_certificates(db, store, note.id)),
     )
+
+
+async def _with_quotes_found(db: AsyncSession, note: Note, findings: Sequence[Finding]) -> list[Finding]:
+    quotes = NoteQuotes(joined_text(current_texts(await note_texts(db, note.id))))
+    return [
+        replace(finding, evidence=tuple(quote for quote in finding.evidence if quotes.contains(quote)))
+        for finding in findings
+    ]
 
 
 def _visit(note: Note, provider: Provider, place: PlaceOfService | None, actor: Actor) -> PacketVisit:

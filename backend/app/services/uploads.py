@@ -12,6 +12,7 @@ from app.adapters.object_store import ObjectStore, note_document_key, word_origi
 from app.codes.billing_codes import Code, parse_code_list
 from app.codes.places import setting_for
 from app.core.calendar import today_in, zone_named
+from app.core.deadlines import Deadline
 from app.core.deps import Actor
 from app.core.errors import Invalid, NotFound
 from app.models import VOIDED, Batch, CodeSet, Note, PlaceOfService, Practice, Provider, new_id
@@ -21,9 +22,10 @@ from app.services.audit_log import SystemActor, record_access, record_system_acc
 from app.services.audit_projects import hold_project_open
 from app.services.file_reads import FileReading, SentFile, read_unread, stored_answer
 from app.services.held_files import held_digests, unless_held
-from app.services.note_files import DOCX_TYPE, PDF_TYPE, check_pdf, read_note_file
+from app.services.note_files import DOCX_TYPE, PDF_TYPE, REQUEST_READING_SECONDS, check_pdf, read_note_file
 from app.services.payers import INACTIVE_PAYER, is_active_payer, usual_payer
 from app.services.same_visits import Visit, visit_held
+from app.services.trial_limits import ensure_trial_room
 from app.services.upload_dates import due_at, service_date_problem
 from app.services.upload_matching import SeenPatient, named_codes_text, seen_patient
 from app.services.upload_results import UploadResult, combined_results
@@ -127,9 +129,11 @@ async def create_upload(
 ) -> UploadResult:
     owner = RunOwner(actor.practice_id, actor.user.id, project_id)
     await refuse_other_run(db, owner, run)
-    received = [(plan, [await received_file(file) for file in files]) for plan, files in batches]
+    await ensure_trial_room(db, actor.own_practice, sum(len(files) for _, files in batches))
+    until = Deadline.after(REQUEST_READING_SECONDS)
+    received = [(plan, [await received_file(file, until=until) for file in files]) for plan, files in batches]
     sent = [SentFile(file.name, file_digest(file), file.data) for _, files in received for file in files]
-    await read_unread(db, reading.fields, actor.own_practice, sent, deadline=reading.deadline)
+    await read_unread(db, reading.fields, actor.own_practice, sent, deadline=reading.deadline, until=until)
     await hold_project_open(db, project_id)
     run_id = await upload_run(db, owner, run)
     uploader = Uploader(actor.practice_id, actor.zone, actor.user.id, UPLOAD_SOURCE, run_id, project_id=project_id)
@@ -155,7 +159,8 @@ async def create_intake_upload(
     *,
     opened: OpenBatches | None = None,
 ) -> UploadResult:
-    result = await stage_intake_upload(db, store, practice, [(plan, files)], channel=FOLDER_CHANNEL, opened=opened)
+    async with db.begin_nested():
+        result = await stage_intake_upload(db, store, practice, [(plan, files)], channel=FOLDER_CHANNEL, opened=opened)
     await db.commit()
     return result
 
@@ -380,8 +385,8 @@ def _billed_set(note_id: str, uploader: Uploader, billed: tuple[Code, ...]) -> C
     )
 
 
-async def received_file(file: UploadFile) -> UploadFile:
-    found = await read_note_file(file.name, file.data)
+async def received_file(file: UploadFile, *, until: Deadline | None = None) -> UploadFile:
+    found = await read_note_file(file.name, file.data, until=until)
     return replace(file, data=found.pdf, original=found.original)
 
 

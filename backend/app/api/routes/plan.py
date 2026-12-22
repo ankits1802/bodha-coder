@@ -7,12 +7,12 @@ from fastapi import APIRouter, Depends, Request
 from app.api.responses.base import ExactRoute
 from app.api.responses.plan import PlanCatalog, PlanStatus, RedirectLink
 from app.api.service_bodies import PayPalReturnBody, TierChoiceBody
-from app.api.wiring import BillingProviders
+from app.api.wiring import BillingProviders, client_of
 from app.core.config import get_settings
 from app.core.deps import Actor, Db, require_for_billing
 from app.core.errors import NotFound
 from app.core.roles import PLAN_MANAGERS
-from app.services import paypal_charges, paypal_vault, service_tiers, subscription_events, subscriptions
+from app.services import paypal_charges, paypal_vault, rate_limits, service_tiers, subscription_events, subscriptions
 
 router = APIRouter(tags=["plan"], route_class=ExactRoute)
 PlanManager = Annotated[Actor, Depends(require_for_billing(*PLAN_MANAGERS))]
@@ -68,4 +68,5 @@ async def billing_webhook(provider: str, request: Request, db: Db, billing: Bill
     if found.keeps_state:
         await subscription_events.receive_webhook(db, found, body, request.headers)
     else:
+        await rate_limits.hit(db, rate_limits.PAYPAL_EVENTS_PER_IP, client_of(request).ip)
         await paypal_charges.receive_paypal_webhook(db, found, body, request.headers)

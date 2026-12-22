@@ -17,6 +17,7 @@ case "${1:-api}" in
       --forwarded-allow-ips "$FORWARDED_ALLOW_IPS" \
       --workers "$WEB_CONCURRENCY" \
       --timeout-keep-alive 65 \
+      --limit-concurrency 512 \
       --timeout-graceful-shutdown 25 \
       --no-access-log
     ;;

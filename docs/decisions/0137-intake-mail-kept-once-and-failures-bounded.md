@@ -41,3 +41,5 @@ after 14 days. The standard-library parse of the raw message also ran on the eve
 
 Code: `backend/app/services/email_intake.py`, `email_intake_retries.py`.
 Tests: `backend/tests/api/test_email_intake_failures.py`.
+
+Amended by [0154](0154-outside-connections-mail-and-trials.md) (2026-12-22): mail to an address no practice has is not kept, and mail is opened only once accepted.

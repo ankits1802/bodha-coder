@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import hashlib
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -11,21 +10,22 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.mail_message import Attachment
 from app.adapters.object_store import ObjectStore
 from app.adapters.ocr import PageReader
 from app.codes.service_dates import service_date_gap
 from app.core.config import BACKGROUND_MODEL_SECONDS
 from app.core.deadlines import Deadline
-from app.core.errors import AppError, Invalid
+from app.core.errors import AppError, Invalid, Unavailable
 from app.models import Note, Practice
 from app.services.file_reads import ANSWERED, FieldReader, FileToRead, ReadOutcome, read_files
 from app.services.intake import ALREADY_UPLOADED
 from app.services.intake_inbox import arrival_name
-from app.services.intake_mail import Attachment
 from app.services.intake_settings import IntakeConfig, intake_config
 from app.services.note_files import ONLY_NOTE_FILES, page_texts
 from app.services.payer_matching import PayerRef, confident_payer, payer_of, payer_refs
 from app.services.practice_directory import active_places, active_providers, field_lists
+from app.services.quoted_names import only_named
 from app.services.scanned_text import PageScanner, page_scanner, with_scanned_text
 from app.services.upload_matching import CHECK_BELOW, FileMatch, ProviderRef, match_file, named_codes_text
 from app.services.uploads import (
@@ -142,7 +142,10 @@ async def _stage(
     if not ready:
         return [_outcome(item, None, {}) for item in placed]
     try:
-        result = await stage_intake_upload(db, store, practice, _batches(ready))
+        async with db.begin_nested():
+            result = await stage_intake_upload(db, store, practice, _batches(ready))
+    except Unavailable:
+        raise
     except AppError as error:
         return [_outcome(item, error.message if item.plan else None, {}) for item in placed]
     notes = await _note_ids(db, practice.id, result.batch_ids)
@@ -181,7 +184,7 @@ async def _received(attachment: Attachment, scanner: PageScanner | None) -> Rece
     problem = file_problem(file)
     if problem is not None:
         return ReceivedFile(name, file, (), problem)
-    pages = await with_scanned_text(file.data, await asyncio.to_thread(page_texts, file.data), scanner)
+    pages = await with_scanned_text(file.data, await page_texts(file.data), scanner)
     return ReceivedFile(name, file, tuple(pages), None)
 
 
@@ -190,7 +193,7 @@ def _placed(item: ReceivedFile, read: ReadOutcome | None, directory: Directory) 
         return PlacedFile(item.file, None, item.reason)
     if read is None or read.state != ANSWERED:
         return PlacedFile(item.file, None, UNREAD_REASON)
-    answer = read.answer
+    answer = only_named(read.answer, directory.providers, directory.places, directory.payers)
     match = match_file(answer, directory.providers, directory.places, today=directory.today)
     plan, reason = plan_for(match, directory.config)
     payer = confident_payer(payer_of(answer, directory.payers))

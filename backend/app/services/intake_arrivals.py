@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -105,7 +104,7 @@ async def _file_to_read(item: _Arrival) -> FileToRead | None:
     file, problem = await readable_upload(UploadFile(name, item.data, None, None))
     if problem is not None:
         return None
-    return FileToRead(name, file_digest(file), tuple(await asyncio.to_thread(page_texts, file.data)))
+    return FileToRead(name, file_digest(file), await page_texts(file.data))
 
 
 async def _rename(store: ListingStore, inbox: str, item: _Arrival) -> str:

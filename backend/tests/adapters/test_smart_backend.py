@@ -26,6 +26,7 @@ from app.adapters.smart_backend import (
 )
 from app.models import PULL_REASONS
 from tests.ehr_fakes import FAST, TOKEN_URL, Sleeps, public_resolver
+from tests.wire import WireTransport
 
 RFC_7638_KEY = {
     "kty": "RSA",
@@ -111,7 +112,7 @@ async def test_the_token_request_is_a_signed_client_credentials_grant():
         sent.append(parse_qs(request.content.decode()))
         return httpx.Response(200, json={"access_token": "t", "token_type": "bearer", "expires_in": 120, "scope": "s"})
 
-    outbound = OutboundHttp(httpx.MockTransport(handler), public_resolver, Sleeps(), FAST)
+    outbound = OutboundHttp(WireTransport(handler), public_resolver, Sleeps(), FAST)
     async with outbound.connect() as http:
         token = await fetch_token(http, client, now=datetime.now(UTC))
 
@@ -126,7 +127,7 @@ async def test_the_token_request_is_a_signed_client_credentials_grant():
 async def test_a_refused_token_names_the_status_and_oauth_error_only():
     client, _ = _client("ES384")
     answer = httpx.Response(401, json={"error": "invalid_client", "error_description": "Patient REYES not allowed"})
-    outbound = OutboundHttp(httpx.MockTransport(lambda request: answer), public_resolver, Sleeps(), FAST)
+    outbound = OutboundHttp(WireTransport(lambda request: answer), public_resolver, Sleeps(), FAST)
     async with outbound.connect() as http:
         with pytest.raises(TokenRefused) as refused:
             await fetch_token(http, client, now=NOW)

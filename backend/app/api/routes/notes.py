@@ -24,7 +24,7 @@ from app.api.bodies import (
     VisitTypeBody,
     VoidNotesBody,
 )
-from app.api.body_limits import FILE_REQUEST_BYTES
+from app.api.body_limits import FILE_REQUEST_BYTES, ONE_FILE_FORM
 from app.api.request_bodies import (
     AskAgainBody,
     AskBody,
@@ -127,7 +127,9 @@ async def word_original(note_id: str, db: Db, actor: SightedReader, store: Store
     return private_attachment(original.content, DOCX_TYPE, original.file_name)
 
 
-@router.post("/{note_id}/document", response_model=NoteState, max_body_size=FILE_REQUEST_BYTES)
+@router.post(
+    "/{note_id}/document", response_model=NoteState, max_body_size=FILE_REQUEST_BYTES, form_limits=ONE_FILE_FORM
+)
 async def replace_pdf(
     note_id: str,
     file: Annotated[UploadFile, File()],

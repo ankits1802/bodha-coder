@@ -19,6 +19,7 @@ from app.adapters.ocr_readers import build_page_reader
 from app.adapters.sftp import FileLink, ParamikoLink
 from app.core.config import Settings
 from app.core.db import SessionFactory, exclusive_job
+from app.core.each import each_apart
 from app.core.logging import log_queue_metrics
 from app.models import utcnow
 from app.services import rule_check_runs
@@ -175,9 +176,12 @@ async def send_reminders_once(messenger: Messenger) -> bool:
     async with SessionFactory() as db, exclusive_job(db, REMINDER_LOCK) as held:
         if not held:
             return False
-        await expire_requests(db, messenger)
-        await send_due_messages(db, messenger, utcnow())
-        await send_due_digests(db, messenger, utcnow())
+        steps: tuple[Callable[[], Awaitable[int]], ...] = (
+            lambda: expire_requests(db, messenger),
+            lambda: send_due_messages(db, messenger, utcnow()),
+            lambda: send_due_digests(db, messenger, utcnow()),
+        )
+        await each_apart(db, steps, lambda step: step(), job="provider reminders")
         return True
 
 

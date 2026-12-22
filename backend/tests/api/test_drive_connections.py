@@ -4,12 +4,11 @@ import logging
 
 import pytest
 from cryptography.fernet import Fernet
-from pydantic import SecretStr
 from sqlalchemy import select, text
 
+from app.adapters.google_drive_auth import DriveAccount, DriveAuthUnavailable
 from app.core.config import get_settings
 from app.core.db import SessionFactory
-from app.main import app
 from app.models.drive import DriveConnection
 from tests.api.membership_helpers import (
     REFRESH,
@@ -22,7 +21,7 @@ from tests.api.membership_helpers import (
     two_practices,
 )
 from tests.builders import practice_with_member, practice_with_provider, sign_in
-from tests.drive_fakes import ACCOUNT, CODE, LIFETIME, MINTED, REFRESH_TOKEN, REFUSED_CODE, FakeDriveAuth
+from tests.drive_fakes import ACCOUNT, CODE, LIFETIME, MINTED, REFRESH_TOKEN, REFUSED_CODE, FakeDriveAuth, set_up_drive
 
 CONNECTION = "/api/drive/connection"
 ACCESS = f"{CONNECTION}/access-token"
@@ -34,13 +33,7 @@ PURGE_DEFINITION = "SELECT pg_get_functiondef(CAST('bodha_purge_practice(text, i
 
 @pytest.fixture
 def drive(harness, monkeypatch) -> FakeDriveAuth:
-    settings = get_settings()
-    monkeypatch.setattr(settings, "drive_token_encryption_key", Fernet.generate_key().decode())
-    monkeypatch.setattr(settings, "google_client_id", "1234-synthetic.apps.googleusercontent.com")
-    monkeypatch.setattr(settings, "google_client_secret", SecretStr("synthetic-client-secret"))
-    fake = FakeDriveAuth()
-    app.state.drive_auth = fake
-    return fake
+    return set_up_drive(monkeypatch)
 
 
 async def connections() -> list[DriveConnection]:
@@ -312,3 +305,64 @@ async def test_a_purged_practice_takes_its_drive_connections_with_it():
 
     drive_step = definition.index("DELETE FROM drive_connections WHERE practice_id = $1")
     assert drive_step < definition.index("'DELETE FROM notes WHERE practice_id = $1'")
+
+
+async def test_removing_a_person_ends_their_connection_here_and_at_google(harness, drive):
+    practice = await practice_with_member(harness, name="Casey Coder", email=CODER, role="coder")
+    coder = await sign_in(harness.client, CODER)
+    await harness.client.post(CONNECTION, headers=coder, json={"code": CODE})
+    [row] = await connections()
+
+    removed = await harness.client.delete(f"/api/team/{row.user_id}", headers=practice.admin)
+
+    assert removed.status_code == 204, removed.text
+    [row] = await connections()
+    assert (row.revoked_reason, row.sealed_refresh_token) == ("disconnected", None)
+    assert drive.revoked == [REFRESH_TOKEN]
+    entries = [(entry["action"], entry["detail"]) for entry in await access_log(harness, practice.admin)]
+    assert ("disconnected Google Drive", ACCOUNT.email) in entries
+
+
+async def test_leaving_one_practice_keeps_the_grant_the_other_practice_still_uses(harness, drive):
+    both = await two_practices(harness)
+    sam = await signed_in(harness, SAM)
+    await harness.client.post(CONNECTION, headers=sam.headers, json={"code": CODE})
+    riverbend = bearer((await switch(harness, sam, both.riverbend.id)).json())
+    await harness.client.post(CONNECTION, headers=riverbend, json={"code": CODE})
+
+    left = await harness.client.post(f"/api/auth/practices/{both.lakeside.id}/leave", headers=riverbend)
+
+    assert left.status_code == 204, left.text
+    assert {row.practice_id: row.revoked_reason for row in await connections()} == {
+        both.lakeside.id: "disconnected",
+        both.riverbend.id: None,
+    }
+    assert drive.revoked == []
+
+
+async def test_connecting_another_google_account_ends_the_earlier_accounts_grant(harness, drive):
+    practice = await practice_with_provider(harness)
+    await harness.client.post(CONNECTION, headers=practice.admin, json={"code": CODE})
+    drive.who = DriveAccount("second@example.com", "20000000000000000001")
+    drive.refresh_token = "synthetic-second-token"
+
+    again = await harness.client.post(CONNECTION, headers=practice.admin, json={"code": CODE})
+
+    assert again.json() == {"connected": True, "email": "second@example.com"}
+    assert drive.revoked == [REFRESH_TOKEN]
+
+
+async def test_a_person_is_removed_even_when_google_cannot_be_reached(harness, drive, monkeypatch):
+    practice = await practice_with_member(harness, name="Casey Coder", email=CODER, role="coder")
+    coder = await sign_in(harness.client, CODER)
+    await harness.client.post(CONNECTION, headers=coder, json={"code": CODE})
+    [row] = await connections()
+
+    async def unreachable(token: str) -> None:
+        raise DriveAuthUnavailable("Google could not be reached")
+
+    monkeypatch.setattr(drive, "revoke", unreachable)
+
+    assert (await harness.client.delete(f"/api/team/{row.user_id}", headers=practice.admin)).status_code == 204
+    [row] = await connections()
+    assert row.sealed_refresh_token is None

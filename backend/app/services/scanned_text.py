@@ -5,8 +5,8 @@ import logging
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+from app.adapters import documents
 from app.adapters.ocr import OcrRefused, OcrUnavailable, PageReader, page_text
-from app.adapters.pdf_pages import page_pdf
 from app.adapters.pdf_text import MIN_TEXT_LAYER_CHARS, DocumentUnreadable
 from app.core.deadlines import Deadline
 
@@ -64,7 +64,7 @@ async def _scanned(pdf: bytes, number: int, scanner: PageScanner) -> str | None:
         if scanner.deadline.passed:
             return None
         try:
-            page = await asyncio.to_thread(page_pdf, pdf, number)
+            page = await documents.page_pdf(pdf, number)
             lines = await asyncio.wait_for(scanner.reader.read_page(page), scanner.deadline.capped(OCR_PAGE_SECONDS))
         except (DocumentUnreadable, OcrRefused, OcrUnavailable, TimeoutError) as error:
             logger.warning("page %d of a file was not read before upload (%s)", number, type(error).__name__)

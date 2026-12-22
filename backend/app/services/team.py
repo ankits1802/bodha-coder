@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.google_drive_auth import DriveAuthorizer
 from app.adapters.messenger import Messenger
 from app.core.config import get_settings
 from app.core.deps import Actor, Client
@@ -16,7 +17,7 @@ from app.services.account_lookup import account_by_email, email_in_use, hold_ema
 from app.services.audit_log import record_access, record_activity, record_practice_access
 from app.services.auth import INVITE_PURPOSE, issue_user_token
 from app.services.auth_events import AuthEventFacts, record_auth_event
-from app.services.drive_connections import end_drive_connections
+from app.services.drive_connections import end_drive_connections, revoke_grants
 from app.services.memberships import (
     ACTIVE,
     BLOCKED,
@@ -278,7 +279,7 @@ async def _unblock(db: AsyncSession, actor: Actor, found: Member) -> None:
     record_access(db, actor, MEMBER_UNBLOCKED, detail=found.name)
 
 
-async def remove_member(db: AsyncSession, actor: Actor, user_id: str) -> None:
+async def remove_member(db: AsyncSession, authorizer: DriveAuthorizer, actor: Actor, user_id: str) -> None:
     if user_id == actor.user.id:
         raise Forbidden(OWN_ACCESS)
     found = await member(db, actor, user_id)
@@ -286,9 +287,10 @@ async def remove_member(db: AsyncSession, actor: Actor, user_id: str) -> None:
     found.membership.ended_at = utcnow()
     retire_legacy_link(found.person)
     await end_practice_sessions(db, found.person, actor.practice_id, reason=MEMBER_REMOVED, client=actor.client)
-    await end_drive_connections(db, actor.practice_id, user_id=found.person.id)
+    grants = await end_drive_connections(db, actor.practice_id, user_id=found.person.id)
     record_access(db, actor, MEMBER_REMOVED, detail=f"{found.name}, {found.membership.role}")
     await db.commit()
+    await revoke_grants(authorizer, grants)
 
 
 async def reset_mfa(db: AsyncSession, actor: Actor, user_id: str) -> None:

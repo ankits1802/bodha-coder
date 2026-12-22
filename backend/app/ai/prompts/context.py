@@ -96,7 +96,8 @@ without words, is not documentation: never take a diagnosis, its site, side, sta
 element from it alone; at most it is a documentation gap to raise with the provider.
 """
 
-_NOTE_TAG = re.compile(r"<\s*/?\s*clinical_note\s*>", re.IGNORECASE)
+_NOTE_TAG = re.compile(r"<\s*(?:/\s*)?clinical_note\s*>", re.IGNORECASE)
+TAG_REMOVED = "|"
 
 
 def labelled_addendum(revision: int, text: str) -> str:
@@ -143,7 +144,7 @@ def render_practice_rules(rules: PracticeRules | None) -> str:
 def render_note(note_text: str | None, *, with_pdf: bool = False) -> str:
     if note_text is None:
         return _NOTE_PDF_BLOCK + _PICTURE_RULE + _COMMENTARY_RULE
-    block = _NOTE_TEXT_BLOCK.replace("{note}", _NOTE_TAG.sub("", note_text))
+    block = _NOTE_TEXT_BLOCK.replace("{note}", _NOTE_TAG.sub(TAG_REMOVED, note_text))
     if not with_pdf:
         return block + _COMMENTARY_RULE
     return block + _NOTE_LAYOUT_BLOCK + _QUOTE_FROM_TEXT + _PICTURE_RULE + _COMMENTARY_RULE

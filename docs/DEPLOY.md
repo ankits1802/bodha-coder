@@ -21,7 +21,7 @@ download. One image serves three roles:
 
 | Command | Runs |
 |---|---|
-| `api` | `uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips $FORWARDED_ALLOW_IPS --workers $WEB_CONCURRENCY --timeout-keep-alive 65 --timeout-graceful-shutdown 25 --no-access-log` |
+| `api` | `uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips $FORWARDED_ALLOW_IPS --workers $WEB_CONCURRENCY --timeout-keep-alive 65 --timeout-graceful-shutdown 25 --limit-concurrency 512 --no-access-log` |
 | `worker` | `python -m app.worker` |
 | `migrate` | `alembic upgrade head` |
 | anything else | that command, for example `python -m app.scripts.bootstrap_hq` |
@@ -330,6 +330,7 @@ The `reader` task takes the worker's settings and secrets, with `WORKER_ROLE=rea
 | `FILE_READ_MODEL` (optional; the model that reads each uploaded file's fields, default the flash model), `FILE_READ_TIMEOUT_SECONDS` (optional; one file's call, default 20, at most the in-request limit), `FILE_READ_THINKING_BUDGET` (optional; default 0) and `FILE_READ_CONCURRENCY` (optional; calls at once in one request or intake poll, default 8, 1 to 32) ([0135](decisions/0135-gemini-reads-upload-fields.md)) | yes | yes | | plain |
 | `GEMINI_TIMEOUT_SECONDS` (optional; one Gemini call, default 180) and `AI_JOB_TIMEOUT_SECONDS` (optional; one read, default 1200, kept at least four times the call limit plus room for the PDF: a read makes two calls and a timed-out call is tried twice) ([0124](decisions/0124-reading-reliability.md)) | | yes | | plain |
 | `AI_WORKERS` (reads at once in one process; default 8, 16 on the worker and the reader), `WORKER_ROLE` (`all`, the default: reads and every scheduled job; `reader`: reads only), `DATABASE_POOL_SIZE` and `DATABASE_MAX_OVERFLOW` (the connections one process may hold; default 5 and 10, which the api keeps; 23 and 0 on the worker, 16 and 0 on the reader; the process refuses to start below `AI_WORKERS`, plus 7 with `WORKER_ROLE=all`), `DATABASE_POOL_TIMEOUT_SECONDS` (default 30) ([0111](decisions/0111-parallel-reading.md)) | | yes | | plain |
+| `DOCUMENT_PROCESSES` (Word, PDF and mail files opened at once in one process, 1 to 8; default 2, [0153](decisions/0153-limits-on-reading-files-and-requests.md)) | yes | yes | | plain |
 | `OCR_BACKEND` (optional; `textract`, the default, reads scanned pages in `S3_REGION`; `fake` reads nothing and is refused when `APP_ENVIRONMENT` is `production`, [0096](decisions/0096-highlights-on-scanned-pdfs.md)) | | yes | | plain |
 | `EMAIL_INTAKE_DOMAIN` (the intake host, `intake.bodhaai.co`; empty keeps email intake unavailable, [0046](decisions/0046-email-intake.md)) | yes | yes | | plain |
 | `EMAIL_INTAKE_BUCKET` (the bucket SES writes raw mail into, `bodha-staging-mail-inbound-<account>`; empty reads `ses-inbound/` in `S3_BUCKET`) | yes | yes | | plain |

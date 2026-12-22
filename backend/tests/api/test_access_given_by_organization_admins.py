@@ -7,6 +7,7 @@ from tests.api.organization_helpers import (
     organization_of_two,
     organization_path,
 )
+from tests.drive_fakes import CODE, REFRESH_TOKEN, set_up_drive
 
 
 async def _holding_access(harness, group: Group, *, role: str = "coder") -> tuple[str, dict[str, str]]:
@@ -43,6 +44,32 @@ async def test_removing_an_organization_admin_ends_the_access_they_gave_themselv
     to, body = harness.messenger.sent[-1]
     assert to == RIVERBEND_ADMIN
     assert body.endswith("the access they gave themselves to Riverbend on Bodha Assure has ended.")
+
+
+async def test_a_drive_connection_made_with_that_access_ends_at_google_too(harness, monkeypatch):
+    drive = set_up_drive(monkeypatch)
+    group = await organization_of_two(harness)
+    admin_id, in_riverbend = await _holding_access(harness, group)
+    connected = await harness.client.post("/api/drive/connection", headers=in_riverbend, json={"code": CODE})
+    assert connected.status_code == 200, connected.text
+
+    await _remove(harness, group, admin_id)
+
+    assert drive.revoked == [REFRESH_TOKEN]
+
+
+async def test_closing_a_practice_ends_its_drive_connections_at_google(harness, monkeypatch):
+    drive = set_up_drive(monkeypatch)
+    group = await organization_of_two(harness)
+    connected = await harness.client.post("/api/drive/connection", headers=group.riverbend.admin, json={"code": CODE})
+    assert connected.status_code == 200, connected.text
+    path = f"/api/hq/practices/{group.riverbend.id}"
+    await harness.client.patch(path, headers=group.hq, json={"status": "ended"})
+
+    closed = await harness.client.post(f"{path}/close", headers=group.hq, json={"confirm_name": "Riverbend"})
+
+    assert closed.status_code == 204, closed.text
+    assert drive.revoked == [REFRESH_TOKEN]
 
 
 async def _added_practice(harness, group: Group) -> tuple[str, str, dict[str, str]]:

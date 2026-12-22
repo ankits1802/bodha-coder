@@ -5,13 +5,15 @@ from datetime import datetime
 
 from sqlalchemy import select
 
+from app.adapters import documents
+from app.adapters.pdf_text import DocumentTooLarge
 from app.ai.errors import ModelUnavailable
 from app.core.db import SessionFactory
-from app.models import Activity
+from app.models import Activity, IntakeMessage
 from app.services import email_intake
 from app.services.email_intake import poll_email_intake
 from app.services.email_intake_retries import FAILED, READ_TRIES, READ_WAIT
-from tests.api.email_intake_helpers import NOTE_NAME, NOW, PLACED, arrive, mail, messages, reader, ready
+from tests.api.email_intake_helpers import DOMAIN, NOTE_NAME, NOW, PLACED, arrive, mail, messages, reader, ready
 from tests.fakes import FakeListingStore
 from tests.file_fakes import FakeFileModel
 
@@ -100,3 +102,46 @@ async def test_a_mail_that_keeps_failing_is_tried_six_times_ten_minutes_apart_th
     assert inbound(store) == waiting
     assert await messages(harness, practice) == []
     assert await failures() == [(None, TRY_AGAIN)] * (READ_TRIES - 1) + [(None, LEFT_UNREAD)]
+
+
+async def test_mail_to_an_address_no_practice_has_is_recorded_without_being_opened_or_kept(harness, intake_domain):
+    store = CountingStore()
+    arrive(store, "m-nobody", f"nobody@{DOMAIN}", mail())
+
+    assert await poll_at(store, FakeFileModel({}), NOW) == 1
+
+    assert (store.gets, store.puts, inbound(store)) == (["ses-inbound/m-nobody.json"], [], [])
+    async with SessionFactory() as db:
+        assert (await db.scalars(select(IntakeMessage.reason))).all() == ["unknown_address"]
+
+
+async def test_the_files_of_a_mail_refused_by_its_sender_or_checks_are_never_opened(
+    harness, intake_domain, monkeypatch
+):
+    practice, address = await ready(harness)
+    store = CountingStore()
+    arrive(store, "m-stranger", address, mail(sender="someone@elsewhere.example.org"))
+    arrive(store, "m-spoofed", address, mail(), dmarc="FAIL")
+
+    async def never(raw: bytes) -> None:
+        raise AssertionError("the files must not be opened")
+
+    monkeypatch.setattr(documents, "mail_files", never)
+
+    assert await poll_at(store, FakeFileModel({}), NOW) == 2
+    assert {row["reason"] for row in await messages(harness, practice)} == {"sender_not_allowed", "not_authenticated"}
+
+
+async def test_a_mail_stopped_at_a_reading_limit_counts_as_a_failed_try(harness, intake_domain, monkeypatch):
+    _, address = await ready(harness)
+    store = CountingStore()
+    arrive(store, "m-heavy", address, mail())
+
+    async def stopped(raw: bytes) -> None:
+        raise DocumentTooLarge("stopped")
+
+    monkeypatch.setattr(documents, "mail_files", stopped)
+
+    assert await poll_at(store, FakeFileModel({}), NOW) == 0
+    [(_, detail)] = await failures()
+    assert "(DocumentTooLarge)" in detail

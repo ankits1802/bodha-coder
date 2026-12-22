@@ -123,6 +123,7 @@ class Settings(BaseSettings):
     file_read_timeout_seconds: int = Field(default=20, ge=1, le=IN_REQUEST_MODEL_SECONDS)
     file_read_thinking_budget: int = Field(default=0, ge=0)
     file_read_concurrency: int = Field(default=8, ge=1, le=32)
+    document_processes: int = Field(default=2, ge=1, le=8)
     ai_workers: int = Field(default=8, ge=1, le=64)
     worker_role: Literal["all", "reader"] = "all"
     ai_job_timeout_seconds: int = Field(default=1200, ge=1)

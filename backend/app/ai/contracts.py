@@ -314,3 +314,4 @@ class ReviewOutcome:
     replies: tuple[ModelReply, ...] = field(default_factory=tuple)
     failed_sections: frozenset[Section] = frozenset()
     requests: tuple[ModelRequest, ...] = field(default_factory=tuple)
+    pages_not_read: tuple[int, ...] = ()

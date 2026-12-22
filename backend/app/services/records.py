@@ -1,15 +1,15 @@
 from __future__ import annotations
 
-import asyncio
 import hashlib
 from dataclasses import dataclass
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters import documents
 from app.adapters.object_store import ObjectStore, note_document_revision_key, word_original_key
-from app.adapters.pdf_pages import pdf_layer
 from app.adapters.pdf_text import DocumentUnreadable
+from app.core.deadlines import Deadline
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
 from app.models import VOIDED, AddendumRequest, Analysis, Note, NoteText
@@ -18,7 +18,7 @@ from app.services.audit_log import record_access
 from app.services.billed_from_note import withdraw_note_fill
 from app.services.compliance_clearance import end_clearance
 from app.services.held_files import holder_of, unless_held
-from app.services.note_files import DOCX_TYPE, PDF_TYPE, NoteFile, read_note_file
+from app.services.note_files import DOCX_TYPE, PDF_TYPE, REQUEST_READING_SECONDS, NoteFile, read_note_file
 from app.services.note_source import layer_text_to_store
 
 __all__ = ["HELD_ELSEWHERE", "NewDocument", "replace_document"]
@@ -38,8 +38,9 @@ async def replace_document(
 ) -> Note:
     note = await _locked_note(db, actor, note_id)
     await _check_replaceable(db, note)
-    received = await read_note_file(document.name, document.data)
-    text = await asyncio.to_thread(_document_text, document.name, received.pdf)
+    until = Deadline.after(REQUEST_READING_SECONDS)
+    received = await read_note_file(document.name, document.data, until=until)
+    text = await _document_text(document.name, received.pdf, until)
     sha256 = hashlib.sha256(received.pdf).hexdigest()
     await _check_new_file(db, note, sha256)
     revision = await next_revision(db, NoteText, note.id)
@@ -89,9 +90,9 @@ async def _store(store: ObjectStore, key: str, received: NoteFile) -> None:
         await store.put(word_original_key(key), received.original, content_type=DOCX_TYPE)
 
 
-def _document_text(name: str, pdf: bytes) -> str:
+async def _document_text(name: str, pdf: bytes, until: Deadline) -> str:
     try:
-        layer = pdf_layer(pdf)
+        layer = await documents.pdf_layer(pdf, until=until)
     except DocumentUnreadable as error:
         raise Invalid(f"{name}: {error}") from error
     return layer_text_to_store(layer)

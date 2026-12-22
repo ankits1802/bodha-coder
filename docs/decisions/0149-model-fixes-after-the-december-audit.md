@@ -75,3 +75,5 @@ Tests: `backend/tests/ai/test_review_bundle.py`, `test_evidence.py`, `test_mips_
 `test_email_intake_plan.py`, `test_mips_year_findings.py`; `backend/tests/api/test_copied_text.py`,
 `test_scanned_pages.py`, `test_rule_check_runs.py`, `test_expenditure.py`, `test_evaluation_spend.py`,
 `test_other_model_spend.py`.
+
+Amended by [0155](0155-intake-waits-and-reads-stop.md) (2026-12-22): the defence packet prints only quotes the note holds.

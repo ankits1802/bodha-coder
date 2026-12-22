@@ -43,8 +43,8 @@ practice's admins to end.
 ### Google Drive connections end with the membership
 
 Being removed, leaving, or the practice closing ends the person's Drive connection there and erases the sealed token
-(`drive_connections.end_drive_connections`). Bodha does not call Google for this: the grant may serve the same person
-in another practice, and without the token Bodha cannot use it.
+(`drive_connections.end_drive_connections`). Once that is saved the grant is ended at Google too, as
+[0154](0154-outside-connections-mail-and-trials.md) says, unless a live connection in another practice uses it.
 
 ### Lines added to the access log
 

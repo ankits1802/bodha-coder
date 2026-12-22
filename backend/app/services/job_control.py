@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import ColumnElement, func, select, update
+from sqlalchemy import ColumnElement, Select, func, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.exc import TimeoutError as PoolTimeout
@@ -17,9 +17,10 @@ from app.codes.em import VisitRulesUnavailable
 from app.codes.icd import IcdReleaseUnavailable
 from app.core.config import MEGABYTE
 from app.core.db import is_lock_conflict
+from app.core.deps import ACTIVE_PRACTICE_STATUSES
 from app.core.errors import Unavailable
 from app.core.model_prices import PriceBook
-from app.models import Analysis, AnalysisFailure, Note, utcnow
+from app.models import Analysis, AnalysisFailure, Note, Practice, utcnow
 from app.services.model_spend import add_unfinished_spend
 
 __all__ = [
@@ -39,6 +40,7 @@ __all__ = [
     "UNEXPECTED_REASON",
     "fair_candidates",
     "failure_reason",
+    "first_claimable",
     "queue_counts",
     "quota_given_up",
     "rate_limit_delay",
@@ -131,12 +133,42 @@ async def queue_counts(db: AsyncSession) -> tuple[int, int]:
     queued, running = (
         await db.execute(
             select(
-                func.count().filter(Analysis.status == QUEUED, Analysis.requested_at <= utcnow()),
+                func.count().filter(*_waiting()),
                 func.count().filter(Analysis.status == RUNNING),
-            ).where(Analysis.status.in_((QUEUED, RUNNING)))
+            )
+            .join(Note, Note.id == Analysis.note_id)
+            .join(Practice, Practice.id == Note.practice_id)
+            .where(Analysis.status.in_((QUEUED, RUNNING)))
         )
     ).one()
     return queued, running
+
+
+def _waiting() -> tuple[ColumnElement[bool], ...]:
+    return (
+        Analysis.status == QUEUED,
+        Analysis.requested_at <= utcnow(),
+        Practice.status.in_(ACTIVE_PRACTICE_STATUSES),
+    )
+
+
+async def first_claimable(db: AsyncSession, largest: int | None) -> Analysis | None:
+    for analysis_id in await fair_candidates(db):
+        found = await db.scalar(_claimable(largest).where(Analysis.id == analysis_id))
+        if found is not None:
+            return found
+    return await db.scalar(_claimable(largest).order_by(*regular_first()).limit(1))
+
+
+def _claimable(largest: int | None) -> Select[tuple[Analysis]]:
+    query = (
+        select(Analysis)
+        .join(Note, Note.id == Analysis.note_id)
+        .join(Practice, Practice.id == Note.practice_id)
+        .where(*_waiting())
+        .with_for_update(skip_locked=True, of=[Analysis, Note])
+    )
+    return query if largest is None else query.where(Note.file_bytes <= largest)
 
 
 def regular_first() -> tuple[ColumnElement[Any], ...]:
@@ -154,7 +186,8 @@ async def fair_candidates(db: AsyncSession) -> list[str]:
     oldest = (
         select(Analysis.id, Analysis.requested_at, Note.practice_id)
         .join(Note, Note.id == Analysis.note_id)
-        .where(Analysis.status == QUEUED, Analysis.requested_at <= utcnow())
+        .join(Practice, Practice.id == Note.practice_id)
+        .where(*_waiting())
         .ext(distinct_on(Note.practice_id))
         .order_by(Note.practice_id, *regular_first())
         .subquery()

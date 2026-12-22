@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-import asyncio
 from collections.abc import Sequence
 from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters import documents
 from app.adapters.object_store import ObjectStore
-from app.adapters.pdf_pages import pdf_layer
 from app.adapters.pdf_text import MIN_TEXT_LAYER_CHARS
 from app.ai.contracts import PdfLayer, ReviewReport
 from app.ai.prompts.context import labelled_addendum
@@ -33,7 +32,7 @@ async def note_source(db: AsyncSession, note: Note, store: ObjectStore) -> NoteS
     if current and current[0].text.strip():
         written = current[0].text if current[0].source == "document" else None
         return NoteSource(joined_text(current), pdf, current[-1].revision, written)
-    layer = await asyncio.to_thread(pdf_layer, pdf)
+    layer = await documents.pdf_layer(pdf)
     if len(layer.text) < MIN_TEXT_LAYER_CHARS:
         return NoteSource(None, pdf, current[-1].revision if current else None, layer=layer)
     if not layer_text_to_store(layer):

@@ -176,3 +176,5 @@ Tests: `backend/tests/api/test_api_docs.py`, `test_request_size_limits.py`, `tes
 `test_organization_admin_two_step.py`, `test_session_bound_tokens.py`, `test_oidc_id_tokens.py`, `backend/tests/services/test_email_domains.py`, `test_team_email_limits.py`,
 `test_practice_invitations.py`, `backend/tests/migrations/test_0064_invitations_per_practice.py`,
 `frontend/src/features/invitations/__tests__/InvitationsPanel.test.tsx`, `frontend/src/lib/__tests__/inviteeAccess.test.ts`.
+
+Amended by [0153](0153-limits-on-reading-files-and-requests.md) (2026-12-22): large routes check the sign-in before the body, and X12 files have a limit of their own.

@@ -6,6 +6,7 @@ from typing import Any
 from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.google_drive_auth import DriveAuthorizer
 from app.core.deps import (
     ACTIVE_PRACTICE_STATUSES,
     HQ_ACCESS,
@@ -22,7 +23,7 @@ from app.core.roles import ADMINS, ROLE_TITLES
 from app.models import HQ_REALM, Practice, PracticeMembership, User, utcnow
 from app.models.accounts import PROVIDER_ROLE
 from app.services.audit_log import SystemActor, record_practice_access, record_system_access
-from app.services.drive_connections import end_drive_connections
+from app.services.drive_connections import end_drive_connections, revoke_grants
 from app.services.user_sessions import end_practice_sessions
 
 __all__ = [
@@ -314,7 +315,9 @@ async def _place(db: AsyncSession, person: User, practice_id: str, terms: Terms)
     return membership
 
 
-async def leave_practice(db: AsyncSession, user: User, practice_id: str, *, client: Client) -> None:
+async def leave_practice(
+    db: AsyncSession, authorizer: DriveAuthorizer, user: User, practice_id: str, *, client: Client
+) -> None:
     membership = await live_membership(db, user.id, practice_id)
     if membership.status == INVITED:
         raise NotFound(NOT_FOUND)
@@ -322,9 +325,10 @@ async def leave_practice(db: AsyncSession, user: User, practice_id: str, *, clie
     membership.ended_at = utcnow()
     retire_legacy_link(user)
     await end_practice_sessions(db, user, practice_id, reason=MEMBER_LEFT, client=client)
-    await end_drive_connections(db, practice_id, user_id=user.id)
+    grants = await end_drive_connections(db, practice_id, user_id=user.id)
     record_practice_access(db, practice_id, user, MEMBER_LEFT, detail=membership.role, client=client)
     await db.commit()
+    await revoke_grants(authorizer, grants)
 
 
 def reopen_person(person: User) -> None:

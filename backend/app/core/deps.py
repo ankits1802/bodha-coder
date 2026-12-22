@@ -17,7 +17,7 @@ from app.core.errors import Forbidden, Unauthorized
 from app.core.link_sessions import link_retired
 from app.core.realms import request_site
 from app.core.roles import ALWAYS_TWO_STEP, HQ, HQ_ROLE, INVITEE_ROLE, ORGANIZATION_ROLE, PLAN_MANAGERS, PROVIDERS
-from app.core.security import TokenError, read_token
+from app.core.token_claims import LINK_SESSION_ENDED, provider_claims, session_claims
 from app.models import (
     HQ_REALM,
     Organization,
@@ -38,7 +38,6 @@ INVITED_MEMBERSHIP = "invited"
 ACTIVITY_WRITE_INTERVAL = timedelta(minutes=1)
 NO_ROLE = ""
 SESSION_ENDED = "session ended"
-LINK_SESSION_ENDED = "verification expired"
 ROLE_REFUSED = "your role cannot do this"
 PRACTICE_CLAIM = "prc"
 ORGANIZATION_ADMIN = "admin"
@@ -249,18 +248,8 @@ async def practice_access(db: AsyncSession, user: User, practice_id: str | None)
     return PracticeAccess(practice, membership)
 
 
-def bearer(authorization: str | None) -> str:
-    scheme, _, token = (authorization or "").partition(" ")
-    if scheme.lower() != "bearer" or not token:
-        raise Unauthorized("sign in required")
-    return token
-
-
 async def session_actor(request: Request, db: Db, authorization: Annotated[str | None, Header()] = None) -> Actor:
-    try:
-        claims = read_token(bearer(authorization), "access")
-    except TokenError as error:
-        raise Unauthorized("session expired") from error
+    claims = session_claims(authorization)
     user = await db.get(User, claims["sub"])
     if user is None or user.status != "active" or user.token_version != claims.get("ver"):
         raise Unauthorized(SESSION_ENDED)
@@ -377,14 +366,7 @@ async def provider_works_at(db: AsyncSession, provider_id: str, practice_id: str
 async def current_provider(
     request: Request, db: Db, authorization: Annotated[str | None, Header()] = None
 ) -> ProviderActor:
-    try:
-        claims = read_token(bearer(authorization), "provider")
-    except TokenError as error:
-        raise Unauthorized(LINK_SESSION_ENDED) from error
-    if not all(isinstance(claims.get(name), str) for name in ("sub", "prc", "lnk")) or not isinstance(
-        claims.get("ath"), int
-    ):
-        raise Unauthorized(LINK_SESSION_ENDED)
+    claims = provider_claims(authorization)
     if await link_retired(db, claims["lnk"]) or not await provider_works_at(db, claims["sub"], claims["prc"]):
         raise Unauthorized(LINK_SESSION_ENDED)
     return ProviderActor(

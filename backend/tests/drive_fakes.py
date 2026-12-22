@@ -2,7 +2,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+import pytest
+from cryptography.fernet import Fernet
+from pydantic import SecretStr
+
 from app.adapters.google_drive_auth import DriveAccess, DriveAccount, DriveCodeRefused, DriveGrant, DriveGrantRevoked
+from app.core.config import get_settings
+from app.main import app
 from app.services.drive_connections import DRIVE_FILE_SCOPE
 
 REFRESH_TOKEN = "synthetic-refresh-token-5c1e9a"
@@ -41,3 +47,13 @@ class FakeDriveAuth:
 
     async def revoke(self, token: str) -> None:
         self.revoked.append(token)
+
+
+def set_up_drive(monkeypatch: pytest.MonkeyPatch) -> FakeDriveAuth:
+    settings = get_settings()
+    monkeypatch.setattr(settings, "drive_token_encryption_key", Fernet.generate_key().decode())
+    monkeypatch.setattr(settings, "google_client_id", "1234-synthetic.apps.googleusercontent.com")
+    monkeypatch.setattr(settings, "google_client_secret", SecretStr("synthetic-client-secret"))
+    fake = FakeDriveAuth()
+    app.state.drive_auth = fake
+    return fake

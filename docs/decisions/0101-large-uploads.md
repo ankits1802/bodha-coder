@@ -187,3 +187,5 @@ Amended by [0116](0116-project-notes-through-review.md): notes uploaded into a b
 The fields of each row are read by one Gemini call per file, at most `file_read_concurrency` at once a request, and kept by file digest ([0135](0135-gemini-reads-upload-fields.md)).
 
 Amendment (2026-12-17): each upload request stores its notes in one transaction, but what its reads of the files cost is committed apart, right after the calls, so a request refused after its reads keeps that spend and the next request reuses the reads ([0135](0135-gemini-reads-upload-fields.md)).
+
+Amended by [0155](0155-intake-waits-and-reads-stop.md) (2026-12-22): only practices on trial or active have their reads claimed.

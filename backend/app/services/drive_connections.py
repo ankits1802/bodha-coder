@@ -1,11 +1,20 @@
 from __future__ import annotations
 
+import asyncio
+import logging
+from collections.abc import Iterable
 from typing import Any
 
 from sqlalchemy import Select, Update, exists, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters.google_drive_auth import DriveAccount, DriveAuthorizer, DriveGrant, DriveGrantRevoked
+from app.adapters.google_drive_auth import (
+    DriveAccount,
+    DriveAuthorizer,
+    DriveAuthUnavailable,
+    DriveGrant,
+    DriveGrantRevoked,
+)
 from app.core.config import GooglePicker, get_settings
 from app.core.db import hold_transaction_lock
 from app.core.deps import Actor
@@ -28,8 +37,10 @@ __all__ = [
     "end_drive_connections",
     "lasting_picker",
     "mint_access",
+    "revoke_grants",
 ]
 
+logger = logging.getLogger("bodha.drive")
 DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file"
 DRIVE_CONNECTED = "connected Google Drive"
 DRIVE_DISCONNECTED = "disconnected Google Drive"
@@ -82,10 +93,7 @@ async def connect_drive(db: AsyncSession, actor: Actor, authorizer: DriveAuthori
             raise DriveAccountInUse(ACCOUNT_IN_USE)
         await authorizer.revoke(grant.access_token)
         raise DriveConsentAgain(CONSENT_AGAIN)
-    current = await _live(db, actor)
-    if current is not None:
-        _end(current, REPLACED)
-        await db.flush()
+    unused = await _replaced(db, box, await _live(db, actor), account)
     connection = DriveConnection(
         practice_id=actor.practice_id,
         user_id=actor.user.id,
@@ -98,6 +106,8 @@ async def connect_drive(db: AsyncSession, actor: Actor, authorizer: DriveAuthori
     db.add(connection)
     record_access(db, actor, DRIVE_CONNECTED, detail=account.email[:ACCESS_DETAIL_LENGTH])
     await db.commit()
+    if unused is not None:
+        await revoke_grants(authorizer, [unused])
     return _view(connection)
 
 
@@ -137,14 +147,44 @@ async def disconnect_drive(db: AsyncSession, actor: Actor, authorizer: DriveAuth
     return _view(None)
 
 
-async def end_drive_connections(db: AsyncSession, practice_id: str, *, user_id: str | None = None) -> None:
+async def end_drive_connections(db: AsyncSession, practice_id: str, *, user_id: str | None = None) -> list[str]:
     query = _live_query().where(DriveConnection.practice_id == practice_id)
     if user_id is not None:
+        await hold_transaction_lock(db, LOCK_PREFIX + user_id)
         query = query.where(DriveConnection.user_id == user_id)
+    held: dict[str, str | None] = {}
     for connection in (await db.scalars(query.order_by(DriveConnection.id).with_for_update())).all():
+        if connection.sealed_refresh_token is not None:
+            held[connection.google_subject] = _opened(drive_box(), connection.sealed_refresh_token)
         _end(connection, DISCONNECTED)
         detail = connection.google_email[:ACCESS_DETAIL_LENGTH]
         record_system_access(db, DRIVE_ENDER, practice_id, DRIVE_DISCONNECTED, detail=detail)
+    await db.flush()
+    return [token for subject, token in held.items() if token is not None and not await _subject_live(db, subject)]
+
+
+async def revoke_grants(authorizer: DriveAuthorizer, tokens: Iterable[str]) -> None:
+    await asyncio.gather(*(_revoke_quietly(authorizer, token) for token in tokens))
+
+
+async def _replaced(
+    db: AsyncSession, box: SecretBox, current: DriveConnection | None, account: DriveAccount
+) -> str | None:
+    if current is None or current.sealed_refresh_token is None:
+        return None
+    token = _opened(box, current.sealed_refresh_token)
+    kept = current.google_subject == account.subject
+    kept = kept or await _subject_live(db, current.google_subject, besides=current.id)
+    _end(current, REPLACED)
+    await db.flush()
+    return None if kept else token
+
+
+async def _revoke_quietly(authorizer: DriveAuthorizer, token: str) -> None:
+    try:
+        await authorizer.revoke(token)
+    except DriveAuthUnavailable as error:
+        logger.warning("a Google Drive grant no longer used was not ended at Google (%s)", type(error).__name__)
 
 
 def _ready(authorizer: DriveAuthorizer) -> SecretBox:

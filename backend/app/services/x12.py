@@ -1,15 +1,34 @@
 from __future__ import annotations
 
+import asyncio
 import re
+from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from functools import lru_cache
 
+from app.core.config import MEGABYTE, get_settings
 from app.core.errors import Invalid
 
-__all__ = ["Segment", "Transaction", "X12Invalid", "first_transaction_code", "read_segments", "read_transactions"]
+__all__ = [
+    "MAX_SEGMENTS",
+    "Segment",
+    "Transaction",
+    "X12Invalid",
+    "first_transaction_code",
+    "read_segments",
+    "read_transactions",
+    "read_x12",
+    "refuse_large_x12",
+    "x12_megabytes",
+]
 
 ISA_LENGTH = 106
 ISA_ELEMENTS = 16
 ELEMENT_AT, COMPONENT_AT, TERMINATOR_AT = 3, 104, 105
+MAX_X12_MB = 15
+MAX_SEGMENTS = 250_000
+MAX_ELEMENTS = 100
 SEGMENT_ID = re.compile(r"^[A-Z][A-Z0-9]{1,2}$")
 
 
@@ -24,7 +43,7 @@ class Separators:
     segment: str
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Segment:
     id: str
     elements: tuple[str, ...]
@@ -52,9 +71,31 @@ class Transaction:
     segments: tuple[Segment, ...]
 
 
+def x12_megabytes() -> int:
+    return min(MAX_X12_MB, get_settings().max_upload_mb)
+
+
+def refuse_large_x12(name: str, data: bytes) -> None:
+    limit = x12_megabytes()
+    if len(data) > limit * MEGABYTE:
+        raise Invalid(f"{name} is larger than {limit} MB")
+
+
+async def read_x12[T](read: Callable[[bytes], T], data: bytes) -> T:
+    return await asyncio.get_running_loop().run_in_executor(_reading_thread(), read, data)
+
+
+@lru_cache
+def _reading_thread() -> ThreadPoolExecutor:
+    return ThreadPoolExecutor(1, "x12")
+
+
 def read_transactions(text: str, *, code: str) -> list[Transaction]:
     separators = _separators(text)
-    segments = _segments(text, separators)
+    last = text.rstrip().rstrip(separators.segment).rsplit(separators.segment, 1)[-1].strip()
+    if not last.startswith(f"IEA{separators.element}"):
+        raise X12Invalid("the file must start with ISA and end with IEA")
+    segments = list(_segments(text, separators))
     if len(segments) < 2 or segments[0].id != "ISA" or segments[-1].id != "IEA":
         raise X12Invalid("the file must start with ISA and end with IEA")
     groups = _envelopes(segments[1:-1], "GS", "GE")
@@ -68,11 +109,11 @@ def read_transactions(text: str, *, code: str) -> list[Transaction]:
 
 
 def read_segments(text: str) -> list[Segment]:
-    return _segments(text, _separators(text))
+    return list(_segments(text, _separators(text)))
 
 
 def first_transaction_code(text: str) -> str:
-    opener = next((segment for segment in read_segments(text) if segment.id == "ST"), None)
+    opener = next((segment for segment in _segments(text, _separators(text)) if segment.id == "ST"), None)
     if opener is None:
         raise X12Invalid("the file holds no transaction")
     return opener.required(1)
@@ -90,17 +131,21 @@ def _separators(text: str) -> Separators:
     return chosen
 
 
-def _segments(text: str, separators: Separators) -> list[Segment]:
-    found: list[Segment] = []
+def _segments(text: str, separators: Separators) -> Iterator[Segment]:
+    if text.count(separators.segment) > MAX_SEGMENTS:
+        raise X12Invalid(f"the file has more than {MAX_SEGMENTS:,} segments; split it into smaller files")
+    position = 0
     for raw in text.split(separators.segment):
         body = raw.strip()
         if not body:
             continue
-        name, *elements = body.split(separators.element)
+        position += 1
+        name, *elements = body.split(separators.element, MAX_ELEMENTS + 1)
+        if len(elements) > MAX_ELEMENTS:
+            raise X12Invalid(f"segment {position} has more than {MAX_ELEMENTS} elements")
         if SEGMENT_ID.fullmatch(name) is None:
-            raise X12Invalid(f"segment {len(found) + 1} has no valid segment id")
-        found.append(Segment(name, tuple(elements), separators.component, len(found) + 1))
-    return found
+            raise X12Invalid(f"segment {position} has no valid segment id")
+        yield Segment(name, tuple(elements), separators.component, position)
 
 
 def _group_transactions(group: list[Segment], code: str) -> list[Transaction]:

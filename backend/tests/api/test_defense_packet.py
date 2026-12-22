@@ -90,6 +90,25 @@ async def test_the_packet_names_the_meat_elements_found_in_the_note_with_their_q
     assert "stop lisinopril" not in inside and "Treat: “" not in inside
 
 
+async def test_the_packet_prints_as_quotes_only_words_the_note_holds(harness, icd_catalog):
+    report = marisol_report()
+    diagnoses = [
+        item.model_copy(update={"evidence": ["Hypertension above goal", "creatinine rising since June"]})
+        if item.icd10 == "I12.9"
+        else item
+        for item in report.diagnoses or []
+    ]
+    level = report.em.model_copy(update={"evidence": ["increase metformin", "forty minutes in total"]})
+    changed = report.model_copy(update={"diagnoses": diagnoses, "em": level})
+    practice, note_id = await reviewed_note(harness, icd_catalog, changed)
+
+    response = await harness.client.get(f"/api/notes/{note_id}/defense-packet", headers=practice.admin)
+
+    inside = " ".join(_pages(response.content)[1:])
+    assert "“increase metformin”" in inside and "“Hypertension above goal”" in inside
+    assert "creatinine rising" not in inside and "forty minutes" not in inside
+
+
 async def test_downloading_the_packet_is_written_to_the_access_log(harness, icd_catalog):
     practice, note_id = await reviewed_note(harness, icd_catalog)
 

@@ -3,14 +3,20 @@ from __future__ import annotations
 from app.adapters.saml_response import MAX_ENCODED_CHARS
 from app.adapters.saml_xml import MAX_XML_BYTES
 from app.api.bodies import IMPORT_CSV_CHARACTERS
-from app.core.config import MEGABYTE, get_settings
+from app.core.config import MEGABYTE, UPLOAD_REQUEST_FILES, get_settings
 from app.services.signature_images import MAX_IMAGE_DATA_CHARS
+from app.services.x12 import x12_megabytes
 
 DEFAULT_REQUEST_BYTES = MEGABYTE
 ENVELOPE_BYTES = 64 * 1024
+FORM_TEXT_BYTES = 256 * 1024
+FORM_FIELDS = 12
+UPLOAD_FORM = {"max_files": UPLOAD_REQUEST_FILES, "max_fields": FORM_FIELDS, "max_part_size": FORM_TEXT_BYTES}
+ONE_FILE_FORM = {**UPLOAD_FORM, "max_files": 1}
 JSON_BYTES_PER_CHARACTER = 6
 FORM_BYTES_PER_CHARACTER = 3
 FILE_REQUEST_BYTES = get_settings().max_upload_mb * MEGABYTE + ENVELOPE_BYTES
+X12_REQUEST_BYTES = x12_megabytes() * MEGABYTE + ENVELOPE_BYTES
 SIGNATURE_REQUEST_BYTES = MAX_IMAGE_DATA_CHARS + ENVELOPE_BYTES
 CSV_REQUEST_BYTES = IMPORT_CSV_CHARACTERS * JSON_BYTES_PER_CHARACTER + ENVELOPE_BYTES
 METADATA_REQUEST_BYTES = MAX_XML_BYTES * JSON_BYTES_PER_CHARACTER + ENVELOPE_BYTES

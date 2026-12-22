@@ -41,9 +41,11 @@ DOMAIN_LINKS_PER_IP = RateRule("domain_link_ip", 30, timedelta(minutes=15))
 INTAKE_TESTS_PER_PRACTICE = RateRule("intake_test", 5, timedelta(hours=1))
 CLEARINGHOUSE_CHECKS_PER_PRACTICE = RateRule("clearinghouse_check", 20, timedelta(hours=1))
 EHR_TESTS_PER_PRACTICE = RateRule("ehr_test", 10, timedelta(hours=1))
+EHR_SAVES_PER_PRACTICE = RateRule("ehr_save", 20, timedelta(hours=1))
 SSO_PER_IP = RateRule("sso_ip", 30, timedelta(minutes=15))
 SSO_LOOKUPS_PER_IP = RateRule("sso_lookup_ip", 60, timedelta(minutes=15))
 SSO_METADATA_PER_OWNER = RateRule("sso_metadata", 20, timedelta(hours=1))
+PAYPAL_EVENTS_PER_IP = RateRule("paypal_event_ip", 600, timedelta(minutes=15))
 TEAM_EMAILS_PER_SENDER = RateRule("team_email_sender", 100, timedelta(hours=1))
 TEAM_EMAILS_PER_RECIPIENT = RateRule("team_email_recipient", 10, timedelta(days=1))
 RULES = (
@@ -65,9 +67,11 @@ RULES = (
     INTAKE_TESTS_PER_PRACTICE,
     CLEARINGHOUSE_CHECKS_PER_PRACTICE,
     EHR_TESTS_PER_PRACTICE,
+    EHR_SAVES_PER_PRACTICE,
     SSO_PER_IP,
     SSO_LOOKUPS_PER_IP,
     SSO_METADATA_PER_OWNER,
+    PAYPAL_EVENTS_PER_IP,
     TEAM_EMAILS_PER_SENDER,
     TEAM_EMAILS_PER_RECIPIENT,
 )

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timedelta
 
 import pytest
@@ -11,6 +12,7 @@ from app.services import ehr_pull
 from app.services.ehr_pull import PULL_EVERY
 from tests.api.ehr_helpers import NOW, connected, one_note, poll, pull_again, runs
 from tests.builders import Practice
+from tests.timing import promptly
 
 HARBOR = {"name": "Harbor", "admin_email": "admin@harbor.example.com"}
 
@@ -55,3 +57,17 @@ async def test_a_run_stopped_by_an_unexpected_error_is_finished_as_failed_and_th
         await pull_again(harness, practice, NOW)
 
     assert [(run["outcome"], run["reason"]) for run in await runs(harness, practice)] == [("failed", "server_error")]
+
+
+async def test_a_run_that_outlasts_its_time_is_stopped_and_finished_as_timed_out(harness, ehr, monkeypatch):
+    practice = await connected(harness)
+    one_note(ehr)
+
+    async def endless(shelf, document):
+        await asyncio.sleep(3600)
+
+    monkeypatch.setattr(ehr_pull, "take_document", endless)
+    monkeypatch.setattr(ehr_pull, "RUN_STOP_SECONDS", 1)
+
+    assert await promptly(pull_again(harness, practice, NOW)) == 0
+    assert [(run["outcome"], run["reason"]) for run in await runs(harness, practice)] == [("failed", "timeout")]

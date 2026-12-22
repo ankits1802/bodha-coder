@@ -1,19 +1,14 @@
 from __future__ import annotations
 
-import email
 import json
 import re
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from email import policy
-from email.message import EmailMessage
-from email.utils import getaddresses
 from typing import Any
 
 from app.core.errors import Invalid
 from app.services.email_domains import domain_of, is_public_domain, normal_domain
-from app.services.note_files import is_note_file
 
 __all__ = [
     "ADDRESS_KIND",
@@ -22,14 +17,11 @@ __all__ = [
     "INBOUND_PREFIX",
     "MESSAGE_TYPE",
     "RETAINED_PREFIX",
-    "Attachment",
     "Envelope",
-    "Mail",
     "ProbeReference",
     "envelope_message_id",
     "local_part_at",
     "read_envelope",
-    "read_mail",
     "retained_mail_key",
     "sender_allowed",
     "sender_pattern",
@@ -81,28 +73,6 @@ class Envelope:
 
 
 @dataclass(frozen=True)
-class Attachment:
-    name: str
-    content_type: str
-    data: bytes
-
-    @property
-    def is_note(self) -> bool:
-        return is_note_file(self.name, self.content_type)
-
-
-@dataclass(frozen=True)
-class Mail:
-    senders: tuple[str, ...]
-    subject: str
-    attachments: tuple[Attachment, ...]
-
-    @property
-    def sender(self) -> str | None:
-        return self.senders[0] if len(self.senders) == 1 else None
-
-
-@dataclass(frozen=True)
 class ProbeReference:
     test_id: str
     token: str
@@ -150,30 +120,6 @@ def _verdicts(stored: dict[str, Any]) -> dict[str, str]:
     if not isinstance(found, dict):
         raise ValueError("an intake envelope needs the SES verdicts")
     return {name: str(found.get(name, "")).upper() for name in VERDICT_NAMES}
-
-
-def read_mail(raw: bytes) -> Mail:
-    message = email.message_from_bytes(raw, policy=policy.default)
-    if not isinstance(message, EmailMessage):
-        raise ValueError("a stored intake message could not be read")
-    listed = getaddresses([str(value) for value in message.get_all("From", [])])
-    senders = tuple(address.strip().lower() for _, address in listed if address.strip())
-    return Mail(senders, str(message.get("Subject", "")), tuple(_attachments(message)))
-
-
-def _attachments(message: EmailMessage) -> list[Attachment]:
-    found: list[Attachment] = []
-    for part in message.walk():
-        if part.is_multipart():
-            continue
-        name = part.get_filename() or ""
-        attached = part.get_content_disposition() == "attachment"
-        if not attached and not is_note_file(name, part.get_content_type()):
-            continue
-        data = part.get_payload(decode=True)
-        if isinstance(data, bytes):
-            found.append(Attachment(name, part.get_content_type(), data))
-    return found
 
 
 def sender_pattern(text: str) -> tuple[str, str]:

@@ -16,7 +16,7 @@ from app.api.responses.base import Created, ExactRoute
 from app.api.responses.hq import Renewal
 from app.api.responses.organizations import HqOrganization, HqOrganizationPage, OrganizationPurged
 from app.api.routes.hq import HqActor
-from app.api.wiring import Mail, Store
+from app.api.wiring import DriveAuth, Mail, Store
 from app.core.deps import Db
 from app.services import hq_organizations, organization_admins, organization_retention
 
@@ -89,8 +89,12 @@ async def add_admin(
 
 
 @router.delete(f"{ORGANIZATION}/admins/{{user_id}}", status_code=204)
-async def remove_admin(organization_id: str, user_id: str, db: Db, mail: Mail, actor: HqActor) -> None:
-    await organization_admins.remove_organization_admin(db, mail, actor, organization_id, user_id)
+async def remove_admin(
+    organization_id: str, user_id: str, db: Db, mail: Mail, actor: HqActor, *, authorizer: DriveAuth
+) -> None:
+    await organization_admins.remove_organization_admin(
+        db, mail, actor, organization_id, user_id, authorizer=authorizer
+    )
 
 
 @router.post(f"{ORGANIZATION}/admins/{{user_id}}/resend-invite", status_code=204)

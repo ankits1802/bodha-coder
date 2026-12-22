@@ -11,9 +11,11 @@ import socket
 import stat
 import threading
 from collections.abc import AsyncIterator, Callable, Iterator, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import AbstractAsyncContextManager, ExitStack, asynccontextmanager, contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import lru_cache, partial
 from itertools import islice
 from typing import Protocol
 
@@ -41,6 +43,7 @@ WRONG_HOST_KEY = "the clearinghouse host key does not match the one saved at set
 UNREADABLE_KEY = "the private key could not be read; paste an unencrypted OpenSSH or PEM private key"
 KEY_CLASSES: tuple[type[paramiko.PKey], ...] = (paramiko.Ed25519Key, paramiko.ECDSAKey, paramiko.RSAKey)
 SESSION_SECONDS = 120
+LINK_THREADS = 4
 READ_CHUNK = 32768
 MAX_LISTED = 20000
 TOO_SLOW = "the clearinghouse took too long to answer"
@@ -104,14 +107,23 @@ class _RemoteFolder:
     folder: str
 
     async def listing(self) -> list[RemoteFile]:
-        return await asyncio.to_thread(self._run, _list_files, self.folder)
+        return await _in_own_thread(self._run, _list_files, self.folder)
 
     async def read(self, name: str, *, limit: int) -> bytes | None:
-        return await asyncio.to_thread(self._run, _read_file, posixpath.join(self.folder, name), limit)
+        return await _in_own_thread(self._run, _read_file, posixpath.join(self.folder, name), limit)
 
     def _run[T](self, action: Callable[..., T], *args: object) -> T:
         with _refused(self.session.expired):
             return action(self.session.client, *args)
+
+
+@lru_cache
+def _link_threads() -> ThreadPoolExecutor:
+    return ThreadPoolExecutor(LINK_THREADS, "sftp")
+
+
+async def _in_own_thread[T](action: Callable[..., T], *args: object) -> T:
+    return await asyncio.get_running_loop().run_in_executor(_link_threads(), partial(action, *args))
 
 
 def host_key_fingerprint(key_bytes: bytes) -> str:
@@ -129,22 +141,22 @@ class ParamikoLink:
         self._session_seconds = session_seconds
 
     async def host_key(self, host: str, port: int) -> str:
-        return await asyncio.to_thread(self._fingerprint, host, port)
+        return await _in_own_thread(self._fingerprint, host, port)
 
     async def check(self, target: SftpTarget, folders: Sequence[str]) -> None:
-        await asyncio.to_thread(self._check, target, tuple(folders))
+        await _in_own_thread(self._check, target, tuple(folders))
 
     async def upload(self, target: SftpTarget, folder: str, name: str, data: bytes) -> None:
-        await asyncio.to_thread(self._upload, target, posixpath.join(folder, name), data)
+        await _in_own_thread(self._upload, target, posixpath.join(folder, name), data)
 
     @asynccontextmanager
     async def inbox(self, target: SftpTarget, folder: str) -> AsyncIterator[Inbox]:
         stack = ExitStack()
-        session = await asyncio.to_thread(stack.enter_context, self._session(target))
+        session = await _in_own_thread(stack.enter_context, self._session(target))
         try:
             yield _RemoteFolder(session, folder)
         finally:
-            await asyncio.to_thread(stack.close)
+            await _in_own_thread(stack.close)
 
     def _fingerprint(self, host: str, port: int) -> str:
         expired = threading.Event()

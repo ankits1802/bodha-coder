@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import dataclass, field
+
 from sqlalchemy import Select, and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,6 +28,7 @@ __all__ = [
     "ACCESS_ENDED",
     "ACCESS_KEPT",
     "PRACTICE_LEFT",
+    "EndedAccess",
     "end_self_given_access",
     "record_practice_left",
     "tell_practice_admins",
@@ -57,11 +60,17 @@ def _self_given(organization_id: str) -> Select[tuple[PracticeMembership, Practi
     )
 
 
+@dataclass(frozen=True)
+class EndedAccess:
+    practices: list[Practice] = field(default_factory=list)
+    drive_grants: list[str] = field(default_factory=list, repr=False)
+
+
 async def end_self_given_access(
     db: AsyncSession, actor: Actor, organization: Organization, person: User
-) -> list[Practice]:
+) -> EndedAccess:
     held = _self_given(organization.id).where(PracticeMembership.user_id == person.id)
-    ended = []
+    ended = EndedAccess()
     for membership, practice in (await db.execute(held)).tuples().all():
         detail = f"{person.name} as {ROLE_TITLES.get(membership.role, membership.role)}, {organization.name}"
         if not await _others_remain(db, membership):
@@ -70,9 +79,9 @@ async def end_self_given_access(
         membership.ended_at = utcnow()
         retire_legacy_link(person)
         await end_practice_sessions(db, person, practice.id, reason=ACCESS_ENDED, client=Client(None, None))
-        await end_drive_connections(db, practice.id, user_id=person.id)
+        ended.drive_grants.extend(await end_drive_connections(db, practice.id, user_id=person.id))
         _record(db, actor, practice, ACCESS_ENDED, detail)
-        ended.append(practice)
+        ended.practices.append(practice)
     return ended
 
 

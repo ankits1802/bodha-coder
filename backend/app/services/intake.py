@@ -14,7 +14,8 @@ from app.adapters.object_listing import ListingStore
 from app.core.calendar import zone_named
 from app.core.db import exclusive_job
 from app.core.deps import ACTIVE_PRACTICE_STATUSES
-from app.core.errors import AppError
+from app.core.each import each_apart
+from app.core.errors import AppError, Unavailable
 from app.models import Practice
 from app.services.audit_log import record_activity
 from app.services.file_reads import FieldReader, stored_answer
@@ -22,6 +23,7 @@ from app.services.intake_arrivals import Arrivals, intake_batches, named_arrival
 from app.services.intake_inbox import KEPT_SUFFIX, InboxGroup, move_out_of_inbox, sort_inbox
 from app.services.intake_settings import PROCESSED, REJECTED, IntakeConfig, inbox_prefix, intake_config
 from app.services.payer_matching import PayerRef, confident_payer, payer_of, payer_refs
+from app.services.trial_limits import trial_has_room
 from app.services.upload_matching import named_codes_text
 from app.services.uploads import OpenBatches, UploadFile, UploadPlan, create_intake_upload, file_digest
 
@@ -52,10 +54,12 @@ async def poll_intake(
 ) -> int:
     if now.tzinfo is None:
         raise ValueError("now needs a time zone")
-    created = 0
-    for practice in await _intake_practices(db, now):
-        created += await _locked_poll(db, store, practice, now, fields=fields)
-    return created
+
+    async def poll(practice_id: str) -> int:
+        return await _locked_poll(db, store, await db.get_one(Practice, practice_id), now, fields=fields)
+
+    waiting = [practice.id for practice in await _intake_practices(db, now)]
+    return await each_apart(db, waiting, poll, job="intake")
 
 
 async def _intake_practices(db: AsyncSession, now: datetime) -> list[Practice]:
@@ -79,7 +83,7 @@ async def _locked_poll(
     db: AsyncSession, store: ListingStore, practice: Practice, now: datetime, *, fields: FieldReader | None
 ) -> int:
     async with exclusive_job(db, f"intake:{practice.id}") as held:
-        if not held:
+        if not held or not await trial_has_room(db, practice):
             return 0
         return await _poll_practice(db, store, practice, now, fields=fields)
 
@@ -136,6 +140,8 @@ async def _upload_group(
     plan = UploadPlan(group.provider_id, group.service_date, run.config.place_code or "", run.config.visit_type)
     try:
         result = await create_intake_upload(db, store, run.practice, plan, [file for _, file in ready], opened=opened)
+    except Unavailable:
+        raise
     except AppError as error:
         for key, file in ready:
             await _reject(store, run.stamp, key, file.as_sent, error.message)

@@ -2,13 +2,13 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
-from pypdf.errors import ParseError
 from sqlalchemy import select, update
 from sqlalchemy.exc import DBAPIError
 
-from app.adapters import pdf_pages
+from app.adapters import documents
 from app.adapters.fake_ocr import FakePageReader
 from app.adapters.ocr import OcrUnavailable, PageLines
+from app.adapters.pdf_text import DocumentUnreadable
 from app.core.db import SessionFactory, exclusive_job
 from app.models import Note, OcrRun
 from app.schedule import read_scanned_pages_once
@@ -173,14 +173,14 @@ async def test_an_unavailable_reader_stops_the_pass_writes_nothing_and_is_tried_
 async def test_a_page_that_cannot_be_cut_out_is_skipped_once_and_never_sent_again(harness, icd_catalog, monkeypatch):
     practice, note_id = await reviewed_note(harness, icd_catalog)
     await _replaced_and_read(harness, icd_catalog, practice, note_id, scanned_pdf([None, None]))
-    cut = pdf_pages._single_page
+    cut = documents.page_pdf
 
-    def broken_second_page(reader, number: int) -> bytes:
+    async def broken_second_page(pdf: bytes, number: int) -> bytes:
         if number == 2:
-            raise ParseError("broken page")
-        return cut(reader, number)
+            raise DocumentUnreadable("broken page")
+        return await cut(pdf, number)
 
-    monkeypatch.setattr(pdf_pages, "_single_page", broken_second_page)
+    monkeypatch.setattr(documents, "page_pdf", broken_second_page)
     reader = FakePageReader(SCAN_LINES)
 
     assert await read_scanned_pages_once(harness.store, reader) == 1

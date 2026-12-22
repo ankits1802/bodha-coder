@@ -11,6 +11,7 @@ from sqlalchemy import DateTime, Integer, String, bindparam, func, select, text,
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from app.adapters.google_drive_auth import DriveAuthorizer
 from app.adapters.object_store import ObjectStore, access_log_archive_key, person_prefix, practice_prefix
 from app.core.calendar import day_bounds, shift_years, zone_named
 from app.core.config import get_settings
@@ -30,8 +31,9 @@ from app.models import (
 )
 from app.services.access_log_reports import write_csv
 from app.services.audit_log import record_activity
-from app.services.drive_connections import end_drive_connections
+from app.services.drive_connections import end_drive_connections, revoke_grants
 from app.services.intake_mail import retained_mail_key
+from app.services.job_control import QUEUED, RUNNING
 from app.services.level_followups import cancel_open_request
 from app.services.plan_limits import is_live, subscription_for
 from app.services.user_sessions import end_practice_sessions
@@ -99,7 +101,9 @@ async def purge_access_logs(db: AsyncSession, now: datetime) -> int:
     return removed
 
 
-async def close_practice(db: AsyncSession, actor: Actor, practice_id: str, *, confirm_name: str) -> Practice:
+async def close_practice(
+    db: AsyncSession, authorizer: DriveAuthorizer, actor: Actor, practice_id: str, *, confirm_name: str
+) -> Practice:
     practice = await _confirmed_practice(db, practice_id, confirm_name, verb="close")
     if practice.status not in CLOSABLE_STATUSES:
         raise Conflict("end or block the practice before closing it")
@@ -108,22 +112,23 @@ async def close_practice(db: AsyncSession, actor: Actor, practice_id: str, *, co
     if practice.combined_billing:
         raise Conflict("take the practice out of combined billing before closing it")
     await _end_memberships(db, actor, practice.id)
-    await end_drive_connections(db, practice.id)
+    grants = await end_drive_connections(db, practice.id)
     open_requests = select(AddendumRequest).where(
         AddendumRequest.practice_id == practice.id, AddendumRequest.status == "sent"
     )
     for request in (await db.scalars(open_requests.order_by(AddendumRequest.created_at))).all():
         await cancel_open_request(db, request)
-    queued = select(Note.id).where(Note.practice_id == practice.id)
+    practice_notes = select(Note.id).where(Note.practice_id == practice.id)
     await db.execute(
         update(Analysis)
-        .where(Analysis.status == "queued", Analysis.note_id.in_(queued))
+        .where(Analysis.status.in_((QUEUED, RUNNING)), Analysis.note_id.in_(practice_notes))
         .values(status="superseded")
         .execution_options(synchronize_session=False)
     )
     practice.status, practice.closed_at, practice.closed_by = "closed", utcnow(), actor.user.id
     record_activity(db, actor, PRACTICE_CLOSED, practice_id=practice.id, detail=practice.name)
     await db.commit()
+    await revoke_grants(authorizer, grants)
     return practice
 
 
