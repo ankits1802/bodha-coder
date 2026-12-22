@@ -40,5 +40,5 @@ export function pricingJsonLd(catalog: PlanCatalog, pageUrl: string): JsonLd {
 }
 
 export function scriptSafeJson(value: unknown): string {
-  return JSON.stringify(value).replace(/</g, "\u003c");
+  return JSON.stringify(value).replace(/</g, "\\u003c");
 }
