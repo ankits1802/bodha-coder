@@ -1053,9 +1053,11 @@ runbook that stops reading (Two plans and its follow-up, above) stops both.
 ### Backups and the restore drill
 
 - RDS: automated backups (point in time) plus an AWS Backup plan that keeps a monthly snapshot for
-  seven years, copied to a vault in a separate backup account and region with Vault Lock.
-- S3: versioning and the lifecycle above; replicate the bucket to the backup account
-  (SSE-KMS replication with the destination key) where the records policy requires a second copy.
+  seven years in one vault with Vault Lock, in the production account and region. No copy goes to another
+  account or region.
+- S3: versioning, object lock and the lifecycle above. The bucket is not replicated.
+- A second copy in a separate account and region is not set up. It needs a destination vault and key, a
+  `copy_action` in `infra/tofu/modules/data/retention.tf` and SSE-KMS replication of the bucket.
 - Every quarter, and after any change to the database setup, run a restore drill and record the
   result (restore time against the four-hour target, data loss against the five-minute target).
   The restored copy holds PHI, so it lives in an isolated recovery VPC in the production account,
