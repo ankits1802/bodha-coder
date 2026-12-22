@@ -5,8 +5,8 @@ import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
 
+from app.adapters import documents
 from app.adapters.ocr import OcrRefused, OcrUnavailable, PageLines, PageReader
-from app.adapters.pdf_pages import page_pdf
 from app.adapters.pdf_text import DocumentUnreadable
 from app.ai.contracts import ModelClient, PdfLayer, ReviewInputs, ReviewOutcome
 from app.ai.page_transcripts import with_words
@@ -67,7 +67,7 @@ async def _read_page(
 ) -> None:
     async with slots:
         try:
-            page = await asyncio.to_thread(page_pdf, pdf, number)
+            page = await documents.page_pdf(pdf, number)
             text = page_text(await reader.read_page(page))
         except (DocumentUnreadable, OcrRefused, ValueError):
             return

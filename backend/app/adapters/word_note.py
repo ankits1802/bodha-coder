@@ -10,6 +10,7 @@ from lxml import etree
 from reportlab.platypus.doctemplate import LayoutError
 
 from app.adapters.note_pdf import NOTE_TITLE
+from app.adapters.note_types import DOCX_SUFFIX, DOCX_TYPE
 from app.adapters.pdf_writer import PdfBlock, PdfDocument, PdfTable, PdfText, render_pdf
 from app.adapters.safe_xml import UnsafeXml, parse_xml, tag
 
@@ -23,8 +24,6 @@ __all__ = [
     "word_note_pdf",
 ]
 
-DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-DOCX_SUFFIX = ".docx"
 ZIP_MAGIC = b"PK\x03\x04"
 CFB_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 ENCRYPTED_STREAM = "EncryptedPackage".encode("utf-16-le")

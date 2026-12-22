@@ -31,7 +31,7 @@ class TextractPageReader:
         return TEXTRACT
 
     async def read_page(self, page_pdf: bytes) -> PageLines:
-        await asyncio.to_thread(check_page_pdf, page_pdf)
+        await check_page_pdf(page_pdf)
         answer = await asyncio.to_thread(self._detect, page_pdf)
         return page_lines(answer.get("Blocks") or [])
 

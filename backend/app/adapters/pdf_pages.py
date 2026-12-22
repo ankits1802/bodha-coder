@@ -6,7 +6,7 @@ from io import BytesIO
 
 from pypdf import PageObject, PdfReader, PdfWriter
 
-from app.adapters.pdf_text import BROKEN_PDF, MIN_TEXT_LAYER_CHARS, guarded_read, opened_pdf
+from app.adapters.pdf_text import BROKEN_PDF, MIN_TEXT_LAYER_CHARS, guarded_read, limited_page_texts, opened_pdf
 from app.ai.contracts import PdfLayer
 
 __all__ = ["PdfPages", "page_count", "page_pdf", "pdf_layer", "pdf_pages"]
@@ -21,7 +21,7 @@ class PdfPages:
 
 
 def pdf_pages(pdf: bytes) -> PdfPages:
-    texts = guarded_read(lambda: [(page.extract_text() or "").strip() for page in opened_pdf(pdf).pages])
+    texts = guarded_read(lambda: [text.strip() for text in limited_page_texts(opened_pdf(pdf))])
     lacking = tuple(number for number, text in enumerate(texts, start=1) if len(text) < MIN_TEXT_LAYER_CHARS)
     return PdfPages(len(texts), lacking)
 
@@ -42,7 +42,7 @@ def page_pdf(pdf: bytes, number: int) -> bytes:
 
 
 def _layer(reader: PdfReader) -> PdfLayer:
-    pages = tuple(page.extract_text() or "" for page in reader.pages)
+    pages = tuple(limited_page_texts(reader))
     scanned = tuple(
         number
         for number, (page, text) in enumerate(zip(reader.pages, pages, strict=True), start=1)

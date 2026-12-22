@@ -139,13 +139,19 @@ async def read_files(
 
 
 async def read_unread(
-    db: AsyncSession, reader: FieldReader | None, practice: Practice, files: Sequence[SentFile], *, deadline: Deadline
+    db: AsyncSession,
+    reader: FieldReader | None,
+    practice: Practice,
+    files: Sequence[SentFile],
+    *,
+    deadline: Deadline,
+    until: Deadline | None = None,
 ) -> None:
     if reader is None:
         return
     unread = await unread_digests(db, practice.id, {file.sha256 for file in files})
     sent = [
-        FileToRead(file.name, file.sha256, await asyncio.to_thread(page_texts, file.data))
+        FileToRead(file.name, file.sha256, await page_texts(file.data, until=until))
         for file in files
         if file.sha256 in unread
     ]

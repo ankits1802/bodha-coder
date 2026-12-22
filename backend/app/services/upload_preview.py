@@ -22,7 +22,7 @@ from app.core.roles import NOTE_READERS
 from app.services.audit_log import record_access
 from app.services.file_reads import FieldReader, FileToRead, read_files
 from app.services.held_files import held_digests
-from app.services.note_files import read_note_file, readable_page_texts
+from app.services.note_files import REQUEST_READING_SECONDS, read_note_file, readable_page_texts
 from app.services.payer_matching import PayerRef, confident_payer, payer_of, payer_refs
 from app.services.practice_directory import active_places, active_providers, field_lists
 from app.services.same_visits import SameVisit, Visit, same_day_notes
@@ -83,7 +83,8 @@ async def preview_files(
         raise Invalid("add at least one note")
     if len(sent) > UPLOAD_REQUEST_FILES:
         raise Invalid(f"add at most {UPLOAD_REQUEST_FILES} notes at a time")
-    files = [replace(file, data=(await read_note_file(file.name, file.data)).pdf) for file in sent]
+    until = Deadline.after(REQUEST_READING_SECONDS)
+    files = [replace(file, data=(await read_note_file(file.name, file.data, until=until)).pdf) for file in sent]
     directory = Directory(
         await active_providers(db, actor.practice_id),
         await active_places(db),
@@ -93,7 +94,8 @@ async def preview_files(
     )
     held = await held_digests(db, actor.practice_id, [file.sha256 for file in files], project_id=project_id)
     await db.commit()
-    answers = await _read(db, files, directory, readers, practice_id=actor.practice_id)
+    texts = [await readable_page_texts(file.name, file.data, until=until) for file in files]
+    answers = await _read(db, files, texts, directory, readers, practice_id=actor.practice_id)
     pages = [_placement(file, answer, directory) for file, answer in zip(files, answers, strict=True)]
     seen = await same_day_notes(db, actor.practice_id, [page.visit for page in pages])
     shown = _named_visits if actor.role in NOTE_READERS else _visit_flag
@@ -108,9 +110,14 @@ async def preview_files(
 
 
 async def _read(
-    db: AsyncSession, files: Sequence[PreviewFile], directory: Directory, readers: Readers, *, practice_id: str
+    db: AsyncSession,
+    files: Sequence[PreviewFile],
+    texts: Sequence[tuple[str, ...]],
+    directory: Directory,
+    readers: Readers,
+    *,
+    practice_id: str,
 ) -> list[FileFieldsAnswer | None]:
-    texts = [await asyncio.to_thread(readable_page_texts, file.name, file.data) for file in files]
     scanning = readers.deadline.sooner_by(get_settings().file_read_timeout_seconds)
     scanner = page_scanner(readers.pages, deadline=scanning)
     pages = await asyncio.gather(

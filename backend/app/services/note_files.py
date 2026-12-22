@@ -1,13 +1,29 @@
 from __future__ import annotations
 
-import asyncio
 import math
 from dataclasses import dataclass
 
+from app.adapters import documents
+from app.adapters.note_types import (
+    DOCX_SUFFIX,
+    DOCX_TYPE,
+    NOTE_FILE_TYPES,
+    NOTE_SUFFIXES,
+    PDF_SUFFIX,
+    PDF_TYPE,
+    is_note_file,
+)
 from app.adapters.object_store import ObjectStore
-from app.adapters.pdf_text import DocumentProtected, DocumentUnreadable, read_page_texts
-from app.adapters.word_note import DOCX_SUFFIX, DOCX_TYPE, WordRefused, is_word_container, word_note_pdf
+from app.adapters.pdf_text import (
+    DocumentProtected,
+    DocumentTooLarge,
+    DocumentTooLong,
+    DocumentTooSlow,
+    DocumentUnreadable,
+)
+from app.adapters.word_note import WordRefused, is_word_container
 from app.core.config import MEGABYTE, get_settings
+from app.core.deadlines import Deadline
 from app.core.errors import Invalid
 from app.models import Note
 
@@ -20,13 +36,13 @@ __all__ = [
     "PDF_MAGIC",
     "PDF_SUFFIX",
     "PDF_TYPE",
+    "REQUEST_READING_SECONDS",
     "NoteFile",
     "ServedDocument",
     "check_pdf",
     "check_size",
     "is_note_file",
     "megabytes",
-    "note_file",
     "page_texts",
     "readable_page_texts",
     "read_note_file",
@@ -34,13 +50,17 @@ __all__ = [
 ]
 
 PDF_MAGIC = b"%PDF"
-PDF_TYPE = "application/pdf"
-PDF_SUFFIX = ".pdf"
-NOTE_SUFFIXES = (PDF_SUFFIX, DOCX_SUFFIX)
-NOTE_FILE_TYPES = (PDF_TYPE, DOCX_TYPE)
 ONLY_NOTE_FILES = "only PDF and Word (.docx) files are read"
 PDF_PROTECTED = "is password protected; save it without a password"
 PDF_UNREADABLE = "is not a readable PDF"
+WORD_UNREADABLE = "is not a readable Word (.docx) file"
+REFUSED_WORDS = {
+    DocumentProtected: PDF_PROTECTED,
+    DocumentTooLong: "is too long to read",
+    DocumentTooSlow: "takes too long to read",
+    DocumentTooLarge: "needs too much memory to read",
+}
+REQUEST_READING_SECONDS = 180
 TENTHS = 10
 
 
@@ -56,42 +76,34 @@ class ServedDocument:
     file_name: str
 
 
-def is_note_file(name: str, content_type: str = "") -> bool:
-    return content_type.strip().lower() in NOTE_FILE_TYPES or name.lower().endswith(NOTE_SUFFIXES)
-
-
-def note_file(name: str, data: bytes) -> NoteFile:
+async def read_note_file(name: str, data: bytes, *, until: Deadline | None = None) -> NoteFile:
     check_size(name, data)
     if data.startswith(PDF_MAGIC):
         return NoteFile(data, None)
     if not is_word_container(data):
         raise Invalid(f"{name} is not a PDF or a Word (.docx) file")
     try:
-        pdf = word_note_pdf(data)
+        pdf = await documents.word_pdf(data, until=until)
     except WordRefused as error:
         raise Invalid(f"{name} {error}") from error
+    except DocumentUnreadable as error:
+        raise Invalid(f"{name} {REFUSED_WORDS.get(type(error), WORD_UNREADABLE)}") from error
     _check_word_pdf(name, data, pdf)
     return NoteFile(pdf, data)
 
 
-async def read_note_file(name: str, data: bytes) -> NoteFile:
-    return await asyncio.to_thread(note_file, name, data)
-
-
-def page_texts(data: bytes) -> tuple[str, ...]:
+async def page_texts(data: bytes, *, until: Deadline | None = None) -> tuple[str, ...]:
     try:
-        return read_page_texts(data)
+        return await documents.page_texts(data, until=until)
     except DocumentUnreadable:
         return ()
 
 
-def readable_page_texts(name: str, data: bytes) -> tuple[str, ...]:
+async def readable_page_texts(name: str, data: bytes, *, until: Deadline | None = None) -> tuple[str, ...]:
     try:
-        return read_page_texts(data)
-    except DocumentProtected as error:
-        raise Invalid(f"{name} {PDF_PROTECTED}") from error
+        return await documents.page_texts(data, until=until)
     except DocumentUnreadable as error:
-        raise Invalid(f"{name} {PDF_UNREADABLE}") from error
+        raise Invalid(f"{name} {REFUSED_WORDS.get(type(error), PDF_UNREADABLE)}") from error
 
 
 async def served_pdf(store: ObjectStore, note: Note) -> ServedDocument:

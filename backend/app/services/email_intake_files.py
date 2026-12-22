@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import hashlib
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -181,7 +180,7 @@ async def _received(attachment: Attachment, scanner: PageScanner | None) -> Rece
     problem = file_problem(file)
     if problem is not None:
         return ReceivedFile(name, file, (), problem)
-    pages = await with_scanned_text(file.data, await asyncio.to_thread(page_texts, file.data), scanner)
+    pages = await with_scanned_text(file.data, await page_texts(file.data), scanner)
     return ReceivedFile(name, file, tuple(pages), None)
 
 

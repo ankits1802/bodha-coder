@@ -17,8 +17,8 @@ from load_plan import (
     visit_plan,
 )
 
+from app.adapters.pdf_text import read_page_texts
 from app.codes.service_dates import service_date_gap
-from app.services.note_files import page_texts
 
 TODAY = date(2026, 12, 16)
 PROVIDER = "Loadtest Provider"
@@ -93,7 +93,7 @@ def test_details_name_each_file_with_its_own_date_and_codes() -> None:
 def test_the_file_name_and_page_carry_the_planned_visit() -> None:
     visit = visit_plan(10_000, service_days(TODAY, 4))[1234]
     date_part, patient_part, code_part, marker_part = file_name(visit).removesuffix(".pdf").split(" - ")
-    text = " ".join(" ".join(page_texts(note_pdf(note_text(visit, PROVIDER)))).split())
+    text = " ".join(" ".join(read_page_texts(note_pdf(note_text(visit, PROVIDER)))).split())
 
     assert date.fromisoformat(date_part) == visit.service_date
     assert patient_part == f"{visit.last} {visit.first}".upper()

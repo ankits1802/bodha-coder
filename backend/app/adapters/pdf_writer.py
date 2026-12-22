@@ -32,6 +32,7 @@ __all__ = [
     "PdfTable",
     "PdfText",
     "UnreadableImage",
+    "bounded_texts",
     "image_size",
     "render_pdf",
 ]
@@ -49,6 +50,8 @@ FRAME_WIDTH = LETTER[0] - 2 * MARGIN
 FACT_LABEL_WIDTH = 1.9 * inch
 IMAGE_WIDTH = 3 * inch
 IMAGE_HEIGHT = 1.25 * inch
+PARAGRAPH_CHARACTERS = 20_000
+PARAGRAPH_LINES = 500
 
 
 @dataclass(frozen=True)
@@ -176,11 +179,28 @@ def _paragraph(text: str, style: ParagraphStyle) -> Paragraph:
     return Paragraph(escape(text).replace("\n", "<br/>"), style)
 
 
+def bounded_texts(text: str) -> list[str]:
+    lines = text.split("\n")
+    groups = ["\n".join(lines[at : at + PARAGRAPH_LINES]) for at in range(0, len(lines), PARAGRAPH_LINES)]
+    return [part for group in groups for part in _within_length(group)]
+
+
+def _within_length(text: str) -> list[str]:
+    parts: list[str] = []
+    start = 0
+    while len(text) - start > PARAGRAPH_CHARACTERS:
+        most = start + PARAGRAPH_CHARACTERS
+        gap = max(text.rfind("\n", start + 1, most), 0) or max(text.rfind(" ", start + 1, most), 0)
+        parts.append(text[start : gap or most])
+        start = gap + 1 if gap else most
+    return [*parts, text[start:]]
+
+
 def _flowables(block: PdfBlock) -> list[Flowable]:
     if isinstance(block, PdfHeading):
         return [_paragraph(block.text, STYLES[block.level])]
     if isinstance(block, PdfText):
-        return [_paragraph(block.text, STYLES[block.tone])]
+        return [_paragraph(part, STYLES[block.tone]) for part in bounded_texts(block.text)]
     if isinstance(block, PdfFacts):
         rows = [[_paragraph(label, STYLES["label"]), _paragraph(value, STYLES["body"])] for label, value in block.rows]
         return [_table(rows, (FACT_LABEL_WIDTH, FRAME_WIDTH - FACT_LABEL_WIDTH), header=False), Spacer(1, 6)]

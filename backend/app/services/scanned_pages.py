@@ -1,15 +1,14 @@
 from __future__ import annotations
 
-import asyncio
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters import documents
 from app.adapters.object_store import ObjectStore, note_words_key
 from app.adapters.ocr import OcrRefused, PageLines, PageReader
-from app.adapters.pdf_pages import page_pdf, pdf_pages
 from app.adapters.pdf_text import DocumentUnreadable
 from app.core.db import exclusive_job
 from app.models import CLOSED_STATUSES, Note, OcrRun, Practice, new_id
@@ -119,7 +118,7 @@ async def _new_run(store: ObjectStore, reader: PageReader, document: NoteDocumen
         return _ended(run, OCR_REFUSED)
     pdf = await store.get(document.file_key)
     try:
-        lacking = (await asyncio.to_thread(pdf_pages, pdf)).without_text
+        lacking = (await documents.pdf_pages(pdf)).without_text
     except DocumentUnreadable:
         return _ended(run, OCR_REFUSED)
     if not lacking:
@@ -144,7 +143,7 @@ async def _read_pages(pdf: bytes, numbers: tuple[int, ...], reader: PageReader) 
     lines: dict[int, PageLines] = {}
     for number in numbers[:OCR_PAGE_CAP]:
         try:
-            page = await asyncio.to_thread(page_pdf, pdf, number)
+            page = await documents.page_pdf(pdf, number)
             lines[number] = await reader.read_page(page)
         except (DocumentUnreadable, OcrRefused):
             continue

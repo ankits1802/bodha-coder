@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import base64
 import codecs
 import hashlib
@@ -11,9 +10,9 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters import documents
 from app.adapters.fhir_client import FhirClient, FhirMissing, FhirRefused, ForeignLink, decoded_data
 from app.adapters.guarded_http import TooLarge
-from app.adapters.note_pdf import html_text, text_note_pdf
 from app.adapters.object_store import ObjectStore
 from app.adapters.smart_backend import BadAnswer
 from app.codes.service_dates import service_date_gap
@@ -201,7 +200,7 @@ async def _note_file(shelf: Shelf, attachment: Attachment) -> NoteFile:
             raise Refusal("file_refused") from error
     text = data.decode(_charset(attachment), errors="replace")
     try:
-        return NoteFile(await asyncio.to_thread(text_note_pdf, html_text(text) if media_type == HTML else text), None)
+        return NoteFile(await documents.text_pdf(text, html=media_type == HTML), None)
     except ValueError as error:
         raise Refusal("file_refused") from error
 

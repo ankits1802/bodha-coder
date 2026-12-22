@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-import asyncio
 import math
 from dataclasses import dataclass
 
-from app.adapters.pdf_pages import page_count
+from app.adapters import documents
 from app.ai.errors import ModelTooLong
 from app.core.config import get_settings
 
@@ -51,7 +50,7 @@ def too_long_reason(size: ReadingSize, limits: ReadingLimits) -> str | None:
 
 async def refuse_too_long(text: str | None, pdf: bytes) -> None:
     settings = get_settings()
-    size = reading_size(text, await asyncio.to_thread(page_count, pdf))
+    size = reading_size(text, await documents.page_count(pdf))
     reason = too_long_reason(size, ReadingLimits(settings.gemini_pdf_pages, settings.gemini_input_tokens))
     if reason is not None:
         raise ModelTooLong(reason)
