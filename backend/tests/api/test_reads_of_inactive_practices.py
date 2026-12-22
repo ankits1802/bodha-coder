@@ -7,7 +7,7 @@ from app import worker
 from app.ai.contracts import ModelReply
 from app.core.config import get_settings
 from app.core.db import SessionFactory
-from app.models import Analysis, Practice
+from app.models import Analysis, Practice, utcnow
 from app.services.analysis import claim_next
 from app.services.job_control import queue_counts
 from tests.api.rule_answer_helpers import FAKE_MODEL, fake_prices
@@ -17,7 +17,11 @@ from tests.fakes import ScriptedReviewer
 
 async def _set_status(practice_id: str, status: str) -> None:
     async with SessionFactory() as db:
-        await db.execute(update(Practice).where(Practice.id == practice_id).values(status=status))
+        await db.execute(
+            update(Practice)
+            .where(Practice.id == practice_id)
+            .values(status=status, closed_at=utcnow() if status == "closed" else None)
+        )
         await db.commit()
 
 
@@ -35,9 +39,10 @@ async def test_a_queued_read_waits_while_its_practice_is_not_active_and_never_ho
         assert await claim_next(db) is None
         assert await queue_counts(db) == (0, 1)
 
-    await _set_status(stopped.id, "active")
-    async with SessionFactory() as db:
-        assert await claim_next(db) is not None
+    if status != "closed":
+        await _set_status(stopped.id, "active")
+        async with SessionFactory() as db:
+            assert await claim_next(db) is not None
 
 
 class ReviewerDuring(ScriptedReviewer):

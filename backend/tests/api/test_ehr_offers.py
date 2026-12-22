@@ -29,7 +29,14 @@ async def _add_provider(harness, practice, npi: str) -> None:
     saved = await harness.client.post(
         "/api/providers",
         headers=practice.admin,
-        json={"name": "Dana Okafor", "credential": "MD", "npi": npi, "place_code": "11", "active": True},
+        json={
+            "name": "Dana Okafor",
+            "credential": "MD",
+            "npi": npi,
+            "place_code": "11",
+            "email": "dana@lakeside.example.com",
+            "active": True,
+        },
     )
     assert saved.status_code == 200, saved.text
 
