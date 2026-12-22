@@ -11,6 +11,7 @@ from app.api.responses.base import ExactRoute
 from app.api.wiring import (
     Mail,
     RefreshCookie,
+    challenge_body,
     clear_refresh_cookie,
     client_of,
     sign_in_body,
@@ -21,7 +22,7 @@ from app.core.db import SessionFactory
 from app.core.deps import Actor, Db, session_actor
 from app.core.errors import Unauthorized
 from app.core.realms import CurrentSite
-from app.services import auth, password_reset
+from app.services import auth, password_reset, two_step_sign_in
 
 router = APIRouter(prefix="/auth", tags=["auth"], route_class=ExactRoute)
 
@@ -34,13 +35,14 @@ async def login(body: LoginBody, request: Request, response: Response, db: Db, s
 
 @router.post("/mfa/setup", response_model=MfaEnrolment)
 async def mfa_setup(body: MfaStartBody, db: Db, site: CurrentSite) -> dict[str, str]:
-    enrolment = await auth.mfa_enrol(db, body.mfa_token, site.realms)
+    enrolment = await two_step_sign_in.mfa_enrol(db, body.mfa_token, site.realms)
     return {"secret": enrolment.secret, "uri": enrolment.uri, "qr_image": enrolment.qr_image}
 
 
 @router.post("/mfa/verify", response_model=SignedIn)
 async def mfa_verify(body: MfaBody, request: Request, response: Response, db: Db, site: CurrentSite) -> dict[str, Any]:
-    tokens = await auth.mfa_verify(db, body.mfa_token, body.code, realms=site.realms, client=client_of(request))
+    client = client_of(request)
+    tokens = await two_step_sign_in.mfa_verify(db, body.mfa_token, body.code, realms=site.realms, client=client)
     return await signed_in_body(db, response, tokens)
 
 
@@ -49,8 +51,20 @@ async def mfa_recover(
     body: RecoveryBody, request: Request, response: Response, db: Db, site: CurrentSite
 ) -> dict[str, Any]:
     client = client_of(request)
-    tokens = await auth.mfa_recover(db, body.mfa_token, body.recovery_code, realms=site.realms, client=client)
+    tokens = await two_step_sign_in.mfa_recover(
+        db, body.mfa_token, body.recovery_code, realms=site.realms, client=client
+    )
     return await signed_in_body(db, response, tokens)
+
+
+@router.post("/mfa/new-phone", response_model=MfaChallenge)
+async def mfa_new_phone(body: RecoveryBody, request: Request, db: Db, site: CurrentSite) -> dict[str, Any]:
+    client = client_of(request)
+    return challenge_body(
+        await two_step_sign_in.start_new_phone(
+            db, body.mfa_token, body.recovery_code, realms=site.realms, client=client
+        )
+    )
 
 
 @router.post("/refresh", response_model=SignedIn)

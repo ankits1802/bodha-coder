@@ -15,6 +15,7 @@ interface RecoveryCodeFormProps {
   pending: boolean;
   error: string | null;
   onSubmit: (recoveryCode: string) => void;
+  onNewPhone: (recoveryCode: string) => void;
   onCancel: () => void;
   alternative: Alternative;
 }
@@ -23,15 +24,20 @@ function characterCount(text: string): number {
   return text.replace(/[\s-]/g, "").length;
 }
 
-export function RecoveryCodeForm({ pending, error, onSubmit, onCancel, alternative }: RecoveryCodeFormProps) {
+export function RecoveryCodeForm({ pending, error, onSubmit, onNewPhone, onCancel, alternative }: RecoveryCodeFormProps) {
   const [code, setCode] = useState("");
   const [incomplete, setIncomplete] = useState(false);
 
-  function submit(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault();
+  function use(send: (recoveryCode: string) => void): void {
+    if (pending) return;
     const ready = characterCount(code) === RECOVERY_CODE_CHARACTERS;
     setIncomplete(!ready);
-    if (ready) onSubmit(code.trim());
+    if (ready) send(code.trim());
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    use(onSubmit);
   }
 
   return (
@@ -56,6 +62,7 @@ export function RecoveryCodeForm({ pending, error, onSubmit, onCancel, alternati
         {SIGN_IN_TEXT.verify}
       </Button>
       <div className="flex flex-col items-center gap-1">
+        <QuietButton onClick={() => use(onNewPhone)}>{SIGN_IN_TEXT.newPhone}</QuietButton>
         <QuietButton onClick={alternative.onSelect}>{alternative.label}</QuietButton>
         <QuietButton onClick={onCancel}>{SIGN_IN_TEXT.differentAccount}</QuietButton>
       </div>

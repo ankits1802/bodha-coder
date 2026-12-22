@@ -12,10 +12,14 @@ export interface Submission {
   onSubmit: (value: string) => void;
 }
 
+interface RecoverySubmission extends Submission {
+  onNewPhone: (recoveryCode: string) => void;
+}
+
 interface MfaVerifyProps {
   email: string | null;
   code: Submission;
-  recovery: Submission;
+  recovery: RecoverySubmission;
   onCancel: () => void;
 }
 

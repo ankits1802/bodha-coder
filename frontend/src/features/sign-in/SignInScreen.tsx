@@ -72,9 +72,9 @@ export function SignInScreen() {
             onSubmit: (code) => void flow.submitCode(step.mfaToken, code),
           }}
           recovery={{
-            pending: flow.recover.pending,
-            error: flow.recover.error,
+            ...flow.recovery,
             onSubmit: (code) => void flow.submitRecoveryCode(step.mfaToken, code),
+            onNewPhone: (code) => void flow.setUpNewPhone(step.mfaToken, code),
           }}
           onCancel={flow.restart}
         />

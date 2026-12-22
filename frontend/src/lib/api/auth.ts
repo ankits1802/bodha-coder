@@ -51,6 +51,13 @@ export function recoverMfa(mfaToken: string, recoveryCode: string): Promise<Sign
   });
 }
 
+export function startNewPhone(mfaToken: string, recoveryCode: string): Promise<MfaChallenge> {
+  return request<MfaChallenge>("/api/auth/mfa/new-phone", {
+    body: { mfa_token: mfaToken, recovery_code: recoveryCode },
+    auth: "none",
+  });
+}
+
 export function getSignInProviders(): Promise<SignInProviders> {
   return request<SignInProviders>("/api/auth/providers", { auth: "none" });
 }

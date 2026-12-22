@@ -33,6 +33,20 @@ practices, of members with an address at that domain, so a session begun with a 
 People who already signed in through the identity provider sign in once more, because a session does not say how it
 began. Test sign-in now says whether an account exists only for an address at one of the owner's own domains.
 
+### A new phone
+
+A recovery code can now set up a new phone. On the recovery-code step, **Set up a new phone** sends the code to
+`POST /api/auth/mfa/new-phone`, which uses it up and answers a setup step whose signed token says it is for a new
+phone. The setup secret comes from that token and is stored only when a code from the new phone verifies
+(`services/two_step_sign_in.py`), so the old phone keeps working if the person stops half way. Finishing gives ten new
+recovery codes, stops the old ones and ends every other session.
+
+An admin still cannot reset two-step for someone who also works elsewhere or belongs to an organization
+([0037](0037-multi-practice-membership.md), [0140](0140-security-audit-fixes.md)), and nobody could for HQ. Support
+now has `python -m app.scripts.clear_two_step`, run after identifying the person (OPERATIONS). It turns two-step off,
+stops the recovery codes, ends the sessions and is recorded as Bodha support in the access log of each practice the
+person has joined and in HQ activity.
+
 ### A person with no practice left
 
 Someone who left, was removed from, or saw the closing of their last practice still has an account. Signing in with

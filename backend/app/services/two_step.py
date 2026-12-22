@@ -26,6 +26,15 @@ def accept_code(user: User, code: str) -> bool:
     return True
 
 
+def replace_secret(user: User, setup_token: str, code: str) -> bool:
+    secret = mfa_setup_secret(setup_token)
+    step = mfa_step_for(secret, code.strip(), after=None)
+    if step is None:
+        return False
+    user.mfa_secret, user.mfa_last_step = seal_mfa_secret(secret), step
+    return True
+
+
 def forget_two_step(user: User) -> None:
     user.mfa_enabled, user.mfa_secret, user.mfa_last_step = False, None, None
 

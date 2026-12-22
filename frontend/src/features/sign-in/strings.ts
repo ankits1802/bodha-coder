@@ -22,6 +22,7 @@ export const SIGN_IN_TEXT = {
   differentAccount: "Use a different account",
   useRecoveryCode: "Use a recovery code",
   useSixDigits: "Use the 6-digit code",
+  newPhone: "Set up a new phone",
   recoveryLabel: "Recovery code",
   incompleteRecoveryCode: "Enter all 16 characters.",
   codesTitle: "Save your recovery codes",
