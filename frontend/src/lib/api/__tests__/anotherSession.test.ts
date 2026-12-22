@@ -22,18 +22,18 @@ async function freshTab() {
 const ANOTHER_PRACTICE: User = { ...CODER, practice: CODER.practice && { ...CODER.practice, id: "practice-2", name: "Hillside Family Care" } };
 const ANOTHER_PERSON: User = { ...CODER, id: "user-2", name: "Omar Haddad", email: "omar.haddad@example.com" };
 
+beforeEach(() => {
+  fetchMock.mockReset();
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  Reflect.deleteProperty(navigator, "locks");
+});
+
 describe("a session renewed for someone else", () => {
-  beforeEach(() => {
-    fetchMock.mockReset();
-    vi.stubGlobal("fetch", fetchMock);
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-    Reflect.deleteProperty(navigator, "locks");
-  });
-
   it.each([
     ["another practice", ANOTHER_PRACTICE],
     ["another person", ANOTHER_PERSON],

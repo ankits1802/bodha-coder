@@ -29,7 +29,9 @@ function typeEmail(email: string): void {
 }
 
 describe("CredentialsForm with single sign-on", () => {
-  beforeEach(() => vi.mocked(discoverSso).mockReset());
+  beforeEach(() => {
+    vi.mocked(discoverSso).mockReset();
+  });
 
   it("sends a domain that requires single sign-on to the identity provider", async () => {
     vi.mocked(discoverSso).mockResolvedValue({ mode: "required", start_url: START });

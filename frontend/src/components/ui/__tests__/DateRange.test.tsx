@@ -42,15 +42,15 @@ describe("DateRange", () => {
     expect(screen.getByRole("button", { name: "Monday 9 November 2026" })).toBeDisabled();
   });
 
-  it("refuses a typed end before the start and passes on a valid one", () => {
+  it("lets go of the end when the one typed is before the start, and passes on a valid one", () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
     const end = screen.getByRole("textbox", { name: "To" });
     fireEvent.change(end, { target: { value: "5 Nov 2026" } });
     fireEvent.blur(end);
     expect(end).toHaveAttribute("aria-invalid", "true");
-    expect(onChange).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenLastCalledWith({ start: "2026-11-10", end: null });
     fireEvent.change(end, { target: { value: "24 Nov 2026" } });
-    expect(onChange).toHaveBeenCalledWith({ start: "2026-11-10", end: "2026-11-24" });
+    expect(onChange).toHaveBeenLastCalledWith({ start: "2026-11-10", end: "2026-11-24" });
   });
 });

@@ -96,7 +96,7 @@ describe("tourStepsFor", () => {
     });
     expect(byKey.get("billing")).toMatchObject({ title: "Billing", target: "/billing", path: "/billing" });
     expect(byKey.get("decide")).toMatchObject({ title: "Accept or keep", target: null, path: "/queue" });
-    expect(byKey.get("ask")).toMatchObject({ title: "Questions", target: null, path: "/queue" });
+    expect(byKey.get("ask")).toMatchObject({ title: "To fix", target: null, path: "/queue" });
     expect(byKey.get("accessLog")).toMatchObject({ title: "Access log", target: "/insights", path: "/insights/access-log" });
     expect(byKey.get("search")).toMatchObject({ title: "Search", target: "search", path: null });
     expect(byKey.get("help")).toMatchObject({ title: "Help", target: "/help", path: "/help" });

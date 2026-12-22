@@ -5,7 +5,11 @@ import { ApiError } from "@/lib/api/errors";
 import { approveNotes, reopenNotes } from "@/lib/api/notes";
 import { useQueueActions } from "../useQueueActions";
 
-vi.mock("@/lib/api/notes", () => ({ approveNotes: vi.fn(), reopenNotes: vi.fn() }));
+vi.mock("@/lib/api/notes", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/notes")>()),
+  approveNotes: vi.fn(),
+  reopenNotes: vi.fn(),
+}));
 
 describe("undoing a bulk approval", () => {
   it("says why it did not work after the queue is left", async () => {
