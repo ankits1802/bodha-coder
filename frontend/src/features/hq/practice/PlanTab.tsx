@@ -53,7 +53,7 @@ interface PlanTabProps {
 export function PlanTab({ practice, service, features, onChangeTier, onChecksSaved }: PlanTabProps) {
   return (
     <>
-      <ServiceUsageGrid usage={service} />
+      <ServiceUsageGrid usage={service} trial={practice.status === "trial"} />
       {onChangeTier ? (
         <div className="flex justify-end">
           <Button onClick={onChangeTier}>{HQ_TEXT.practice.service.change}</Button>

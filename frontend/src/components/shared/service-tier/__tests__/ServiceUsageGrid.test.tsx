@@ -36,6 +36,14 @@ describe("ServiceUsageGrid", () => {
     expect(grid).toHaveTextContent("$0.00");
   });
 
+  it("shows no amount for the charts of a trial, which nobody is billed for", () => {
+    render(<ServiceUsageGrid usage={{ ...COMPLETE, charts: 12, amount_cents: 600 }} trial />);
+
+    const grid = screen.getByRole("region", { name: "Service tier" });
+    expect(grid).toHaveTextContent("Free in your trial");
+    expect(grid).not.toHaveTextContent("$6.00");
+  });
+
   it("keeps showing Coding at its own rate for a practice still on it", () => {
     render(<ServiceUsageGrid usage={{ ...COMPLETE, tier: "coding", rate_cents: 20, default_rate_cents: 20 }} />);
 
