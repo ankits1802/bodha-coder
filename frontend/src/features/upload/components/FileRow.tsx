@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Td, Tr } from "@/components/ui/Table";
 import { notePath } from "@/lib/paths";
+import { canReach } from "@/lib/roles";
+import { useSession } from "@/lib/session/useSession";
 import { UPLOAD_TEXT } from "../strings";
 import { entryStatus, isLeftOut, sameVisitOf, type EntryEdit, type EntryStatus, type Placement, type References, type UploadEntry } from "../uploadEntries";
 import { FilePayerSelect } from "./FilePayerSelect";
@@ -25,15 +27,20 @@ const EDITABLE_COLUMNS = 4;
 const EDITABLE_LEFT_OUT: readonly EntryStatus[] = ["sameVisit", "noCodeSet"];
 
 function SameVisitNote({ entry }: { entry: UploadEntry }) {
+  const { user } = useSession();
   const held = sameVisitOf(entry);
   return (
     <Td className="align-top text-secondary">
       {held?.note_id && held.file_name ? (
         <>
           {UPLOAD_TEXT.row.sameVisitAs}{" "}
-          <Link href={notePath(held.note_id)} className="font-medium wrap-anywhere text-label underline underline-offset-2">
-            {held.file_name}
-          </Link>
+          {canReach(user, "queue") ? (
+            <Link href={notePath(held.note_id)} className="font-medium wrap-anywhere text-label underline underline-offset-2">
+              {held.file_name}
+            </Link>
+          ) : (
+            <span className="font-medium wrap-anywhere text-label">{held.file_name}</span>
+          )}
         </>
       ) : null}
     </Td>
