@@ -52,6 +52,14 @@ def note_document_revision_key(practice_id: str, note_id: str, revision: int) ->
     return f"practices/{practice_id}/notes/{note_id}/document-r{revision}.pdf"
 
 
+def source_file_key(practice_id: str, source_id: str) -> str:
+    return f"{practice_prefix(practice_id)}sources/{_object_id(source_id)}/original.pdf"
+
+
+def source_note_key(practice_id: str, source_id: str, revision: int, position: int) -> str:
+    return f"{practice_prefix(practice_id)}sources/{_object_id(source_id)}/r{revision}/note-{position}.pdf"
+
+
 def word_original_key(document_key: str) -> str:
     if not document_key.endswith(DOCUMENT_SUFFIX):
         raise ValueError(f"not a note document key: {document_key!r}")

@@ -47,6 +47,7 @@ from app.services.reminders import expire_requests
 from app.services.retention import purge_access_logs
 from app.services.rule_jobs import claim_rule_job, finish_rule_job
 from app.services.scanned_pages import OcrAttempts, give_up_on_pages, notes_awaiting_ocr, read_scanned_pages
+from app.services.source_reads import recover_stale_source_reads
 
 __all__ = [
     "JOB_CONNECTIONS",
@@ -169,7 +170,8 @@ async def recover_stale_once(settings: Settings) -> int:
         checks = await rule_check_runs.recover_stale_checks(
             db, older_than=older_than, max_attempts=settings.ai_max_attempts
         )
-        return reads + checks
+        sources = await recover_stale_source_reads(db, older_than=older_than, max_attempts=settings.ai_max_attempts)
+        return reads + checks + sources
 
 
 async def send_reminders_once(messenger: Messenger) -> bool:

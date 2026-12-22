@@ -94,14 +94,14 @@ def test_the_checks_of_the_migration_are_the_checks_of_the_models(monkeypatch):
         assert checks(fake.tables[model.__tablename__]) == checks(model.__table__.constraints)
 
 
-def test_a_split_its_parts_and_its_notes_are_append_only_and_only_the_state_of_a_file_changes(monkeypatch):
+def test_a_split_its_parts_and_its_notes_are_append_only_and_only_the_state_and_error_of_a_file_change(monkeypatch):
     _, fake = _upgraded(monkeypatch)
     statements = fake.bind.statements
 
     for table in ("source_splits", "source_parts", "source_notes"):
         assert any(f"bodha_append_only BEFORE UPDATE OR DELETE ON {table} " in found for found in statements)
         assert not any(found.startswith("GRANT UPDATE") and f" ON {table} " in found for found in statements)
-    assert "GRANT UPDATE (state) ON source_files TO bodha_runtime" in statements
+    assert "GRANT UPDATE (state, error) ON source_files TO bodha_runtime" in statements
 
 
 def test_a_purge_removes_the_links_to_notes_before_the_notes(monkeypatch):

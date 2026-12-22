@@ -123,6 +123,7 @@ def _create_files() -> None:
         _number("size_bytes"),
         _number("pages"),
         _text("state", 10),
+        _text("error", 300, nullable=True),
         _primary(FILES),
         _key(FILES, "practice_id", "practices"),
         _key(FILES, "project_id", "audit_projects"),
@@ -186,6 +187,7 @@ def _create_splits() -> None:
         _id("source_id"),
         _number("revision"),
         _text("reason", 8),
+        sa.Column("notes", JSONB(), nullable=False),
         _id("actor_id", nullable=True),
         _primary(SPLITS),
         _key(SPLITS, "practice_id", "practices"),
@@ -254,7 +256,7 @@ def _grant() -> None:
     if not _runtime_role_exists():
         return
     _run(f"GRANT SELECT, INSERT ON {', '.join((FILES, READS, *LEDGERS))} TO {RUNTIME_ROLE}")
-    _run(f"GRANT UPDATE (state) ON {FILES} TO {RUNTIME_ROLE}")
+    _run(f"GRANT UPDATE (state, error) ON {FILES} TO {RUNTIME_ROLE}")
     _run(f"GRANT UPDATE ({', '.join(READ_UPDATES)}) ON {READS} TO {RUNTIME_ROLE}")
 
 

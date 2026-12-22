@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.adapters.document_frames import Frame
@@ -18,6 +18,7 @@ __all__ = [
     "page_texts",
     "pdf_layer",
     "pdf_pages",
+    "split_pdf",
     "text_pdf",
     "word_pdf",
 ]
@@ -50,6 +51,10 @@ async def pdf_pages(pdf: bytes) -> PdfPages:
 
 async def page_pdf(pdf: bytes, number: int) -> bytes:
     return (await _run("page_pdf", pdf, {"number": number})).blobs[0]
+
+
+async def split_pdf(pdf: bytes, pages: Sequence[int]) -> bytes:
+    return (await _run("split_pdf", pdf, {"pages": list(pages)})).blobs[0]
 
 
 async def page_count(pdf: bytes) -> int:

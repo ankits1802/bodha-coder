@@ -10,6 +10,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore
+from app.adapters.ocr import PageReader
 from app.ai.contracts import BilledCode, ModelClient, ReviewInputs, ReviewOutcome
 from app.ai.prompts.payer import payer_record
 from app.codes.billing_codes import Code
@@ -71,6 +72,7 @@ class AnalysisDeps:
     icd: IcdCatalog
     prices: PriceBook
     fields: FieldReader | None = None
+    pages: PageReader | None = None
 
 
 async def request_analysis(db: AsyncSession, note: Note, *, reason: str) -> Analysis:

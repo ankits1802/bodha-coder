@@ -12,7 +12,7 @@ from app.ai.contracts import ModelClient, PdfLayer, ReviewInputs, ReviewOutcome
 from app.ai.page_transcripts import with_words
 from app.ai.transcription import SCAN_PAGE_CAP, pages_to_transcribe
 
-__all__ = ["OCR_READ_AT_ONCE", "OCR_READ_SECONDS", "page_text", "reading_scans", "with_page_text"]
+__all__ = ["OCR_READ_AT_ONCE", "OCR_READ_SECONDS", "page_text", "read_pages", "reading_scans", "with_page_text"]
 
 OCR_READ_AT_ONCE = 4
 OCR_READ_SECONDS = 120
@@ -36,7 +36,7 @@ async def with_page_text(inputs: ReviewInputs, reader: PageReader) -> ReviewInpu
     pages, layer = pages_to_transcribe(inputs), inputs.pdf_layer
     if not pages or layer is None or not inputs.pdf or len(pages) > SCAN_PAGE_CAP:
         return inputs
-    read = await _read_pages(inputs.pdf, pages, reader)
+    read = await read_pages(inputs.pdf, pages, reader)
     if not read:
         return inputs
     texts = tuple(with_words(text, read.get(number, "")) for number, text in enumerate(layer.pages, start=1))
@@ -48,11 +48,13 @@ def page_text(lines: PageLines) -> str:
     return "\n".join(" ".join(word.text for word in line) for line in lines).strip()
 
 
-async def _read_pages(pdf: bytes, pages: tuple[int, ...], reader: PageReader) -> dict[int, str]:
+async def read_pages(
+    pdf: bytes, pages: tuple[int, ...], reader: PageReader, *, seconds: float = OCR_READ_SECONDS
+) -> dict[int, str]:
     read: dict[int, str] = {}
     slots = asyncio.Semaphore(OCR_READ_AT_ONCE)
     try:
-        async with asyncio.timeout(OCR_READ_SECONDS), asyncio.TaskGroup() as group:
+        async with asyncio.timeout(seconds), asyncio.TaskGroup() as group:
             for number in pages:
                 group.create_task(_read_page(pdf, number, reader, slots, read))
     except* (OcrUnavailable, TimeoutError):

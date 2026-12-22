@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters.object_listing import ListingStore, StoredObject
 from app.adapters.object_store import practice_prefix
 from app.core.db import exclusive_job
-from app.models import EvalRun, Note, Practice, Remittance
+from app.models import EvalRun, Note, Practice, Remittance, SourceFile
 from app.services.intake_settings import INBOX_NAME
 
 __all__ = ["INTAKE", "ORPHAN_AGE", "PRACTICES_ROOT", "UNKNOWN", "StoredFile", "classify_key", "sweep_orphan_files"]
@@ -23,7 +23,7 @@ ORPHAN_AGE = timedelta(hours=24)
 PRACTICES_ROOT = "practices/"
 SWEEP_LOCK = "orphan file sweep"
 DOCUMENT, REPLY, PROMPT, WORDS = "document", "reply", "prompt", "words"
-REMITTANCE, EVALUATION = "remittance", "evaluation"
+REMITTANCE, EVALUATION, SOURCE = "remittance", "evaluation", "source"
 INTAKE, UNKNOWN = "intake", "unknown"
 PURGED = "purged"
 NOTE_FILES = (DOCUMENT, REPLY, PROMPT, WORDS)
@@ -32,6 +32,7 @@ KEY_SHAPES = (
     (REPLY, re.compile(r"^notes/(?P<owner>[^/]+)/analyses/(?P<detail>\d+)\.json$")),
     (PROMPT, re.compile(r"^notes/(?P<owner>[^/]+)/analyses/(?P<detail>\d+)\.prompt\.json$")),
     (WORDS, re.compile(r"^notes/(?P<owner>[^/]+)/words/(?P<detail>[^/]+)\.json$")),
+    (SOURCE, re.compile(r"^sources/(?P<owner>[^/]+)/(?:original|r[1-9]\d*/note-[1-9]\d*)\.pdf$")),
     (REMITTANCE, re.compile(r"^remittances/(?P<owner>[^/]+)\.835$")),
     (EVALUATION, re.compile(r"^evaluations/(?P<owner>[^/]+)/(?P<detail>[^/]+)-\d+\.json$")),
 )
@@ -128,6 +129,7 @@ async def _held_keys(db: AsyncSession, practice_id: str, files: list[StoredFile]
     return (
         await _held_note_files(db, practice_id, of(*NOTE_FILES))
         | await _held_remittances(db, practice_id, of(REMITTANCE))
+        | await _held_sources(db, practice_id, of(SOURCE))
         | await _held_evaluations(db, practice_id, of(EVALUATION))
     )
 
@@ -139,6 +141,15 @@ async def _held_note_files(db: AsyncSession, practice_id: str, files: list[Store
     query = select(Note.id).where(Note.practice_id == practice_id, Note.id.in_(owners))
     notes = set((await db.scalars(query)).all())
     return {file.key for file in files if file.owner in notes}
+
+
+async def _held_sources(db: AsyncSession, practice_id: str, files: list[StoredFile]) -> set[str]:
+    if not files:
+        return set()
+    owners = {file.owner for file in files}
+    query = select(SourceFile.id).where(SourceFile.practice_id == practice_id, SourceFile.id.in_(owners))
+    kept = set((await db.scalars(query)).all())
+    return {file.key for file in files if file.owner in kept}
 
 
 async def _held_remittances(db: AsyncSession, practice_id: str, files: list[StoredFile]) -> set[str]:

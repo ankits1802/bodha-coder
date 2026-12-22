@@ -7,7 +7,15 @@ import pytest
 from app import worker
 from app.core.config import PoolTooSmall, Settings
 from app.services.job_control import LARGE_READ_BYTES, rate_limit_delay, retry_delay
-from app.worker import RateLimitPause, connections_needed, process_loops, worker_loop
+from app.worker import (
+    RateLimitPause,
+    connections_needed,
+    process_loops,
+    reading_loops,
+    source_loop,
+    splitting_loops,
+    worker_loop,
+)
 from tests.timing import SteppedClock
 
 
@@ -82,6 +90,15 @@ def test_a_process_needs_one_connection_a_read_and_the_worker_seven_more_for_its
     assert connections_needed(_settings(worker_role=role, ai_workers=workers)) == needed
 
 
+@pytest.mark.parametrize(
+    ("role", "workers", "reading", "splitting"),
+    [("reader", 16, 16, 0), ("all", 16, 14, 2), ("all", 8, 6, 2), ("all", 4, 3, 1), ("all", 1, 1, 1)],
+)
+def test_the_loops_that_split_files_come_out_of_the_reads_of_the_worker(role, workers, reading, splitting):
+    settings = _settings(worker_role=role, ai_workers=workers)
+    assert (reading_loops(settings), splitting_loops(settings)) == (reading, splitting)
+
+
 def test_the_default_pool_holds_the_default_worker():
     settings = _settings()
     settings.refuse_small_pool(connections_needed(settings))
@@ -115,7 +132,7 @@ def test_the_worker_runs_its_scheduled_jobs_beside_its_reading_loops(monkeypatch
     monkeypatch.setattr(worker, "scheduled_jobs", lambda deps, settings: jobs)
     loops = process_loops(None, _settings(worker_role="all", ai_workers=2))
     try:
-        assert [loop.cr_code for loop in loops[:2]] == [worker_loop.__code__] * 2
+        assert [loop.cr_code for loop in loops[:2]] == [worker_loop.__code__, source_loop.__code__]
         assert loops[2:] == jobs
     finally:
         for loop in loops[:2]:

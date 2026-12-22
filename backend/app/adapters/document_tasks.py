@@ -8,6 +8,7 @@ from app.adapters.document_frames import Frame
 from app.adapters.mail_message import read_attachments, read_head
 from app.adapters.note_pdf import html_text, text_note_pdf
 from app.adapters.pdf_pages import page_count, page_pdf, pdf_layer, pdf_pages
+from app.adapters.pdf_split import SplitRefused, split_pdf
 from app.adapters.pdf_text import (
     DocumentProtected,
     DocumentTooLarge,
@@ -26,6 +27,7 @@ REFUSALS: dict[str, type[Exception]] = {
     "protected": DocumentProtected,
     "too_long": DocumentTooLong,
     "too_large": DocumentTooLarge,
+    "split_refused": SplitRefused,
     "unreadable": DocumentUnreadable,
     "invalid": ValueError,
 }
@@ -76,6 +78,7 @@ TASKS: dict[str, Task] = {
     "pdf_layer": lambda data, _: Answer(asdict(pdf_layer(data))),
     "pdf_pages": lambda data, _: Answer(asdict(pdf_pages(data))),
     "page_pdf": lambda data, options: Answer(blobs=(page_pdf(data, options["number"]),)),
+    "split_pdf": lambda data, options: Answer(blobs=(split_pdf(data, options["pages"]),)),
     "mail_head": _mail_head,
     "mail_files": _mail_files,
     "page_count": lambda data, _: Answer(page_count(data)),

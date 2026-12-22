@@ -28,6 +28,7 @@ from app.codes.icd import IcdCatalog, load_catalog
 from app.core.config import Settings, get_settings
 from app.core.db import SessionFactory
 from app.core.error_reports import start_error_reports
+from app.core.errors import Unavailable
 from app.core.logging import configure_logging
 from app.core.model_prices import PriceBook
 from app.models import Analysis
@@ -60,6 +61,8 @@ from app.services.job_runs import (
 from app.services.model_spend import add_unfinished_spend
 from app.services.rule_check_runs import claim_check, fail_check, hand_back_check, run_check
 from app.services.scanned_reads import reading_scans
+from app.services.source_reads import claim_source_read, fail_source_read, hand_back_source_read, run_source_read
+from app.services.source_splits import make_next_split
 
 __all__ = [
     "POOL_BUSY_DELAY",
@@ -77,6 +80,8 @@ __all__ = [
     "process_one",
     "run",
     "serve",
+    "source_loop",
+    "split_once",
     "work_once",
     "worker_loop",
 ]
@@ -86,6 +91,9 @@ READER = "reader"
 PROCESS_NAMES = {"all": "worker", READER: "reader"}
 STOP_SECONDS = 60
 RULE_CHECKS = JobKind("rule check", claim_check, run_check, fail_check, hand_back_check)
+SOURCE_READS = JobKind("file to split", claim_source_read, run_source_read, fail_source_read, hand_back_source_read)
+SPLITTING_LOOPS = 2
+READS_PER_SPLITTING_LOOP = 4
 
 
 @dataclass(frozen=True)
@@ -198,16 +206,47 @@ async def check_one(deps: AnalysisDeps, settings: Settings, *, pause: RateLimitP
     return await run_one_job(RULE_CHECKS, deps, settings, pause=pause)
 
 
+async def source_loop(deps: AnalysisDeps, settings: Settings, pause: RateLimitPause) -> None:
+    while True:
+        await asyncio.sleep(pause.remaining())
+        if not await split_once(deps, settings, pause):
+            await asyncio.sleep(settings.ai_poll_seconds)
+
+
+async def split_once(deps: AnalysisDeps, settings: Settings, pause: RateLimitPause) -> bool:
+    try:
+        async with SessionFactory() as db:
+            if await make_next_split(db, deps.store):
+                return True
+        return await run_one_job(SOURCE_READS, deps, settings, pause=pause)
+    except (SQLAlchemyError, OSError, Unavailable):
+        logger.exception("a file could not be split or read; it is tried again")
+        return False
+
+
+def splitting_loops(settings: Settings) -> int:
+    if settings.worker_role == READER:
+        return 0
+    return min(SPLITTING_LOOPS, max(1, settings.ai_workers // READS_PER_SPLITTING_LOOP))
+
+
+def reading_loops(settings: Settings) -> int:
+    return max(1, settings.ai_workers - splitting_loops(settings))
+
+
 def connections_needed(settings: Settings) -> int:
-    return settings.ai_workers + (0 if settings.worker_role == READER else JOB_CONNECTIONS)
+    held = reading_loops(settings) + splitting_loops(settings)
+    return held + (0 if settings.worker_role == READER else JOB_CONNECTIONS)
 
 
 def process_loops(deps: AnalysisDeps, settings: Settings) -> list[Awaitable[None]]:
     pause = RateLimitPause()
-    loops = [worker_loop(deps, settings, pause, largest=largest_read(number)) for number in range(settings.ai_workers)]
+    reading = range(reading_loops(settings))
+    loops = [worker_loop(deps, settings, pause, largest=largest_read(number)) for number in reading]
     if settings.worker_role == READER:
         return loops
-    return [*loops, *scheduled_jobs(deps, settings)]
+    splitting = [source_loop(deps, settings, pause) for _ in range(splitting_loops(settings))]
+    return [*loops, *splitting, *scheduled_jobs(deps, settings)]
 
 
 def largest_read(loop_number: int) -> int | None:
@@ -227,8 +266,9 @@ async def run() -> None:
     icd = await asyncio.to_thread(load_catalog)
     prices = PriceBook(settings.model_prices)
     fields = FieldReader(build_file_reader(settings), prices, file_reader_model(settings))
-    review = reading_scans(review_note, build_page_reader(settings))
-    deps = AnalysisDeps(review, model_client(settings, icd), S3ObjectStore(settings), icd, prices, fields=fields)
+    pages = build_page_reader(settings)
+    review, store = reading_scans(review_note, pages), S3ObjectStore(settings)
+    deps = AnalysisDeps(review, model_client(settings, icd), store, icd, prices, fields=fields, pages=pages)
     stopping = asyncio.Event()
     with suppress(NotImplementedError):
         asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, stopping.set)

@@ -68,6 +68,7 @@ class SourceFile(IdMixin, Base):
     size_bytes: Mapped[int] = mapped_column(Integer)
     pages: Mapped[int] = mapped_column(Integer)
     state: Mapped[str] = mapped_column(String(STATE_LENGTH), default="reading")
+    error: Mapped[str | None] = mapped_column(String(ERROR_LENGTH))
 
 
 class SourceRead(IdMixin, Base):
@@ -108,6 +109,7 @@ class SourceSplit(LedgerMixin, Base):
     source_id: Mapped[str] = mapped_column(ForeignKey("source_files.id"))
     revision: Mapped[int] = mapped_column(Integer)
     reason: Mapped[str] = mapped_column(String(KIND_LENGTH))
+    notes: Mapped[list[list[int]]] = mapped_column(JSONB)
     actor_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
 
 

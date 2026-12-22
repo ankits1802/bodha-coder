@@ -83,7 +83,7 @@ def boundaries_request(texts: Mapping[int, str]) -> ModelRequest:
     return ModelRequest(f"{BOUNDARIES_TASK}\n{PAGES_HEADING}\n{body}\n", _boundaries_schema(), BOUNDARIES_SYSTEM)
 
 
-async def ask_boundaries(client: ModelClient, texts: Mapping[int, str], pdf: bytes) -> WindowReading:
+async def ask_boundaries(client: ModelClient, texts: Mapping[int, str], pdf: bytes | None) -> WindowReading:
     request = boundaries_request(texts)
     replies: list[ModelReply] = []
     while len(replies) < ANSWER_TRIES:
