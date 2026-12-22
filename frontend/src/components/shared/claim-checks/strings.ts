@@ -33,6 +33,7 @@ export const CLAIM_CHECK_TEXT = {
     split_shared_place: "Split or shared not allowed here",
     acp_without_33: "Care planning with the wellness visit needs 33",
     acp_visit_without_25: "Visit billed with care planning needs 25",
+    maternity_code_ended: "CPT ended this maternity code on 1 Jan 2027",
     hospice_modifiers_together: "GV and GW on one line",
     same_day_procedure_reduction: "Same-day procedure: lower service at 80%",
     family_place: "Visit code does not fit the place of service",

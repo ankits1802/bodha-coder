@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from datetime import date
 
 from app.codes.billing_codes import Code
 from app.codes.em import codes_of_families, is_em_code
@@ -16,6 +17,7 @@ __all__ = [
     "care_planning_visit_without_25",
     "claim_flags",
     "family_place",
+    "maternity_code_ended",
     "prolonged_without_visit",
     "transitional_care_place",
     "transitional_care_with_visit",
@@ -30,8 +32,14 @@ PLACES_BY_VISITS: tuple[tuple[frozenset[str], frozenset[str]], ...] = (
     (HOME_VISITS, HOME_PLACES | TELEHEALTH_PLACES),
 )
 
+MATERNITY_CODES_END = date(2027, 1, 1)
+MATERNITY_CODES_DELETED = (
+    "59050 59400 59409 59410 59425 59426 59430 59510 59514 59515 59525 59610 59612 59614 59618 59620 59622"
+)
+ENDED_MATERNITY_CODES = frozenset(MATERNITY_CODES_DELETED.split())
 
-def claim_flags(codes: Iterable[Code], place_code: str) -> list[PayerFlag]:
+
+def claim_flags(codes: Iterable[Code], place_code: str, service_date: date) -> list[PayerFlag]:
     lines = tuple(code for code in codes if code.type == "CPT")
     checks = (
         prolonged_without_visit(lines),
@@ -39,6 +47,7 @@ def claim_flags(codes: Iterable[Code], place_code: str) -> list[PayerFlag]:
         transitional_care_with_visit(lines),
         transitional_care_place(lines, place_code),
         care_planning_visit_without_25(lines),
+        maternity_code_ended(lines, service_date),
     )
     return [flag for flag in checks if flag is not None]
 
@@ -84,3 +93,10 @@ def care_planning_visit_without_25(codes: Iterable[Code]) -> PayerFlag | None:
         return None
     visits = tuple(code for code in lines if is_em_code(code.code) and SEPARATE_VISIT_MODIFIER not in code.modifiers)
     return PayerFlag("acp_visit_without_25", "risk", code_labels(visits)) if visits else None
+
+
+def maternity_code_ended(codes: Iterable[Code], service_date: date) -> PayerFlag | None:
+    ended = tuple(code for code in codes if code.type == "CPT" and code.code in ENDED_MATERNITY_CODES)
+    if not ended or service_date < MATERNITY_CODES_END:
+        return None
+    return PayerFlag("maternity_code_ended", "risk", code_labels(ended))

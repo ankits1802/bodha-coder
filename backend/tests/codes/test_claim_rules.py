@@ -1,11 +1,16 @@
+from datetime import date
+
 import pytest
 
 from app.codes.billing_codes import parse_code_list
 from app.codes.claim_rules import claim_flags, prolonged_without_visit
 
+SERVICE_DATE = date(2026, 12, 1)
 
-def _flags(text: str, place: str = "11") -> list[tuple]:
-    return [(flag.rule, flag.severity, flag.codes) for flag in claim_flags(parse_code_list(text).codes, place)]
+
+def _flags(text: str, place: str = "11", service_date: date = SERVICE_DATE) -> list[tuple]:
+    flags = claim_flags(parse_code_list(text).codes, place, service_date)
+    return [(flag.rule, flag.severity, flag.codes) for flag in flags]
 
 
 def _alone(text: str) -> tuple | None:
@@ -66,3 +71,10 @@ def test_a_visit_billed_with_advance_care_planning_needs_modifier_25():
     assert _flags("99309-25, 99497, 99498, Z71.89", "32") == []
     assert _flags("99497, Z71.89", "32") == []
     assert _flags("99309, I10", "32") == []
+
+
+def test_a_maternity_code_that_ended_in_2027_is_a_risk_from_that_year():
+    text = "59400, 59431, Z34.90"
+
+    assert _flags(text, "21", date(2026, 12, 31)) == []
+    assert _flags(text, "21", date(2027, 1, 1)) == [("maternity_code_ended", "risk", ("59400",))]

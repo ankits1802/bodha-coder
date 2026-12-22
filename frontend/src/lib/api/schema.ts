@@ -7507,7 +7507,7 @@ export interface components {
             codes: string[];
             earlier?: string;
             others?: string[];
-            rule: "telehealth_place" | "audio_only_place" | "home_telehealth_ended" | "complexity_with_25" | "g2211_replaced" | "level_downcode_risk" | "audio_only_risk_adjustment" | "nursing_incident_to" | "initial_visit_repeated" | "prolonged_medicare" | "prolonged_without_visit" | "split_shared_place" | "acp_without_33" | "acp_visit_without_25" | "hospice_modifiers_together" | "same_day_procedure_reduction" | "family_place" | "tcm_visit_billed" | "tcm_place" | "visit_same_day" | "admission_same_day" | "excludes1_pair" | "manifestation_first";
+            rule: "telehealth_place" | "audio_only_place" | "home_telehealth_ended" | "complexity_with_25" | "g2211_replaced" | "level_downcode_risk" | "audio_only_risk_adjustment" | "nursing_incident_to" | "initial_visit_repeated" | "prolonged_medicare" | "prolonged_without_visit" | "split_shared_place" | "acp_without_33" | "acp_visit_without_25" | "maternity_code_ended" | "hospice_modifiers_together" | "same_day_procedure_reduction" | "family_place" | "tcm_visit_billed" | "tcm_place" | "visit_same_day" | "admission_same_day" | "excludes1_pair" | "manifestation_first";
             severity: "denial" | "risk" | "reminder";
             suggested?: string;
         };

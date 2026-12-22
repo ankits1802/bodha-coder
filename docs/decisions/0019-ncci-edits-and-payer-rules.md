@@ -139,3 +139,7 @@ Amended by [0093](0093-provider-answers-round-agreement-and-remind-all.md): the 
 ## Amended 2026-12-22 by [0162](0162-no-claim-with-a-known-problem-is-approved-unopened.md)
 
 The checks stay advice on the screen. A claim with an open edit is not approved unopened.
+
+## Amended 2026-12-22 by [0167](0167-ended-maternity-codes-are-flagged.md)
+
+Maternity codes that CPT ended are a risk from 2027.

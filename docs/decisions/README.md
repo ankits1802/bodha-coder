@@ -26,7 +26,7 @@ line; their date is the commit that added them.
 | [0016](0016-containers-and-deployment.md) | Containers, logs and the AWS reference deployment | 2026-11-27 | amended by [0111](0111-parallel-reading.md) |
 | [0017](0017-remittance-intake-query-governance.md) | Remittance loop, automatic intake and query governance | 2026-11-27 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md), [0046](0046-email-intake.md), [0082](0082-provider-requests-that-respect-the-provider.md), [0084](0084-morning-email-names-what-needs-help.md), [0142](0142-claims-responses-remittances-and-stripe-order.md) |
 | [0018](0018-defensibility-features.md) | Defensibility: audit defense packet, same-provider day checks and the E/M level mix | 2026-11-27 | amended by [0036](0036-review-audit-trail.md), [0080](0080-coding-rule-fixes.md), [0083](0083-copied-text-across-notes.md) |
-| [0019](0019-ncci-edits-and-payer-rules.md) | NCCI edits, payer rules and claim lines | 2026-11-27 | amended by [0036](0036-review-audit-trail.md), [0052](0052-ncci-bypass-by-relationship.md), [0080](0080-coding-rule-fixes.md), [0081](0081-medicare-2027-changes.md), [0093](0093-provider-answers-round-agreement-and-remind-all.md), [0141](0141-code-sets-and-claim-lines.md), [0162](0162-no-claim-with-a-known-problem-is-approved-unopened.md) |
+| [0019](0019-ncci-edits-and-payer-rules.md) | NCCI edits, payer rules and claim lines | 2026-11-27 | amended by [0036](0036-review-audit-trail.md), [0052](0052-ncci-bypass-by-relationship.md), [0080](0080-coding-rule-fixes.md), [0081](0081-medicare-2027-changes.md), [0093](0093-provider-answers-round-agreement-and-remind-all.md), [0141](0141-code-sets-and-claim-lines.md), [0162](0162-no-claim-with-a-known-problem-is-approved-unopened.md), [0167](0167-ended-maternity-codes-are-flagged.md) |
 | [0020](0020-measured-accuracy-and-earned-autonomy.md) | Measured accuracy and earned autonomy | 2026-11-27 | amended by [0049](0049-synthetic-gold-set.md), [0053](0053-blind-audits-read-the-claim-as-uploaded.md), [0055](0055-evaluations-score-claim-lines.md), [0162](0162-no-claim-with-a-known-problem-is-approved-unopened.md) |
 | [0021](0021-mips-codes-verified.md) | MIPS reporting codes verified against the CMS 2026 specifications | 2026-11-27 | current |
 | [0022](0022-typed-responses.md) | Typed API responses and generated frontend types | 2026-11-27 | current |
@@ -164,6 +164,7 @@ line; their date is the commit that added them.
 | [0164](0164-a-test-claim-file-sends-nothing.md) | A test claim file leaves its claims ready to send | 2026-12-22 | current |
 | [0165](0165-the-audit-chains-are-checked-every-day.md) | The audit chains are checked every day against heads kept outside the database | 2026-12-22 | current |
 | [0166](0166-only-the-push-run-releases-and-the-build-is-pinned.md) | Only the CI run of the push to main releases, and the build is pinned | 2026-12-22 | current |
+| [0167](0167-ended-maternity-codes-are-flagged.md) | Maternity codes that CPT ended are flagged from 2027 | 2026-12-22 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

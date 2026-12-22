@@ -68,7 +68,7 @@ async def flags_for(
     facts = PayerClaim(codes, note.patient_age, _supervised_nonphysician(provider), _zero_day_global(codes, note))
     kind = payer_for(payer.get("plan_type"), payer.get("name")) if payer else None
     flags = payer_flags(facts, kind, note.place_code, note.service_date) if kind else []
-    flags += claim_flags(codes, note.place_code)
+    flags += claim_flags(codes, note.place_code, note.service_date)
     flags += await _history_flags(db, note, provider, codes, visit_mdm(findings))
     return flags + _diagnosis_flags(codes, note)
 
