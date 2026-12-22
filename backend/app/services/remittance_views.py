@@ -28,6 +28,7 @@ from app.services.remittance_outcomes import (
     validated_appeal_days,
 )
 from app.services.remittances import APPEAL_DAYS_KEY, appeal_plan_type, listed_plan_type
+from app.services.x12 import read_x12
 
 __all__ = [
     "PAGE_SIZE",
@@ -214,7 +215,7 @@ async def appeal_draft(db: AsyncSession, store: ObjectStore, actor: Actor, line_
 
 
 async def _claim_in_file(store: ObjectStore, remittance: Remittance, line: RemittanceLine) -> ClaimPayment | None:
-    advices = parse_835(await store.get(remittance.file_key))
+    advices = await read_x12(parse_835, await store.get(remittance.file_key))
     for advice in advices:
         if advice.paid_on != remittance.paid_on:
             continue

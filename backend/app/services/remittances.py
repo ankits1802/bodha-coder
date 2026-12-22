@@ -9,7 +9,6 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore, practice_prefix
-from app.core.config import get_settings
 from app.core.db import hold_transaction_lock
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid
@@ -20,6 +19,7 @@ from app.services.payers import listed_payer, payer_list
 from app.services.remittance_835 import ClaimPayment, PaymentAdvice, ServicePayment, parse_835
 from app.services.remittance_matching import matching_note
 from app.services.remittance_outcomes import APPEALABLE, UNMATCHED, line_outcome, plan_type_for
+from app.services.x12 import read_x12, refuse_large_x12
 
 __all__ = [
     "APPEAL_DAYS_KEY",
@@ -48,12 +48,10 @@ def remittance_key(practice_id: str, remittance_id: str) -> str:
 async def upload_remittance(
     db: AsyncSession, store: ObjectStore, actor: Actor, file_name: str, data: bytes
 ) -> UploadedRemittance:
-    limit = get_settings().max_upload_mb
     if not data:
         raise Invalid(f"{file_name} is empty")
-    if len(data) > limit * 1024 * 1024:
-        raise Invalid(f"{file_name} is larger than {limit} MB")
-    advices = parse_835(data)
+    refuse_large_x12(file_name, data)
+    advices = await read_x12(parse_835, data)
     name = file_name.strip()[:255] or "remittance.835"
     checksum = hashlib.sha256(data).hexdigest()
     await _refuse_duplicate(db, store, actor, checksum)

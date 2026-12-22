@@ -9,7 +9,7 @@ from app.adapters.object_store import ObjectStore
 from app.models import ClaimSubmission, ClaimSubmissionItem
 from app.services.ack_277 import ProviderStatus
 from app.services.ack_999 import decoded
-from app.services.x12 import Segment, X12Invalid, read_transactions
+from app.services.x12 import Segment, X12Invalid, read_transactions, read_x12
 
 __all__ = ["billing_groups", "provider_items"]
 
@@ -34,10 +34,14 @@ async def _billed_under(store: ObjectStore, submission: ClaimSubmission, provide
     if not await store.exists(submission.file_key):
         return None
     try:
-        groups = billing_groups(decoded(await store.get(submission.file_key)))
+        groups = await read_x12(_stored_groups, await store.get(submission.file_key))
     except X12Invalid:
         return None
     return groups.get(_key(provider.id_qualifier, provider.identifier))
+
+
+def _stored_groups(data: bytes) -> dict[tuple[str, str], set[str]]:
+    return billing_groups(decoded(data))
 
 
 def billing_groups(text: str) -> dict[tuple[str, str], set[str]]:

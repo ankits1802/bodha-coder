@@ -11,7 +11,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore, claim_ack_key
-from app.core.config import get_settings
 from app.core.db import hold_transaction_lock
 from app.core.deps import Actor
 from app.core.errors import Invalid
@@ -25,7 +24,7 @@ from app.services.audit_log import SystemActor, record_access, record_system_acc
 from app.services.claim_status import latest_items
 from app.services.inbox import Notice, notify
 from app.services.memberships import active_members
-from app.services.x12 import X12Invalid, first_transaction_code
+from app.services.x12 import X12Invalid, first_transaction_code, read_x12, refuse_large_x12
 
 __all__ = [
     "ACK_ACTOR",
@@ -83,15 +82,12 @@ class _Reading:
 
 
 async def upload_ack_file(db: AsyncSession, store: ObjectStore, actor: Actor, data: bytes) -> dict[str, Any]:
-    limit = get_settings().max_upload_mb
     if not data:
         raise Invalid("the file is empty")
-    if len(data) > limit * 1024 * 1024:
-        raise Invalid(f"the file is larger than {limit} MB")
-    code = first_transaction_code(decoded(data))
+    refuse_large_x12("the file", data)
+    code, _ = await read_x12(_parsed, data)
     if code not in READERS:
         raise Invalid("the file is not a 999 or 277CA acknowledgment")
-    READERS[code](data)
     tally = await ingest_ack_file(db, store, AckOrigin(actor.practice_id, "upload", uploader=actor), data)
     await db.commit()
     return tally.as_json()
@@ -136,8 +132,7 @@ async def _store_and_read(
 
 async def _read(db: AsyncSession, store: ObjectStore, row: ClaimAckFile, data: bytes) -> AckTally:
     try:
-        code = first_transaction_code(decoded(data))
-        parsed = READERS[code](data) if code in READERS else None
+        code, parsed = await read_x12(_parsed, data)
     except X12Invalid as error:
         row.kind, row.error = "unreadable", error.message[:300]
         db.add(row)
@@ -150,6 +145,11 @@ async def _read(db: AsyncSession, store: ObjectStore, row: ClaimAckFile, data: b
     if row.kind == "277CA":
         return await _record_277(_Reading(db, store, row, AckTally("277CA")), parsed)
     return AckTally("other")
+
+
+def _parsed(data: bytes) -> tuple[str, list[Any]]:
+    code = first_transaction_code(decoded(data))
+    return code, READERS[code](data) if code in READERS else []
 
 
 async def _record_999(db: AsyncSession, row: ClaimAckFile, groups: list[GroupAck]) -> AckTally:

@@ -32,13 +32,14 @@ async def streamed(total: int) -> AsyncIterator[bytes]:
 
 def larger_limits() -> list[tuple[str, str, int]]:
     file_limit = get_settings().max_upload_mb * MEGABYTE + ENVELOPE
+    x12_limit = 15 * MEGABYTE + ENVELOPE
     signature_limit = MAX_IMAGE_DATA_CHARS + ENVELOPE
     csv_limit = IMPORT_CSV_CHARACTERS * WORST_JSON_CHARACTER + ENVELOPE
     metadata_limit = MAX_XML_BYTES * WORST_JSON_CHARACTER + ENVELOPE
     return [
         (f"/api/notes/{SOME_ID}/document", MULTIPART, file_limit),
-        ("/api/billing/acknowledgments", MULTIPART, file_limit),
-        ("/api/remittances", MULTIPART, file_limit),
+        ("/api/billing/acknowledgments", MULTIPART, x12_limit),
+        ("/api/remittances", MULTIPART, x12_limit),
         ("/api/signature/drafts", JSON, signature_limit),
         ("/api/my-notes/signature/drafts", JSON, signature_limit),
         ("/api/respond/signature/drafts", JSON, signature_limit),
