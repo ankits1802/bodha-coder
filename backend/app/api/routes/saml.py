@@ -94,12 +94,11 @@ def _completed(site: Site, outcome: sso_sign_in.SsoOutcome) -> RedirectResponse:
     if isinstance(outcome, sso_sign_in.SsoBounce | TrialOutcome):
         target = outcome.path if isinstance(outcome, sso_sign_in.SsoBounce) else outcome.page
         return RedirectResponse(f"{site.url}{target}", status_code=SEE_OTHER)
-    query = f"?{urlencode({'next': outcome.next_path})}" if outcome.next_path else ""
     result = outcome.result
     if isinstance(result, auth.MfaChallenge):
         fragment = urlencode({"mfa": result.token, "setup": "1" if result.step == "setup" else "0"})
-        return sign_in_redirect(site, fragment, query=query, status_code=SEE_OTHER)
-    response = sign_in_redirect(site, SIGNED_IN_FRAGMENT, query=query, status_code=SEE_OTHER)
+        return sign_in_redirect(site, fragment, next_path=outcome.next_path, status_code=SEE_OTHER)
+    response = sign_in_redirect(site, SIGNED_IN_FRAGMENT, next_path=outcome.next_path, status_code=SEE_OTHER)
     set_refresh_cookie(response, result.refresh)
     return response
 

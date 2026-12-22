@@ -1,5 +1,6 @@
 import { clearSession, setSession } from "@/lib/session/store";
-import { request, requestNothing } from "./client";
+import { sameSitePath } from "@/lib/paths";
+import { request, requestNothing, urlFor } from "./client";
 import type {
   IdentityProviderName,
   LoginResult,
@@ -16,9 +17,8 @@ export const SIGN_UP_PATH = "/sign-up";
 
 export type ProviderIntent = "sign_in" | "signup";
 
-export function providerStartPath(provider: IdentityProviderName, intent: ProviderIntent = "sign_in"): string {
-  const path = `/api/auth/${provider}/start`;
-  return intent === "signup" ? `${path}?intent=signup` : path;
+export function providerStartPath(provider: IdentityProviderName, intent: ProviderIntent = "sign_in", next: string | null = null): string {
+  return urlFor(`/api/auth/${provider}/start`, { intent: intent === "signup" ? intent : null, next: sameSitePath(next) });
 }
 
 export function mfaReturnPath(challenge: MfaChallenge): string {

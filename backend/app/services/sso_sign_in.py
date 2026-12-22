@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import hmac
-import re
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlencode
@@ -21,7 +20,7 @@ from app.core.deps import (
     plan_ended_on,
 )
 from app.core.errors import Conflict, Forbidden, NotFound, Unauthorized
-from app.core.realms import Site
+from app.core.realms import Site, same_site_path
 from app.core.roles import ROLE_TITLES
 from app.core.security import TokenError, digest, issue_token, random_token, read_token
 from app.models import PRACTICE_REALM, DomainClaim, Practice, SsoAssertion, SsoConnection, SsoVersion, User, utcnow
@@ -45,15 +44,12 @@ __all__ = [
     "SsoSignedIn",
     "discover",
     "finish",
-    "same_site_path",
     "start",
 ]
 
 START_TOKEN = "saml_start"
 START_MINUTES = 10
 RELAY_LENGTH = 16
-NEXT_LENGTH = 512
-SAME_SITE_PATH = re.compile(r"^/(?![/\\])[A-Za-z0-9\-._~!$&'()*+,;=:@%/?]*$")
 START_PATH = "/api/auth/saml/{connection_id}/start"
 SSO_METHOD = "single sign-on"
 SSO_TWO_STEP_METHOD = "single sign-on with the identity provider's two-step"
@@ -119,14 +115,6 @@ class SsoRefusal:
 
 
 SsoOutcome = SsoSignedIn | SsoBounce | SsoRefusal | TrialOutcome
-
-
-def same_site_path(value: object) -> str | None:
-    if not isinstance(value, str) or not value or len(value) > NEXT_LENGTH:
-        return None
-    if not SAME_SITE_PATH.fullmatch(value) or value.startswith("/api/"):
-        return None
-    return value
 
 
 def start_path(connection_id: str, next_path: str | None) -> str:

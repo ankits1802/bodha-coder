@@ -13,14 +13,15 @@ export function providerName(provider: IdentityProviderName): string {
 interface ProviderButtonsProps {
   providers: readonly IdentityProviderName[];
   intent?: ProviderIntent;
+  next?: string | null;
 }
 
-export function ProviderButtons({ providers, intent = "sign_in" }: ProviderButtonsProps) {
+export function ProviderButtons({ providers, intent = "sign_in", next = null }: ProviderButtonsProps) {
   if (providers.length === 0) return null;
   return (
     <div role="group" aria-label={words.label} className="flex flex-col gap-2.5">
       {providers.map((provider) => (
-        <a key={provider} href={providerStartPath(provider, intent)} className={buttonClasses("secondary", "lg", "w-full")}>
+        <a key={provider} href={providerStartPath(provider, intent, next)} className={buttonClasses("secondary", "lg", "w-full")}>
           <ProviderMark provider={provider} />
           {words.continueWith(providerName(provider))}
         </a>

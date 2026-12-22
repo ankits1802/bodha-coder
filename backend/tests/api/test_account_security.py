@@ -1,8 +1,11 @@
 from urllib.parse import parse_qs, urlsplit
 
+import pytest
+
 from app.core.config import get_settings
 from tests.builders import (
     PASSWORD,
+    back_from,
     back_from_google,
     pass_two_step,
     practice_with_member,
@@ -111,6 +114,27 @@ async def test_google_sends_a_two_step_role_to_the_code_step(harness):
     assert harness.client.cookies.get("bodha_refresh", **REFRESH) is None
     signed_in = await pass_two_step(harness.client, ADMIN, parse_qs(fragment)["mfa"][0], practice.secrets[ADMIN])
     assert signed_in["user"]["email"] == ADMIN
+
+
+@pytest.mark.parametrize(
+    ("asked", "kept"), [("/notes/n-1", "?next=%2Fnotes%2Fn-1"), ("//elsewhere.example.com", ""), ("/api/notes", "")]
+)
+async def test_google_returns_a_person_to_the_page_they_were_heading_to(harness, asked, kept):
+    await practice_with_coder(harness)
+    harness.google.returns("code-7", subject="google-sam", email=CODER)
+    back = await back_from(harness, "google", "code-7", next=asked)
+    assert back.headers["location"] == f"{get_settings().app_url}/sign-in{kept}#signed_in"
+
+
+async def test_google_keeps_the_page_when_it_refuses_or_asks_for_a_code(harness):
+    await practice_with_coder(harness)
+    harness.google.returns("code-8", subject="google-admin", email=ADMIN)
+    asked = await back_from(harness, "google", "code-8", next="/today")
+    harness.google.returns("code-9", subject="google-stranger", email=ADMIN)
+    refused = await back_from(harness, "google", "code-9", next="/today")
+    page = f"{get_settings().app_url}/sign-in?next=%2Ftoday#"
+    assert asked.headers["location"].startswith(f"{page}mfa=")
+    assert refused.headers["location"] == f"{page}error=mismatch&provider=google"
 
 
 async def test_google_refuses_a_different_google_account_for_a_bound_email(harness):

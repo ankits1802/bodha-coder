@@ -1,4 +1,5 @@
-import { request } from "./client";
+import { sameSitePath } from "@/lib/paths";
+import { request, urlFor } from "./client";
 import type { DomainScope } from "./domains";
 import type {
   SsoDiscovery,
@@ -48,6 +49,10 @@ export function startSsoTest(scope: DomainScope): Promise<SsoTrialLink> {
 
 export function readSsoTestResult(scope: DomainScope, token: string): Promise<SsoTrialResult> {
   return request<SsoTrialResult>(ssoPath(scope, "/test-result"), { body: { token } });
+}
+
+export function ssoStartPath(startUrl: string, next: string | null): string {
+  return urlFor(startUrl, { next: sameSitePath(next) });
 }
 
 export function discoverSso(email: string): Promise<SsoDiscovery> {

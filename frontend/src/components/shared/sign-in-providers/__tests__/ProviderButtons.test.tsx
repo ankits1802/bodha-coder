@@ -18,6 +18,19 @@ describe("ProviderButtons", () => {
     expect(screen.getByRole("link", { name: "Continue with Yahoo" })).toHaveAttribute("href", "/api/auth/yahoo/start");
   });
 
+  it("carries the page the person was heading to", () => {
+    render(<ProviderButtons providers={["google"]} next="/notes/n-1?tab=codes" />);
+    expect(screen.getByRole("link", { name: "Continue with Google" })).toHaveAttribute(
+      "href",
+      "/api/auth/google/start?next=%2Fnotes%2Fn-1%3Ftab%3Dcodes",
+    );
+  });
+
+  it("carries no address that leaves the site", () => {
+    render(<ProviderButtons providers={["google"]} next="https://elsewhere.example.com" />);
+    expect(screen.getByRole("link", { name: "Continue with Google" })).toHaveAttribute("href", "/api/auth/google/start");
+  });
+
   it("offers only the services it is given", () => {
     render(<ProviderButtons providers={["microsoft"]} />);
     expect(screen.getAllByRole("link")).toHaveLength(1);

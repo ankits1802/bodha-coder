@@ -12,7 +12,7 @@ from app.adapters.oidc_providers import IdentityRefused, ProviderUnreachable, Un
 from app.core.config import get_settings
 from app.core.deps import Client
 from app.core.errors import NotFound, Unauthorized
-from app.core.realms import Site
+from app.core.realms import Site, same_site_path
 from app.core.security import TokenError, issue_token, random_token, read_token
 from app.models import PRACTICE_REALM, User, UserIdentity
 from app.services.account_lookup import account_by_email
@@ -48,15 +48,31 @@ class ProviderReturn:
     cookie: str | None
 
 
-async def start(provider: IdentityProvider, site: Site, *, intent: str = SIGN_IN_INTENT) -> ProviderStart:
+async def start(
+    provider: IdentityProvider, site: Site, *, intent: str = SIGN_IN_INTENT, next_path: str | None = None
+) -> ProviderStart:
     if not provider.enabled:
         raise NotFound(f"{provider.label} sign-in is not set up")
     state, nonce, verifier = random_token(), random_token(), random_token()
-    claims = {"nonce": nonce, "pkce": verifier, "idp": provider.name, "site": site.url, "intent": intent}
+    claims = {
+        "nonce": nonce,
+        "pkce": verifier,
+        "idp": provider.name,
+        "site": site.url,
+        "intent": intent,
+        "next": same_site_path(next_path),
+    }
     cookie = issue_token(START_TOKEN, state, START_MINUTES, **claims)
     redirect_uri = callback_url(site.url, provider.name)
     url = await provider.authorization_url(state=state, nonce=nonce, verifier=verifier, redirect_uri=redirect_uri)
     return ProviderStart(url, cookie)
+
+
+def next_path_of(cookie: str | None) -> str | None:
+    try:
+        return same_site_path(read_token(cookie or "", START_TOKEN).get("next"))
+    except TokenError:
+        return None
 
 
 async def finish(

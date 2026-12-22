@@ -28,3 +28,10 @@ practice", now works for them too.
 
 Unchanged: a member of a practice that is closed or whose plan has ended is told so, and single sign-on still
 refuses a person with neither a practice nor an invitation, since the identity provider speaks for a practice.
+
+### The page a person was heading to
+
+The sign-in page's `next` now survives Google, Microsoft, Yahoo and single sign-on, not only a password. The browser
+sends it to the start route, the signed start cookie carries it, and the return to `/sign-in` has it again, also when
+a code is asked for or a sign-in service is refused. Both ways use one rule for what may be carried
+(`core.realms.same_site_path`): a path of this site, at most 512 characters, never under `/api/`.
