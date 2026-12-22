@@ -38,7 +38,7 @@ export function QueueTable({ rows, grouped, selectedIds, controls, onSelectAll }
   const columns = controls.selectable ? 8 : 7;
   const words = QUEUE_TEXT.columns;
   return (
-    <Table label={QUEUE_TEXT.tableLabel} minWidth="lg">
+    <Table label={QUEUE_TEXT.tableLabel} minWidth="lg" stacked>
       <thead>
         <tr>
           {controls.selectable ? (

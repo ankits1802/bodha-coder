@@ -7,6 +7,7 @@ interface TableProps {
   label: string;
   minWidth?: "sm" | "md" | "lg" | "xl";
   pinned?: PinnedEdge;
+  stacked?: boolean;
   children: ReactNode;
 }
 
@@ -14,14 +15,18 @@ const MIN_WIDTHS = { sm: "min-w-105", md: "min-w-160", lg: "min-w-205", xl: "min
 
 const EDGE = "pointer-events-none absolute inset-y-0 z-2 w-8";
 
-export function Table({ label, minWidth = "md", pinned, children }: TableProps) {
+function pinnedClass(scrolling: boolean, pinned: PinnedEdge | undefined): string {
+  return scrolling && pinned === undefined ? "pin-first" : "";
+}
+
+export function Table({ label, minWidth = "md", pinned, stacked = false, children }: TableProps) {
   const [scroller, edges] = useScrollEdges<HTMLDivElement>();
   const scrolling = isScrolling(edges) ? { role: "region", "aria-label": label, tabIndex: 0 } : {};
   const hidden = hiddenEdges(edges, pinned);
   return (
-    <div className="relative">
-      <div ref={scroller} className={`relative overflow-x-auto ${pinnedShadow(edges, pinned)}`} {...scrolling}>
-        <table aria-label={label} className={`w-full border-collapse ${MIN_WIDTHS[minWidth]}`}>
+    <div className="@container/table relative isolate">
+      <div ref={scroller} className={`relative overflow-x-auto ${pinnedClass(isScrolling(edges), pinned)} ${pinnedShadow(edges, pinned)}`} {...scrolling}>
+        <table aria-label={label} className={`w-full border-collapse ${MIN_WIDTHS[minWidth]} ${stacked ? "stack-rows" : ""}`}>
           {children}
         </table>
       </div>
@@ -45,8 +50,15 @@ export function Th({ className = "", wrap = false, ...rest }: ThProps) {
   );
 }
 
-export function Td({ className = "", ...rest }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={`border-b border-hairline px-3 py-3 align-middle first:pl-inset last:pr-inset ${className}`} {...rest} />;
+export type CellPart = "title" | "select" | "field" | "menu" | "open";
+
+interface TdProps extends TdHTMLAttributes<HTMLTableCellElement> {
+  part?: CellPart;
+  label?: string;
+}
+
+export function Td({ className = "", part, label, ...rest }: TdProps) {
+  return <td data-cell={part} data-label={label} className={`border-b border-hairline px-3 py-3 align-middle first:pl-inset last:pr-inset ${className}`} {...rest} />;
 }
 
 interface RowProps extends HTMLAttributes<HTMLTableRowElement> {
@@ -54,7 +66,7 @@ interface RowProps extends HTMLAttributes<HTMLTableRowElement> {
 }
 
 export function Tr({ selected = false, className = "", ...rest }: RowProps) {
-  const tone = selected ? "bg-row-selected" : "hover:bg-row-hover";
+  const tone = selected ? "bg-row-selected" : "bg-surface hover:bg-row-hover";
   return <tr className={`${tone} last:[&>td]:border-b-0 ${className}`} {...rest} />;
 }
 

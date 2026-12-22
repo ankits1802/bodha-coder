@@ -21,7 +21,7 @@ export function FilePlacementCells({ entry, name, references, onPlace, children 
   const today = usePracticeToday();
   return (
     <>
-      <Td className="align-top">
+      <Td part="field" className="align-top">
         <div className="w-34">
           <Select
             id={fieldId(entry.id, "providerId")}
@@ -32,7 +32,7 @@ export function FilePlacementCells({ entry, name, references, onPlace, children 
           />
         </div>
       </Td>
-      <Td className="align-top">
+      <Td part="field" className="align-top">
         <div className="w-36">
           <DatePicker
             id={fieldId(entry.id, "serviceDate")}
@@ -45,7 +45,7 @@ export function FilePlacementCells({ entry, name, references, onPlace, children 
           />
         </div>
       </Td>
-      <Td className="align-top">
+      <Td part="field" className="align-top">
         <div className="flex w-32 flex-col gap-2">
           <Select
             id={fieldId(entry.id, "placeCode")}

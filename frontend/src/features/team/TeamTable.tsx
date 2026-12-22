@@ -11,7 +11,7 @@ interface TeamTableProps extends MemberActions {
 export function TeamTable({ members, selfId, ...actions }: TeamTableProps) {
   const columns = TEAM_TEXT.columns;
   return (
-    <Table label={TEAM_TEXT.tableLabel} minWidth="lg">
+    <Table label={TEAM_TEXT.tableLabel} minWidth="lg" stacked>
       <thead>
         <tr>
           <Th>{columns.name}</Th>

@@ -3,7 +3,7 @@ export type ButtonSize = "sm" | "md" | "lg";
 export type ButtonShape = "control" | "pill";
 
 const BASE =
-  "inline-flex items-center justify-center gap-1.5 font-semibold tracking-snug whitespace-nowrap transition-[background-color,box-shadow,transform] duration-120 motion-safe:active:not-disabled:not-aria-disabled:scale-[0.975] disabled:cursor-not-allowed aria-disabled:cursor-not-allowed pointer-coarse:min-h-11";
+  "inline-flex items-center justify-center gap-1.5 font-semibold tracking-snug whitespace-nowrap transition-[background-color,box-shadow,scale] duration-120 motion-safe:active:not-disabled:not-aria-disabled:scale-[0.975] disabled:cursor-not-allowed aria-disabled:cursor-not-allowed pointer-coarse:min-h-11";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:

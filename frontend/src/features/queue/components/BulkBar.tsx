@@ -28,7 +28,7 @@ export function BulkBar({ count, abilities, pending, reminding, audit, handlers 
     <div
       role="region"
       aria-label={QUEUE_TEXT.selectionBar}
-      className="sticky bottom-5 z-10 flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 self-center rounded-panel bg-surface py-2 pr-2 pl-5 shadow-float"
+      className="sticky bottom-[max(1.25rem,var(--spacing-home))] z-10 flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 self-center rounded-panel bg-surface py-2 pr-2 pl-5 shadow-float"
     >
       <span className="text-body">
         <span className="font-semibold">{QUEUE_TEXT.selected(amount)}</span>

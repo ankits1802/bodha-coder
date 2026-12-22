@@ -44,7 +44,7 @@ export function MemberRow({ member, isSelf, onRole, onConfirm, onSend, onActivit
   const editable = !isSelf && !blocked && member.role !== "hq";
   return (
     <Tr>
-      <Td>
+      <Td part="title">
         <MemberIdentity member={member} isSelf={isSelf} />
       </Td>
       <Td>
@@ -60,13 +60,13 @@ export function MemberRow({ member, isSelf, onRole, onConfirm, onSend, onActivit
           <span className="px-2 text-callout text-secondary">{ROLE_LABELS[member.role]}</span>
         )}
       </Td>
-      <Td>
+      <Td label={TEAM_TEXT.columns.twoStep}>
         <MemberTwoStep member={member} />
       </Td>
       <Td>
         <LastActive member={member} />
       </Td>
-      <Td className="w-10">
+      <Td part="menu" className="w-10">
         <MenuButton label={TEAM_TEXT.moreFor(member.name)} items={menuFor(member, isSelf, { onConfirm, onSend, onActivity })} />
       </Td>
     </Tr>

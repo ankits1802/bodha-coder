@@ -50,7 +50,7 @@ export function ClaimBar(props: ClaimActionsProps) {
   const [open, setOpen] = useState(false);
   const detailsId = useId();
   return (
-    <div data-usage-step="claim" className="sticky bottom-0 z-10 flex-none border-t border-separator bg-surface/95 backdrop-blur-xl">
+    <div data-usage-step="claim" className="sticky bottom-0 z-10 flex-none border-t border-separator bg-surface/95 pb-home backdrop-blur-xl">
       <div className="flex flex-col gap-2.5 px-4 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-3.5 sm:gap-y-3.5 sm:px-8 sm:py-3">
         <div id={detailsId} className={`min-w-0 flex-col gap-1 sm:flex ${open ? "flex" : "hidden"}`}>
           <ClaimDetails detail={detail} permissions={permissions} />

@@ -2,6 +2,7 @@ import { LEVEL_GROUP_TONES } from "@/components/shared/levelGroups";
 import Link from "next/link";
 import { CodeList } from "@/components/shared/CodeList";
 import { noteStatus } from "@/components/shared/noteStatus";
+import { CheckTarget } from "@/components/ui/CheckTarget";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { LEVEL_GROUP_LABELS } from "@/lib/labels";
 import { TextButton } from "@/components/ui/TextButton";
@@ -29,18 +30,10 @@ export interface RowControls {
 function SelectCell({ row, selected, controls }: { row: QueueRow; selected: boolean; controls: RowControls }) {
   const name = patientName(row);
   if (isSelectable(row, controls.member)) {
-    return (
-      <input
-        type="checkbox"
-        className="size-4 accent-label"
-        checked={selected}
-        aria-label={QUEUE_TEXT.selectRow(name)}
-        onChange={() => controls.onToggle(row.id)}
-      />
-    );
+    return <CheckTarget label={QUEUE_TEXT.selectRow(name)} checked={selected} onChange={() => controls.onToggle(row.id)} />;
   }
   if (row.status === "queued" || row.status === "reading") {
-    return <input type="checkbox" className="size-4 accent-label" disabled aria-label={QUEUE_TEXT.stillReading(name)} />;
+    return <CheckTarget label={QUEUE_TEXT.stillReading(name)} disabled />;
   }
   return null;
 }
@@ -104,11 +97,11 @@ export function QueueRowView({ row, selected, controls }: { row: QueueRow; selec
   return (
     <Tr selected={selected} {...{ [NOTE_ROW_ATTRIBUTE]: row.id }}>
       {controls.selectable ? (
-        <Td className="w-4">
+        <Td part="select" className="w-4">
           <SelectCell row={row} selected={selected} controls={controls} />
         </Td>
       ) : null}
-      <Td>
+      <Td part="title">
         {canOpen(row) ? (
           <Link href={controls.reviewHref(row.id)} className="font-medium hover:underline">
             {patientName(row)}
@@ -118,10 +111,10 @@ export function QueueRowView({ row, selected, controls }: { row: QueueRow; selec
         )}
       </Td>
       <Td className="text-secondary">{row.provider_name}</Td>
-      <Td>
+      <Td label={QUEUE_TEXT.columns.billed}>
         <CodeList codes={row.billed} max={3} />
       </Td>
-      <Td>
+      <Td label={QUEUE_TEXT.columns.suggested}>
         <SuggestedCodes row={row} />
         <ImpactLine cents={row.impact_cents} />
       </Td>

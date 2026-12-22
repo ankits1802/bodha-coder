@@ -17,7 +17,7 @@ export function FileRowInputs({ entry, name, onUpdate }: FileRowInputsProps) {
   const invalid = invalidCodes(entry);
   const errorId = `${entry.id}-error`;
   return (
-    <Td className="align-top">
+    <Td part="field" className="align-top">
       <div className="flex w-32 flex-col gap-2">
         <Input
           id={fieldId(entry.id, "billed")}

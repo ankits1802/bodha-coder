@@ -30,7 +30,7 @@ export function UploadBar({ entries, count, canStart, pending = false, error, on
   const blocked = blockers(entries);
   const first = includedEntries(entries).find((entry) => !isReady(entry)) ?? null;
   return (
-    <div className="sticky bottom-5 flex flex-wrap items-center justify-between gap-4 rounded-float bg-surface/95 py-3 pr-3 pl-5 shadow-float">
+    <div className="sticky bottom-[max(1.25rem,var(--spacing-home))] z-10 flex flex-wrap items-center justify-between gap-4 rounded-float bg-surface/95 py-3 pr-3 pl-5 shadow-float">
       <span className="flex flex-col gap-0.5">
         <span className="font-semibold">{words.ready(readyEntries(entries).length)}</span>
         {blocked.placement.length > 0 ? <span className="text-footnote text-warn-text">{words.needsPlacement(blocked.placement.length)}</span> : null}

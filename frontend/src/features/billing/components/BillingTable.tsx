@@ -41,7 +41,7 @@ interface ClaimColumnProps {
 function BillingRowView({ row, clock, showClaims, onDetails }: { row: BillingRow; clock: PracticeClock } & ClaimColumnProps) {
   return (
     <Tr>
-      <Td className="whitespace-nowrap">
+      <Td part="title" className="whitespace-nowrap">
         <Link href={notePath(row.id)} className="font-medium hover:underline">
           {row.patient_name ?? row.id}
         </Link>
@@ -50,7 +50,7 @@ function BillingRowView({ row, clock, showClaims, onDetails }: { row: BillingRow
       <Td>
         <CodeList codes={row.codes} />
       </Td>
-      <Td className="text-right text-secondary tabular-nums">{formatMoney(row.estimate)}</Td>
+      <Td label={BILLING_TEXT.columns.estimate} className="text-right text-secondary tabular-nums">{formatMoney(row.estimate)}</Td>
       <Td>
         <ReviewCell changed={row.changed} held={row.held} />
       </Td>
@@ -75,7 +75,7 @@ export function BillingTable({ rows, showClaims, onDetails }: { rows: BillingRow
   const words = BILLING_TEXT.columns;
   return (
     <Panel as="div">
-      <Table label={BILLING_TEXT.tableLabel} minWidth={showClaims ? "xl" : "lg"}>
+      <Table label={BILLING_TEXT.tableLabel} minWidth={showClaims ? "xl" : "lg"} stacked>
         <thead>
           <tr>
             <Th>{words.patient}</Th>

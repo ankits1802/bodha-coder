@@ -31,6 +31,7 @@ export interface DatePickerProps {
 }
 
 const CALENDAR_HEIGHT = 380;
+const CALENDAR_WIDTH = 304;
 const BOXES: Record<DatePickerVariant, string> = { field: "w-full", filter: "w-37" };
 const INPUTS: Record<DatePickerVariant, string> = {
   field: `${FIELD_CLASSES} h-10 w-full pr-10 pl-3`,
@@ -51,7 +52,7 @@ export function DatePicker(props: DatePickerProps) {
   const buttonId = useId();
   const problemId = useId();
   const [localToday] = useState(() => localIsoDate());
-  const float = useFloating(anchor, panel);
+  const float = useFloating(anchor, panel, "auto", CALENDAR_WIDTH);
   const text = useDateText(value, onChange, { min, max, onUnread });
   const words = UI_TEXT.date;
   const describedBy = [props["aria-describedby"], text.problem ? problemId : null].filter(Boolean).join(" ") || undefined;

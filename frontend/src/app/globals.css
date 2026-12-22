@@ -178,6 +178,7 @@
   --radius-feature: 24px;
   --spacing-fade: 2rem;
   --spacing-inset: 1rem;
+  --spacing-home: env(safe-area-inset-bottom, 0px);
 
   --shadow-panel: 0 0 0 1px color-mix(in srgb, var(--color-shade) 6%, transparent), 0 2px 6px color-mix(in srgb, var(--color-shadow) 3%, transparent);
   --shadow-segment-on: 0 1px 3px color-mix(in srgb, var(--color-shadow) 12%, transparent), 0 0 0 0.5px color-mix(in srgb, var(--color-shade) 4%, transparent);
@@ -316,6 +317,8 @@
 
   body {
     margin: 0;
+    padding-right: env(safe-area-inset-right);
+    padding-left: env(safe-area-inset-left);
     background: var(--color-page);
     color: var(--color-label);
     font-family: var(--font-sans);
@@ -374,6 +377,118 @@
 
 @utility edge-fade-end {
   background: linear-gradient(to left, var(--color-surface), transparent);
+}
+
+@utility pin-first {
+  & thead tr {
+    background: var(--color-surface);
+  }
+
+  & tr > *:first-child:not([colspan]) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: inherit;
+  }
+}
+
+@utility stack-rows {
+  @container table (width < 51.25rem) {
+    &:is(table) {
+      display: block;
+      min-width: 0;
+    }
+
+    & > thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    & > tbody {
+      display: block;
+    }
+
+    & > tbody > tr:not([hidden]) {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.375rem 1.25rem;
+      padding: 0.875rem var(--spacing-inset);
+      border-bottom: 1px solid var(--color-hairline);
+    }
+
+    & > tbody > tr:has(> th),
+    & > tbody > tr:has(> [data-cell="open"]) {
+      display: block;
+      padding: 0;
+    }
+
+    & > tbody > tr:has(> [data-cell="select"]) {
+      padding-left: 3.25rem;
+    }
+
+    & > tbody > tr > th {
+      display: block;
+    }
+
+    & > tbody > tr > td {
+      display: block;
+      width: auto;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      text-align: left;
+    }
+
+    & > tbody > tr > td[data-cell="open"] {
+      padding: 0.75rem var(--spacing-inset);
+    }
+
+    & > tbody > tr > td[data-cell="select"] {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    & > tbody > tr > td[data-cell="select"] > label {
+      margin: 0;
+    }
+
+    & > tbody > tr > td[data-cell="title"] {
+      flex: 1 1 100%;
+    }
+
+    & > tbody > tr > td[data-cell="field"] {
+      flex: 1 1 14rem;
+      align-self: flex-start;
+    }
+
+    & > tbody > tr > td[data-cell="field"] > div {
+      width: 100%;
+    }
+
+    & > tbody > tr > td[data-cell="menu"] {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+    }
+
+    & > tbody > tr > td[data-label] {
+      display: flex;
+      align-items: baseline;
+      gap: 0.375rem;
+    }
+
+    & > tbody > tr > td[data-label]::before {
+      flex: none;
+      color: var(--color-secondary);
+      content: attr(data-label);
+    }
+  }
 }
 
 @utility pinned-shadow-start {

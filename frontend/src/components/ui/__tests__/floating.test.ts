@@ -26,6 +26,14 @@ describe("floatingStyle", () => {
     expect(floatingStyle(below, VIEWPORT, 200)).toEqual({ bottom: 8, maxHeight: 784, left: 40, maxWidth: 952 });
   });
 
+  it("moves a panel of a known width sideways until it fits instead of squeezing it", () => {
+    const phone = { width: 390, height: 844 };
+    const anchor = { top: 100, bottom: 136, left: 200, right: 374 };
+    expect(floatingStyle(anchor, phone, 380, "auto", 304)).toMatchObject({ left: 78, maxWidth: 374 });
+    expect(floatingStyle({ ...anchor, left: 16 }, phone, 380, "auto", 304)).toMatchObject({ left: 16 });
+    expect(floatingStyle(anchor, { width: 320, height: 640 }, 380, "auto", 360)).toMatchObject({ left: 8, maxWidth: 304 });
+  });
+
   it("aligns to the end of the anchor when asked", () => {
     const anchor = { top: 100, bottom: 136, left: 40, right: 240 };
     expect(floatingStyle(anchor, VIEWPORT, 200, "end")).toEqual({ top: 140, maxHeight: 652, right: 760, maxWidth: 232 });

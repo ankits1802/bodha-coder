@@ -25,7 +25,7 @@ const KIND_OPTIONS = FOLDER_KINDS.map((kind) => ({ value: kind, label: words.kin
 function NotesTable({ page, projectId }: { page: AuditNotePage; projectId: string }) {
   const columns = words.columns;
   return (
-    <Table label={words.tableLabel} minWidth="xl">
+    <Table label={words.tableLabel} minWidth="xl" stacked>
       <thead>
         <tr>
           <Th>{columns.date}</Th>

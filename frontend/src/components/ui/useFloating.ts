@@ -16,16 +16,17 @@ export interface Floating {
   hide: () => void;
 }
 
-function frameFor(anchor: HTMLElement, height: number, align: FloatAlign): Frame {
+function frameFor(anchor: HTMLElement, height: number, align: FloatAlign, panelWidth?: number): Frame {
   const rect = anchor.getBoundingClientRect();
   const viewport = { width: window.innerWidth, height: window.innerHeight };
-  return { height, width: rect.width, style: floatingStyle(rect, viewport, height, align) };
+  return { height, width: rect.width, style: floatingStyle(rect, viewport, height, align, panelWidth) };
 }
 
 export function useFloating(
   anchor: RefObject<HTMLElement | null>,
   panel: RefObject<HTMLElement | null>,
   align: FloatAlign = "auto",
+  panelWidth?: number,
 ): Floating {
   const [frame, setFrame] = useState<Frame | null>(null);
   const shown = frame !== null;
@@ -38,7 +39,7 @@ export function useFloating(
     };
     const follow = (event: Event) => {
       if (within(event.target, panel.current)) return;
-      setFrame((current) => (current && anchor.current ? frameFor(anchor.current, current.height, align) : current));
+      setFrame((current) => (current && anchor.current ? frameFor(anchor.current, current.height, align, panelWidth) : current));
     };
     document.addEventListener("mousedown", onPointer);
     window.addEventListener("resize", follow);
@@ -48,13 +49,13 @@ export function useFloating(
       window.removeEventListener("resize", follow);
       window.removeEventListener("scroll", follow, true);
     };
-  }, [shown, anchor, panel, align]);
+  }, [shown, anchor, panel, align, panelWidth]);
 
   return {
     style: frame ? frame.style : null,
     width: frame ? frame.width : 0,
     show: (height) => {
-      if (anchor.current) setFrame(frameFor(anchor.current, height, align));
+      if (anchor.current) setFrame(frameFor(anchor.current, height, align, panelWidth));
     },
     hide: () => setFrame(null),
   };

@@ -20,9 +20,9 @@ function code(value: string | null): string {
 }
 
 function AuditedCell({ note }: { note: AuditNote }) {
-  if (note.audited) return <Td className={`font-semibold ${CODE}`}>{code(note.audited_level)}</Td>;
+  if (note.audited) return <Td label={words.columns.audited} className={`font-semibold ${CODE}`}>{code(note.audited_level)}</Td>;
   return (
-    <Td className={CODE}>
+    <Td label={words.columns.audited} className={CODE}>
       {note.bodha ? (
         <>
           {note.bodha} <span className="text-footnote text-secondary">{words.notYetAudited}</span>
@@ -44,20 +44,20 @@ export function AuditNoteRow({ note, projectId }: { note: AuditNote; projectId: 
     <>
       <Tr>
         <Td className={CODE}>{day}</Td>
-        <Td className="whitespace-nowrap">
+        <Td part="title" className="whitespace-nowrap order-first">
           <Link href={auditNoteHref(note.id, projectId)} className="font-medium hover:underline">
             {patient}
           </Link>
         </Td>
-        <Td className={CODE}>{code(note.billed)}</Td>
+        <Td label={words.columns.billed} className={CODE}>{code(note.billed)}</Td>
         <Td className="whitespace-nowrap">
           <StatusDot tone={status.tone}>{status.label}</StatusDot>
         </Td>
         <AuditedCell note={note} />
-        <Td className={`text-secondary ${CODE}`}>{code(note.bodha)}</Td>
-        <Td className={`text-secondary ${CODE}`}>{code(note.coder)}</Td>
-        <Td className={`text-right ${CODE}`}>{toRevert(note.difference)}</Td>
-        <Td className="w-12 text-right">
+        <Td label={words.columns.bodha} className={`text-secondary ${CODE}`}>{code(note.bodha)}</Td>
+        <Td label={words.columns.coder} className={`text-secondary ${CODE}`}>{code(note.coder)}</Td>
+        <Td label={words.columns.revert} className={`text-right ${CODE}`}>{toRevert(note.difference)}</Td>
+        <Td part="menu" className="w-12 text-right">
           <button
             type="button"
             aria-expanded={open}
@@ -71,7 +71,7 @@ export function AuditNoteRow({ note, projectId }: { note: AuditNote; projectId: 
         </Td>
       </Tr>
       <tr id={detailsId} hidden={!open}>
-        <td colSpan={NOTE_COLUMNS} className="border-b border-hairline bg-muted-panel px-4 py-3">
+        <td data-cell="open" colSpan={NOTE_COLUMNS} className="border-b border-hairline bg-muted-panel px-4 py-3">
           {open ? <WhyBreakdown href={auditNoteHref(note.id, projectId)} why={note.why} /> : null}
         </td>
       </tr>

@@ -60,7 +60,7 @@ export function FileTable({ entries, references, reading, page, onPage, onConfir
           onOffset={(next) => onPage(filePageOf(next))}
         />
       </div>
-      <Table label={UPLOAD_TEXT.files.label} minWidth="lg">
+      <Table label={UPLOAD_TEXT.files.label} minWidth="lg" stacked>
         <thead>
           <tr>
             <Th>{words.patient}</Th>

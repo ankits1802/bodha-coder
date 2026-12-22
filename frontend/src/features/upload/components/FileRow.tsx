@@ -80,7 +80,7 @@ export function FileRow(props: FileRowProps) {
   const status = entryStatus(entry);
   return (
     <Tr data-entry={entry.id}>
-      <Td className="min-w-28 align-top">
+      <Td part="title" className="min-w-28 align-top">
         <span className={`block font-medium break-words ${entry.patientName ? "" : "text-secondary"}`}>
           {entry.patientName ?? words.readFromNote}
         </span>

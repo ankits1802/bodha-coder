@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { isSnugScreen } from "@/lib/media";
 
 const STORAGE_KEY = "bodha.sidebar.collapsed";
 
 function storedChoice(): boolean {
   try {
-    return typeof window !== "undefined" && window.localStorage.getItem(STORAGE_KEY) === "true";
+    const stored = typeof window === "undefined" ? null : window.localStorage.getItem(STORAGE_KEY);
+    return stored === null ? isSnugScreen() : stored === "true";
   } catch {
     return false;
   }

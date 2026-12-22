@@ -20,7 +20,7 @@ const WIDTH = 360;
 
 export function peekAt(keys: string[], anchor: HTMLElement, opener: HTMLElement = anchor): Peek {
   const viewport = { width: window.innerWidth, height: window.innerHeight };
-  const style = floatingStyle(anchor.getBoundingClientRect(), viewport, ROOM);
+  const style = floatingStyle(anchor.getBoundingClientRect(), viewport, ROOM, "auto", WIDTH);
   return { keys, anchor, opener, style: { ...style, maxWidth: Math.min(style.maxWidth, WIDTH) } };
 }
 
