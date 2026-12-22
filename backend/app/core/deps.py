@@ -62,6 +62,7 @@ class Actor:
     signed_in_at: datetime | None = None
     two_step: bool = False
     standing_role: str = ORGANIZATION_ROLE
+    sso_connection_id: str | None = None
 
     @property
     def role(self) -> str:
@@ -218,21 +219,6 @@ async def administers_organization(db: AsyncSession, user: User) -> bool:
     return found is not None
 
 
-async def has_invitation(db: AsyncSession, user: User) -> bool:
-    found = await db.scalar(
-        select(PracticeMembership.id)
-        .join(Practice, Practice.id == PracticeMembership.practice_id)
-        .where(
-            PracticeMembership.user_id == user.id,
-            PracticeMembership.status == INVITED_MEMBERSHIP,
-            PracticeMembership.ended_at.is_(None),
-            Practice.status.in_(ACTIVE_PRACTICE_STATUSES),
-        )
-        .limit(1)
-    )
-    return found is not None
-
-
 async def practice_access(db: AsyncSession, user: User, practice_id: str | None) -> PracticeAccess:
     if user.realm == HQ_REALM:
         return HQ_ACCESS
@@ -269,7 +255,16 @@ async def session_actor(request: Request, db: Db, authorization: Annotated[str |
     two_step = user.mfa_enabled or session.idp_two_step
     signed_in_at = _signed_in_at(claims)
     return Actor(
-        user, access.practice, ip, agent, since, access.membership, signed_in_at, two_step, access.standing_role
+        user,
+        access.practice,
+        ip,
+        agent,
+        since,
+        access.membership,
+        signed_in_at,
+        two_step,
+        access.standing_role,
+        session.sso_connection_id,
     )
 
 

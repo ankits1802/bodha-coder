@@ -6335,7 +6335,7 @@ export interface components {
             senders: components["schemas"]["IntakeSenderView"][];
         };
         ErrorResponse: {
-            error: "bad_request" | "unauthorized" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "invalid" | "rate_limited" | "server_error" | "unavailable" | "drive_account_in_use" | "drive_consent_again" | "drive_not_connected" | "estimate_changed" | "password_saved" | "plan_ended" | "project_closed" | "sign_in_again" | "signature_required" | "sso_required";
+            error: "bad_request" | "unauthorized" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "invalid" | "rate_limited" | "server_error" | "unavailable" | "drive_account_in_use" | "drive_consent_again" | "drive_not_connected" | "estimate_changed" | "own_sign_in_required" | "password_saved" | "plan_ended" | "project_closed" | "sign_in_again" | "signature_required" | "sso_required";
             message: string;
         };
         EstimateLine: {

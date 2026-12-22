@@ -58,6 +58,10 @@ SSO_CHANGED = "sso_changed"
 CHANGED_ACTION = "single sign-on changed"
 NOT_SET_UP = "set up single sign-on first"
 HISTORY_LIMIT = 20
+DNS = "dns"
+NEEDS_DNS = (
+    "single sign-on needs a domain verified with a DNS record; remove {domain}, add it again and verify it by DNS"
+)
 CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 
@@ -235,10 +239,14 @@ def _optional_text(value: str | None) -> str | None:
 
 
 async def _claim_ids(db: AsyncSession, scope: ClaimScope, values: SsoValues) -> list[str]:
-    verified = {row["id"] for row in await claims_in(db, scope) if row["verified"]}
+    rows = [row for row in await claims_in(db, scope) if row["verified"]]
+    verified = {row["id"] for row in rows}
     chosen = list(dict.fromkeys(values.claim_ids))
     if any(claim_id not in verified for claim_id in chosen):
         raise Invalid("choose domains this account has verified")
+    by_email = [row["domain"] for row in rows if row["id"] in chosen and row["verified_via"] != DNS]
+    if by_email:
+        raise Invalid(NEEDS_DNS.format(domain=by_email[0]))
     if values.required and not chosen:
         raise Invalid("choose a domain to require single sign-on for")
     return chosen

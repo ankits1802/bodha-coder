@@ -2,6 +2,9 @@
 
 Date: 2026-12-22
 
+Amended by [0169](0169-single-sign-on-opens-only-its-owners-practices.md): "required" single sign-on binds
+the practices of its owner; a person who also works elsewhere keeps their own sign-in there.
+
 ## Context
 
 A review of every sign-in path on 22 December found flows that work when nothing goes wrong and leave a person

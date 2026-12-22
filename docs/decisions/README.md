@@ -68,7 +68,7 @@ line; their date is the commit that added them.
 | [0058](0058-figures-open-their-records.md) | A dashboard figure opens the records it counts | 2026-11-28 | current |
 | [0059](0059-payer-known-when-the-note-is-read.md) | The payer is known when the note is read | 2026-11-28 | amended by [0080](0080-coding-rule-fixes.md) |
 | [0060](0060-ehr-connection-over-fhir.md) | EHR connection: signed visit notes pulled over FHIR | 2026-11-28 | amended by [0110](0110-visit-level-fixes-of-12-december.md), [0114](0114-note-size-assignment-and-cost-alert.md), [0154](0154-outside-connections-mail-and-trials.md), [0155](0155-intake-waits-and-reads-stop.md) |
-| [0061](0061-saml-single-sign-on.md) | SAML 2.0 single sign-on for practices and organizations | 2026-11-28 | amended by [0140](0140-security-audit-fixes.md), [0156](0156-sign-in-that-does-not-strand-people.md) |
+| [0061](0061-saml-single-sign-on.md) | SAML 2.0 single sign-on for practices and organizations | 2026-11-28 | amended by [0140](0140-security-audit-fixes.md), [0156](0156-sign-in-that-does-not-strand-people.md), [0169](0169-single-sign-on-opens-only-its-owners-practices.md) |
 | [0062](0062-accessibility-sweep-of-every-screen.md) | A WCAG 2.2 AA sweep of every screen in CI | 2026-11-28 | current |
 | [0063](0063-longer-sign-in.md) | People stay signed in for days, not minutes | 2026-11-28 | amended by [0156](0156-sign-in-that-does-not-strand-people.md) |
 | [0064](0064-everyone-uploads.md) | Everyone in a practice can upload, and the drop area is always in view | 2026-11-28 | amended by [0089](0089-provider-accounts.md) |
@@ -161,7 +161,7 @@ line; their date is the commit that added them.
 | [0153](0153-limits-on-reading-files-and-requests.md) | Limits on reading files and requests | 2026-12-22 | current |
 | [0154](0154-outside-connections-mail-and-trials.md) | Outside connections, mail, Drive grants and trials | 2026-12-22 | current |
 | [0155](0155-intake-waits-and-reads-stop.md) | Intake waits for what can be cured, and reads stop with the practice | 2026-12-22 | current |
-| [0156](0156-sign-in-that-does-not-strand-people.md) | Sign-in that does not strand people: password length, new phones, emailed links, people without a practice, and sessions | 2026-12-22 | current |
+| [0156](0156-sign-in-that-does-not-strand-people.md) | Sign-in that does not strand people: password length, new phones, emailed links, people without a practice, and sessions | 2026-12-22 | amended by [0169](0169-single-sign-on-opens-only-its-owners-practices.md) |
 | [0157](0157-provider-contact-changes-and-who-sees-what.md) | Provider contact changes and who sees what | 2026-12-22 | current |
 | [0159](0159-frontend-robustness-and-data-behaviour.md) | What a person typed is kept, times follow the practice, and data steps stay right under failures | 2026-12-22 | amended by [0168](0168-the-access-log-keeps-which-notes-a-list-showed.md) |
 | [0160](0160-subscriptions-charges-and-figures.md) | One subscription for each owner, charts never charged twice, and one definition for each figure | 2026-12-22 | current |
@@ -173,6 +173,7 @@ line; their date is the commit that added them.
 | [0166](0166-only-the-push-run-releases-and-the-build-is-pinned.md) | Only the CI run of the push to main releases, and the build is pinned | 2026-12-22 | current |
 | [0167](0167-ended-maternity-codes-are-flagged.md) | Maternity codes that CPT ended are flagged from 2027 | 2026-12-22 | current |
 | [0168](0168-the-access-log-keeps-which-notes-a-list-showed.md) | The access log keeps which notes a list, a search or an export showed | 2026-12-22 | current |
+| [0169](0169-single-sign-on-opens-only-its-owners-practices.md) | Single sign-on opens only the practices of its owner | 2026-12-22 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

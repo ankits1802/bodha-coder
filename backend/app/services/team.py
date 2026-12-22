@@ -175,7 +175,7 @@ async def send_invite(
     db: AsyncSession, messenger: Messenger, user: User, *, team_name: str, practice_id: str | None = None
 ) -> None:
     greeting = await _greeting(db, user, practice_id)
-    if await signs_in_with_sso(db, user):
+    if await signs_in_with_sso(db, user, practice_id=practice_id):
         await _send_sso_invite(messenger, user, team_name=team_name, greeting=greeting)
         return
     token = await issue_user_token(db, user, INVITE_PURPOSE, practice_id=practice_id)
@@ -337,7 +337,7 @@ async def send_password_reset(db: AsyncSession, messenger: Messenger, actor: Act
         raise Conflict(NOT_JOINED)
     if found.membership.status == BLOCKED:
         raise Conflict("unblock this member before resetting their password")
-    if await signs_in_with_sso(db, found.person):
+    if await signs_in_with_sso(db, found.person, practice_id=actor.practice_id):
         raise Conflict(SIGNS_IN_WITH_SSO)
     await hit_team_email(db, actor.practice_id, found.person.email)
     await send_reset_email(db, messenger, found.person)

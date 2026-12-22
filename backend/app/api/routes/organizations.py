@@ -23,6 +23,7 @@ from app.services import (
     organizations,
     paypal_vault,
 )
+from app.services.sign_in_reach import reach_of
 
 router = APIRouter(prefix="/organizations/{organization_id}", tags=["organizations"], route_class=ExactRoute)
 TWO_STEP_FIRST = "sign in again with two-step verification"
@@ -50,6 +51,9 @@ async def _administered(db: Db, actor: Actor, organization_id: str) -> Organizat
     organization = await organizations.organization_admin(db, actor.user, organization_id)
     if not actor.two_step:
         raise Unauthorized(TWO_STEP_FIRST)
+    reach = await reach_of(db, actor.user, actor.sso_connection_id)
+    if not reach.opens_organization(organization_id):
+        raise reach.refusal()
     return OrganizationSession(actor, organization)
 
 

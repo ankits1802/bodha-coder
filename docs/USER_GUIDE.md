@@ -279,11 +279,12 @@ billed chart at its rate when it was read.
 - **Keep the access log for**: 7 to 10 years.
 - **Single sign-on** connects your identity provider (SAML) so staff sign in with their work account.
   Copy the **Entity ID** and **Reply URL (ACS)** or **Download metadata** for your identity provider,
-  then add its metadata, choose which verified **Domains** use single sign-on, whether to **Create people
+  then add its metadata, choose which **Domains** verified by DNS use single sign-on, whether to **Create people
   on first sign-in** and the **Role for new people** (never Admin), **Save**, and **Test sign-in** (it tests
   what is saved, so it waits until your changes are saved). **Require single
   sign-on** turns off passwords for those domains except for the **Break-glass admins** you name. **Turn
-  off single sign-on** removes it.
+  off single sign-on** removes it. It opens your practices only: someone who also works at another practice
+  signs in to that one with their own password, Google, Microsoft or Yahoo.
 
 ### What admins cannot do
 

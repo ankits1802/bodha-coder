@@ -14,9 +14,7 @@ from app.core.deps import (
     ORGANIZATION_ACCESS,
     Client,
     PracticeAccess,
-    administers_organization,
     ensure_practice_open,
-    has_invitation,
 )
 from app.core.errors import Conflict, Forbidden, NotFound, Unauthorized
 from app.core.roles import ADMINS, ROLE_TITLES
@@ -24,6 +22,7 @@ from app.models import HQ_REALM, Practice, PracticeMembership, User, utcnow
 from app.models.accounts import PROVIDER_ROLE
 from app.services.audit_log import SystemActor, record_practice_access, record_system_access
 from app.services.drive_connections import end_drive_connections, revoke_grants
+from app.services.sign_in_reach import EVERYWHERE, Reach, administered_in_reach, invited_in_reach
 from app.services.user_sessions import end_practice_sessions
 
 __all__ = [
@@ -141,7 +140,7 @@ async def practices_of(db: AsyncSession, user: User) -> list[PracticeChoice]:
     return [PracticeChoice(practice_id, name, role) for practice_id, name, role in rows.tuples()]
 
 
-async def landing_access(db: AsyncSession, user: User) -> PracticeAccess:
+async def landing_access(db: AsyncSession, user: User, reach: Reach = EVERYWHERE) -> PracticeAccess:
     if user.realm == HQ_REALM:
         return HQ_ACCESS
     order: list[Any] = [PracticeMembership.created_at, PracticeMembership.id]
@@ -155,15 +154,18 @@ async def landing_access(db: AsyncSession, user: User) -> PracticeAccess:
             .order_by(*order)
         )
     ).all()
-    for membership, practice in rows:
+    opened = [(membership, practice) for membership, practice in rows if reach.opens(practice.id)]
+    for membership, practice in opened:
         if await _session_allowed(db, user, membership.role, practice):
             return PracticeAccess(practice, membership)
-    if await administers_organization(db, user):
+    if await administered_in_reach(db, user, reach):
         return ORGANIZATION_ACCESS
-    if await has_invitation(db, user):
+    if await invited_in_reach(db, user, reach):
         return INVITEE_ACCESS
+    if opened:
+        await ensure_practice_open(db, user, opened[0][0].role, opened[0][1])
     if rows:
-        await ensure_practice_open(db, user, rows[0][0].role, rows[0][1])
+        raise reach.refusal()
     return INVITEE_ACCESS
 
 

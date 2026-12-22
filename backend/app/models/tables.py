@@ -143,6 +143,7 @@ class Session(IdMixin, Base):
     user_agent: Mapped[str | None] = mapped_column(String(300))
     ip: Mapped[str | None] = mapped_column(String(64))
     idp_two_step: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    sso_connection_id: Mapped[str | None] = mapped_column(String(36))
 
 
 class PlaceOfService(Base):

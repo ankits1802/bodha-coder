@@ -17,6 +17,7 @@ CODE_STATUS_EXTRAS = {
     "drive_consent_again": 409,
     "drive_not_connected": 409,
     "estimate_changed": 409,
+    "own_sign_in_required": 403,
     "password_saved": 403,
     "plan_ended": 403,
     "project_closed": 409,
@@ -55,6 +56,10 @@ class NotFound(AppError):
 class Conflict(AppError):
     status_code = 409
     code = "conflict"
+
+
+class OwnSignInRequired(Forbidden):
+    code = "own_sign_in_required"
 
 
 class SignatureRequired(Conflict):

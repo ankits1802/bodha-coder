@@ -13,6 +13,7 @@ from app.core.errors import Invalid, Unauthorized
 from app.core.security import TokenError, issue_token, mfa_setup_secret, mfa_uri, read_token
 from app.models import User
 from app.services.auth import (
+    CONNECTION_CLAIM,
     MFA_SETUP_MINUTES,
     PASSWORD_METHOD,
     SIGN_IN_AGAIN,
@@ -58,6 +59,7 @@ class PendingSignIn:
     method: str
     standing: PracticeAccess
     new_phone: bool
+    connection_id: str | None
 
 
 async def _pending(db: AsyncSession, mfa_token: str, realms: tuple[str, ...]) -> PendingSignIn:
@@ -70,9 +72,21 @@ async def _pending(db: AsyncSession, mfa_token: str, realms: tuple[str, ...]) ->
         raise Unauthorized(SIGN_IN_AGAIN)
     if claims.get(VERSION_CLAIM) != user.token_version:
         raise Unauthorized(SIGN_IN_AGAIN)
-    standing = await standing_for(db, user, claims.get(PRACTICE_CLAIM))
+    connection_id = claims.get(CONNECTION_CLAIM)
+    standing = await standing_for(db, user, claims.get(PRACTICE_CLAIM), connection_id=connection_id)
     new_phone = claims.get(NEW_PHONE_CLAIM) is True
-    return PendingSignIn(user, str(claims.get("via", PASSWORD_METHOD)), standing, new_phone)
+    return PendingSignIn(user, str(claims.get("via", PASSWORD_METHOD)), standing, new_phone, connection_id)
+
+
+async def _session_for(db: AsyncSession, pending: PendingSignIn, client: Client) -> Tokens:
+    return await start_session(
+        db,
+        pending.user,
+        pending.standing,
+        method=pending.method,
+        client=client,
+        connection_id=pending.connection_id,
+    )
 
 
 async def mfa_enrol(db: AsyncSession, mfa_token: str, realms: tuple[str, ...]) -> MfaEnrolment:
@@ -95,7 +109,7 @@ async def mfa_verify(db: AsyncSession, mfa_token: str, code: str, *, realms: tup
     if not accepted:
         await refuse_sign_in(db, user, AuthEventFacts(client, detail=TWO_STEP_CODE), WRONG_CODE)
     if user.mfa_enabled and not pending.new_phone:
-        return await start_session(db, user, pending.standing, method=pending.method, client=client)
+        return await _session_for(db, pending, client)
     return await _set_up(db, pending, client)
 
 
@@ -108,7 +122,7 @@ async def _set_up(db: AsyncSession, pending: PendingSignIn, client: Client) -> T
     else:
         user.token_version += 1
     codes = await replace_recovery_codes(db, user)
-    tokens = await start_session(db, user, pending.standing, method=pending.method, client=client)
+    tokens = await _session_for(db, pending, client)
     return replace(tokens, recovery_codes=codes)
 
 
@@ -116,7 +130,7 @@ async def mfa_recover(
     db: AsyncSession, mfa_token: str, recovery_code: str, *, realms: tuple[str, ...], client: Client
 ) -> Tokens:
     pending = await _recovered(db, mfa_token, recovery_code, realms=realms, client=client)
-    return await start_session(db, pending.user, pending.standing, method=pending.method, client=client)
+    return await _session_for(db, pending, client)
 
 
 async def start_new_phone(
@@ -130,6 +144,7 @@ async def start_new_phone(
         "attempt": secrets.token_urlsafe(9),
         VERSION_CLAIM: pending.user.token_version,
         NEW_PHONE_CLAIM: True,
+        CONNECTION_CLAIM: pending.connection_id,
     }
     return MfaChallenge("setup", issue_token("mfa", pending.user.id, MFA_SETUP_MINUTES, **claims))
 

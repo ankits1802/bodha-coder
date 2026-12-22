@@ -122,7 +122,7 @@ async def _refuse_sso_domain(db: AsyncSession, identity: ProviderIdentity, realm
     if user is not None and user.realm != PRACTICE_REALM:
         return
     try:
-        await ensure_service_allowed(db, identity.email)
+        await ensure_service_allowed(db, identity.email, user)
     except SsoRequired as error:
         raise SignInRefused("sso_required") from error
 
@@ -155,6 +155,8 @@ async def _signed_in(db: AsyncSession, user: User, label: str, client: Client) -
         return await sign_in_user(db, user, method=label, client=client)
     except SignInRefused:
         raise
+    except SsoRequired as error:
+        raise SignInRefused("sso_required") from error
     except Unauthorized as error:
         raise SignInRefused("blocked") from error
 

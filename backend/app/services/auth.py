@@ -18,7 +18,7 @@ from app.core.deps import (
     PracticeAccess,
     practice_access,
 )
-from app.core.errors import Forbidden, Invalid, Unauthorized
+from app.core.errors import AppError, Forbidden, Invalid, OwnSignInRequired, Unauthorized
 from app.core.security import (
     digest,
     hash_password,
@@ -34,6 +34,7 @@ from app.services.auth_events import SIGN_IN_FAILED, SIGNED_IN, AuthEventFacts, 
 from app.services.memberships import accept_linked_invitation, landing_access, name_on_first_use
 from app.services.rate_limits import LOGIN_PER_EMAIL, LOGIN_PER_IP, forgive, hit
 from app.services.refresh_tokens import known_session, past_practice_limit, rotate, usable_session
+from app.services.sign_in_reach import reach_of
 from app.services.sso_policy import SsoRequired, SsoRoute, ensure_password_allowed
 from app.services.two_step import two_step_required
 from app.services.user_sessions import end_all_sessions
@@ -41,6 +42,7 @@ from app.services.user_sessions import end_all_sessions
 MFA_TOKEN_MINUTES = 5
 MFA_SETUP_MINUTES = 15
 VERSION_CLAIM = "ver"
+CONNECTION_CLAIM = "sso"
 INVITE_PURPOSE = "invite"
 TOKEN_HOURS = {INVITE_PURPOSE: 72, "reset": 1}
 PASSWORD_EVENTS = {"invite": "password_set", "reset": "password_changed"}
@@ -87,7 +89,8 @@ async def login(
     if user is None or user.status != "active" or not password_ok:
         realm = realms[0] if len(realms) == 1 else None
         facts = AuthEventFacts(client, detail=PASSWORD_METHOD, email=address, realm=realm)
-        await refuse_sign_in(db, user, facts, SIGN_IN_REFUSED)
+        refusal = SsoRequired() if route is not None and route.covers(user) else Unauthorized(SIGN_IN_REFUSED)
+        await _refuse(db, user, facts, refusal)
     await forgive(db, LOGIN_PER_IP, client.ip)
     return await _password_sign_in(db, user, route, client)
 
@@ -109,44 +112,70 @@ async def _password_route(
 async def _password_sign_in(
     db: AsyncSession, user: User, route: SsoRoute | None, client: Client
 ) -> Tokens | MfaChallenge:
-    if route is not None and route.required:
+    if route is not None and route.required and route.keeps_password(user):
         return two_step_challenge(user, BREAK_GLASS_METHOD, await standing_for(db, user, None))
     return await sign_in_user(db, user, method=PASSWORD_METHOD, client=client)
 
 
 async def refuse_sign_in(db: AsyncSession, user: User | None, facts: AuthEventFacts, message: str) -> NoReturn:
+    await _refuse(db, user, facts, Unauthorized(message))
+
+
+async def _refuse(db: AsyncSession, user: User | None, facts: AuthEventFacts, refusal: AppError) -> NoReturn:
     await record_auth_event(db, SIGN_IN_FAILED, user, facts)
     await db.commit()
-    raise Unauthorized(message)
+    raise refusal
 
 
 async def sign_in_user(
-    db: AsyncSession, user: User, *, method: str, client: Client, practice_id: str | None = None
+    db: AsyncSession,
+    user: User,
+    *,
+    method: str,
+    client: Client,
+    practice_id: str | None = None,
+    connection_id: str | None = None,
 ) -> Tokens | MfaChallenge:
-    standing = await standing_for(db, user, practice_id)
+    standing = await standing_for(db, user, practice_id, connection_id=connection_id)
     if user.mfa_enabled or await two_step_required(db, user, standing):
-        return two_step_challenge(user, method, standing)
-    return await start_session(db, user, standing, method=method, client=client)
+        return two_step_challenge(user, method, standing, connection_id=connection_id)
+    return await start_session(db, user, standing, method=method, client=client, connection_id=connection_id)
 
 
-def two_step_challenge(user: User, method: str, standing: PracticeAccess) -> MfaChallenge:
+def two_step_challenge(
+    user: User, method: str, standing: PracticeAccess, *, connection_id: str | None = None
+) -> MfaChallenge:
     step = "verify" if user.mfa_enabled else "setup"
     claims = {
         "via": method,
         PRACTICE_CLAIM: standing.practice_id,
         "attempt": secrets.token_urlsafe(9),
         VERSION_CLAIM: user.token_version,
+        CONNECTION_CLAIM: connection_id,
     }
     minutes = MFA_TOKEN_MINUTES if user.mfa_enabled else MFA_SETUP_MINUTES
     return MfaChallenge(step, issue_token("mfa", user.id, minutes, **claims))
 
 
-async def standing_for(db: AsyncSession, user: User, practice_id: str | None) -> PracticeAccess:
-    return await practice_access(db, user, practice_id) if practice_id else await landing_access(db, user)
+async def standing_for(
+    db: AsyncSession, user: User, practice_id: str | None, *, connection_id: str | None = None
+) -> PracticeAccess:
+    reach = await reach_of(db, user, connection_id)
+    if practice_id is None:
+        return await landing_access(db, user, reach)
+    reach.ensure_opens(practice_id)
+    return await practice_access(db, user, practice_id)
 
 
 async def start_session(
-    db: AsyncSession, user: User, standing: PracticeAccess, *, method: str, client: Client, idp_two_step: bool = False
+    db: AsyncSession,
+    user: User,
+    standing: PracticeAccess,
+    *,
+    method: str,
+    client: Client,
+    connection_id: str | None = None,
+    idp_two_step: bool = False,
 ) -> Tokens:
     refresh = random_token()
     settings = get_settings()
@@ -161,6 +190,7 @@ async def start_session(
             ip=client.ip,
             user_agent=(client.agent or "")[:AGENT_LENGTH] or None,
             idp_two_step=idp_two_step,
+            sso_connection_id=connection_id,
         )
     )
     user.last_active_at = utcnow()
@@ -197,7 +227,7 @@ async def refresh_session(db: AsyncSession, refresh: str, realms: tuple[str, ...
     user = await db.get_one(User, session.user_id)
     if user.status != "active" or user.realm not in realms:
         raise Unauthorized(SIGN_IN_AGAIN)
-    standing = await standing_for(db, user, session.practice_id)
+    standing = await _renewed_standing(db, user, session)
     if past_practice_limit(standing.practice, session.last_used_at, now):
         session.revoked_at = now
         await db.commit()
@@ -209,6 +239,15 @@ async def refresh_session(db: AsyncSession, refresh: str, realms: tuple[str, ...
     await db.commit()
     access = access_token_for(user, standing, signed_in_at=session.created_at, session_id=session.id)
     return Tokens(access, rotated, user, standing)
+
+
+async def _renewed_standing(db: AsyncSession, user: User, session: Session) -> PracticeAccess:
+    if session.sso_connection_id is None and session.practice_id is not None:
+        return await practice_access(db, user, session.practice_id)
+    try:
+        return await standing_for(db, user, session.practice_id, connection_id=session.sso_connection_id)
+    except (OwnSignInRequired, SsoRequired) as error:
+        raise Unauthorized(SIGN_IN_AGAIN) from error
 
 
 async def logout(db: AsyncSession, refresh: str | None, *, client: Client) -> None:

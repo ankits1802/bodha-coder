@@ -13,10 +13,8 @@ from app.adapters.saml_request import authn_request, new_request_id, redirect_ur
 from app.adapters.saml_response import ResponseRules, SamlIdentity, SamlRefused, read_response
 from app.core.deps import (
     ACTIVE_PRACTICE_STATUSES,
-    INVITEE_ACCESS,
     Client,
     PlanEnded,
-    has_invitation,
     plan_ended_on,
 )
 from app.core.errors import Conflict, Forbidden, NotFound, Unauthorized
@@ -28,9 +26,10 @@ from app.services.account_lookup import account_by_email, email_in_use, hold_ema
 from app.services.audit_log import SystemActor, record_system_access
 from app.services.auth import MfaChallenge, Tokens, sign_in_user, start_session
 from app.services.auth_events import SIGN_IN_FAILED, AuthEventFacts, record_auth_event
-from app.services.memberships import ACTIVE, BLOCKED, accept_linked_invitation, enrol, landing_access
+from app.services.memberships import ACTIVE, BLOCKED, accept_linked_invitation, enrol, landing_access, practices_of
 from app.services.plan_limits import ensure_user_room
 from app.services.rate_limits import SSO_LOOKUPS_PER_IP, SSO_PER_IP, forgive, hit
+from app.services.sign_in_reach import Reach, administered_in_reach, invited_in_reach, reach_of
 from app.services.sso_policy import current_version, owner_practice_ids, route_for_email, service_provider
 from app.services.sso_trial import TrialOutcome, failed_trial, record_trial, tester_of, trial_summary
 
@@ -241,9 +240,12 @@ async def _sign_in(
     user = await account_by_email(db, address, (PRACTICE_REALM,))
     if user is None:
         user = await _new_person(db, version, claim, identity)
+    reach = await reach_of(db, user, connection.id)
+    if user.status != BLOCKED and not await _has_place(db, user, reach):
+        raise SsoStopped("no_practice", user=user, email=identity.email)
     await _admit(db, user, identity, claim.practice_id, client)
     await forgive(db, SSO_PER_IP, client.ip)
-    return SsoSignedIn(await _session(db, user, version, identity, client), started.next_path)
+    return SsoSignedIn(await _session(db, user, version, identity, client=client, reach=reach), started.next_path)
 
 
 async def _new_person(db: AsyncSession, version: SsoVersion, claim: DomainClaim, identity: SamlIdentity) -> User:
@@ -270,6 +272,12 @@ async def _new_person(db: AsyncSession, version: SsoVersion, claim: DomainClaim,
     return person
 
 
+async def _has_place(db: AsyncSession, user: User, reach: Reach) -> bool:
+    if any(reach.opens(choice.id) for choice in await practices_of(db, user)):
+        return True
+    return await administered_in_reach(db, user, reach) or await invited_in_reach(db, user, reach)
+
+
 async def _admit(db: AsyncSession, user: User, identity: SamlIdentity, practice_id: str, client: Client) -> None:
     if user.status == BLOCKED:
         raise SsoStopped("blocked", user=user, email=identity.email)
@@ -278,16 +286,20 @@ async def _admit(db: AsyncSession, user: User, identity: SamlIdentity, practice_
 
 
 async def _session(
-    db: AsyncSession, user: User, version: SsoVersion, identity: SamlIdentity, client: Client
+    db: AsyncSession, user: User, version: SsoVersion, identity: SamlIdentity, *, client: Client, reach: Reach
 ) -> Tokens | MfaChallenge:
     try:
-        standing = await landing_access(db, user)
-        if standing is INVITEE_ACCESS and not await has_invitation(db, user):
-            raise SsoStopped("no_practice", user=user, email=identity.email)
         if version.mfa_context and identity.context_class == version.mfa_context:
-            method = SSO_TWO_STEP_METHOD
-            return await start_session(db, user, standing, method=method, client=client, idp_two_step=True)
-        return await sign_in_user(db, user, method=SSO_METHOD, client=client)
+            return await start_session(
+                db,
+                user,
+                await landing_access(db, user, reach),
+                method=SSO_TWO_STEP_METHOD,
+                client=client,
+                connection_id=reach.connection_id,
+                idp_two_step=True,
+            )
+        return await sign_in_user(db, user, method=SSO_METHOD, client=client, connection_id=reach.connection_id)
     except PlanEnded as error:
         raise SsoStopped("plan_ended", user=user, email=identity.email) from error
     except (Unauthorized, Forbidden) as error:

@@ -8601,6 +8601,7 @@
               "drive_consent_again",
               "drive_not_connected",
               "estimate_changed",
+              "own_sign_in_required",
               "password_saved",
               "plan_ended",
               "project_closed",
