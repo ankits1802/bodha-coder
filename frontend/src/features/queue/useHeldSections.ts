@@ -6,18 +6,20 @@ import type { QueuePage } from "@/lib/api/types";
 import type { QueueSection } from "./queueSections";
 
 export interface SectionsShown {
+  source: unknown;
   state: RemoteStatus<QueueSection[]>;
   openId: string | null;
   rows: RemoteStatus<QueuePage>;
 }
 
-export interface HeldSections extends SectionsShown {
+export interface HeldSections extends Omit<SectionsShown, "source"> {
   stale: boolean;
   counts: QueuePage | null;
 }
 
 interface Settled {
   scope: string;
+  source: unknown;
   list: QueueSection[];
   openId: string | null;
   page: QueuePage;
@@ -25,19 +27,20 @@ interface Settled {
 
 function settledOf(fresh: SectionsShown, scope: string): Settled | null {
   if (fresh.state.status !== "success" || fresh.rows.status !== "success") return null;
-  return { scope, list: fresh.state.data, openId: fresh.openId, page: fresh.rows.data };
+  return { scope, source: fresh.source, list: fresh.state.data, openId: fresh.openId, page: fresh.rows.data };
 }
 
 function sameSettled(first: Settled | null, second: Settled): boolean {
-  return first !== null && first.scope === second.scope && first.list === second.list && first.openId === second.openId && first.page === second.page;
+  return first !== null && first.scope === second.scope && first.source === second.source && first.openId === second.openId && first.page === second.page;
 }
 
-export function heldView(fresh: SectionsShown, held: Settled | null): HeldSections {
-  if (fresh.rows.status === "success") return { ...fresh, stale: false, counts: fresh.rows.data };
+export function heldView({ state, openId, rows: loaded }: SectionsShown, held: Settled | null): HeldSections {
+  const fresh = { state, openId, rows: loaded };
+  if (loaded.status === "success") return { ...fresh, stale: false, counts: loaded.data };
   if (held === null) return { ...fresh, stale: false, counts: null };
   const rows = { status: "success", data: held.page } as const;
-  if (fresh.state.status === "loading") return { state: { status: "success", data: held.list }, openId: held.openId, rows, stale: true, counts: held.page };
-  if (fresh.rows.status === "loading" && fresh.openId === held.openId) return { ...fresh, rows, stale: true, counts: held.page };
+  if (state.status === "loading") return { state: { status: "success", data: held.list }, openId: held.openId, rows, stale: true, counts: held.page };
+  if (state.status === "success" && loaded.status === "loading" && openId === held.openId) return { ...fresh, rows, stale: true, counts: held.page };
   return { ...fresh, stale: false, counts: held.page };
 }
 

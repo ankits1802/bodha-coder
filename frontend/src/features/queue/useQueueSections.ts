@@ -41,6 +41,11 @@ function sectionsOf(filters: QueueFilters, batches: RemoteStatus<QueueBatch[]>, 
   return folders.status === "success" ? { status: "success", data: folders.data.folders.map((folder) => folderSection(folder, grouping)) } : folders;
 }
 
+function sourceOf(filters: QueueFilters, batches: RemoteStatus<QueueBatch[]>, folders: RemoteStatus<QueueFolders>): unknown {
+  const settled = filters.grouping === "upload" ? batches : folders;
+  return settled.status === "success" ? settled.data : null;
+}
+
 function batchMissing(filters: QueueFilters, batches: RemoteStatus<QueueBatch[]>): boolean {
   return filters.batchId !== "" && batches.status === "success" && !batches.data.some((batch) => batch.id === filters.batchId);
 }
@@ -72,7 +77,7 @@ export function useQueueSections(filters: QueueFilters): QueueSections {
   const open = state.status === "success" ? openSection(filters, list, batches.state) : NOTHING_OPEN;
   const query = rowsQuery(filters, open);
   const rows = useRemote(state.status === "success" ? `queue:${JSON.stringify(query)}${tag}` : null, () => getQueue(query, filters.search));
-  const view = useHeldSections({ state, openId: open.id, rows: rows.state }, user?.practice?.id ?? "");
+  const view = useHeldSections({ state, source: sourceOf(filters, batches.state, folders.state), openId: open.id, rows: rows.state }, user?.practice?.id ?? "");
   const shown = rows.state.status === "success" ? rows.state.data : null;
   const stepBack = shown && shown.items.length === 0 ? lastPageOffset(shown.total, shown.page_size) : filters.offset;
   const { offset, update } = filters;
