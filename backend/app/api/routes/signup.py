@@ -60,20 +60,23 @@ async def identity_signup(
     response: Response,
     db: Db,
     *,
+    mail: Mail,
     signer: Sealer,
     started: SignupCookie = None,
 ) -> dict[str, Any]:
     form = signup.IdentitySignup(body.name, body.practice_name, body.time_zone, body.agreed)
-    result = await signup.complete_identity_signup(db, signer, started, form, client_of(request))
+    result = await signup.complete_identity_signup(db, signer, started, form, client=client_of(request), messenger=mail)
     clear_signup_cookie(response)
     return await sign_in_body(db, response, result)
 
 
 @router.post("/identity/join", response_model=SignedIn | MfaChallenge | JoinOutcome)
 async def identity_join(
-    body: IdentityJoinBody, request: Request, response: Response, db: Db, started: SignupCookie = None
+    body: IdentityJoinBody, request: Request, response: Response, db: Db, *, mail: Mail, started: SignupCookie = None
 ) -> dict[str, Any]:
-    result = await signup_join.complete_identity_join(db, started, name=body.name, client=client_of(request))
+    result = await signup_join.complete_identity_join(
+        db, started, name=body.name, client=client_of(request), messenger=mail
+    )
     clear_signup_cookie(response)
     if result is None:
         return {"outcome": domain_join.REQUESTED}

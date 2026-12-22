@@ -25,7 +25,7 @@ from app.services.domain_join import (
     request_by_domain,
     room_for,
 )
-from app.services.identity_sign_in import admit, bind_identity
+from app.services.identity_sign_in import admit, bind_identity, tell_first_link
 from app.services.rate_limits import SIGNUP_PER_IP, hit
 from app.services.signup import EmailSignup, ensure_signup_open, pending_identity, start_email_trial
 from app.services.sso_policy import ensure_service_allowed
@@ -86,7 +86,7 @@ async def _open_offer(db: AsyncSession, email: str) -> JoinOffer:
 
 
 async def complete_identity_join(
-    db: AsyncSession, token: str | None, *, name: str, client: Client
+    db: AsyncSession, token: str | None, *, name: str, client: Client, messenger: Messenger
 ) -> Tokens | MfaChallenge | None:
     identity = pending_identity(token)
     await hit(db, SIGNUP_PER_IP, client.ip)
@@ -94,9 +94,11 @@ async def complete_identity_join(
     await hold_email(db, identity.email)
     offer = await _open_offer(db, identity.email)
     if offer.mode == AUTO and await room_for(db, offer.practice_id):
-        person = await _person_for(db, identity, name=name, role=offer.role, client=client)
+        person, linked = await _person_for(db, identity, name=name, role=offer.role)
         await admit_by_domain(db, offer, person)
         await db.commit()
+        if linked:
+            await tell_first_link(messenger, person, identity.provider)
         label = provider_label(identity.provider)
         return await sign_in_user(db, person, method=label, client=client, practice_id=offer.practice_id)
     await request_by_domain(db, offer, name=name or identity.name or identity.email, email=identity.email)
@@ -104,15 +106,14 @@ async def complete_identity_join(
     return None
 
 
-async def _person_for(db: AsyncSession, identity: ProviderIdentity, *, name: str, role: str, client: Client) -> User:
+async def _person_for(db: AsyncSession, identity: ProviderIdentity, *, name: str, role: str) -> tuple[User, bool]:
     person = await account_by_email(db, identity.email, (PRACTICE_REALM,))
     if person is not None:
-        await admit(db, person, identity)
-        return person
+        return person, await admit(db, person, identity)
     if await email_in_use(db, identity.email, PRACTICE_REALM):
         raise Conflict(EMAIL_TAKEN)
     created = User(email=normal_email(identity.email), name=name.strip(), role=role, status=ACTIVE)
     db.add(created)
     await db.flush()
     await bind_identity(db, created, identity.provider, identity.subject)
-    return created
+    return created, False

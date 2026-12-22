@@ -30,7 +30,7 @@ from app.services.auth import MfaChallenge, Tokens, sign_in_user, start_session
 from app.services.auth_events import SIGN_IN_FAILED, AuthEventFacts, record_auth_event
 from app.services.memberships import ACTIVE, BLOCKED, accept_linked_invitation, enrol, landing_access
 from app.services.plan_limits import ensure_user_room
-from app.services.rate_limits import SSO_LOOKUPS_PER_IP, SSO_PER_IP, hit
+from app.services.rate_limits import SSO_LOOKUPS_PER_IP, SSO_PER_IP, forgive, hit
 from app.services.sso_policy import current_version, owner_practice_ids, route_for_email, service_provider
 from app.services.sso_trial import TrialOutcome, failed_trial, record_trial, tester_of, trial_summary
 
@@ -242,7 +242,7 @@ async def _sign_in(
     if user is None:
         user = await _new_person(db, version, claim, identity)
     await _admit(db, user, identity, claim.practice_id, client)
-    await db.commit()
+    await forgive(db, SSO_PER_IP, client.ip)
     return SsoSignedIn(await _session(db, user, version, identity, client), started.next_path)
 
 

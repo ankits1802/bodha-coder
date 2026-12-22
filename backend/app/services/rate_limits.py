@@ -89,6 +89,17 @@ async def hit(db: AsyncSession, rule: RateRule, key: str | None) -> None:
     await db.commit()
 
 
+async def forgive(db: AsyncSession, rule: RateRule, key: str | None) -> None:
+    newest = (
+        select(RateEvent.id)
+        .where(RateEvent.bucket == rule.bucket, RateEvent.key_hash == digest(key or UNKNOWN_KEY))
+        .order_by(RateEvent.created_at.desc())
+        .limit(1)
+    )
+    await db.execute(delete(RateEvent).where(RateEvent.id == newest.scalar_subquery()))
+    await db.commit()
+
+
 async def hit_team_email(db: AsyncSession, sender_id: str, email: str) -> None:
     await hit(db, TEAM_EMAILS_PER_SENDER, sender_id)
     await hit(db, TEAM_EMAILS_PER_RECIPIENT, email.strip().lower())

@@ -202,6 +202,7 @@ async def pending_invitations(db: AsyncSession, user: User) -> list[Invitation]:
 
 async def accept_invitation(db: AsyncSession, user: User, practice_id: str, *, client: Client) -> None:
     membership = await _invitation(db, user, practice_id)
+    await ensure_practice_open(db, user, membership.role, await db.get(Practice, practice_id))
     membership.status = ACTIVE
     record_practice_access(db, practice_id, user, INVITE_ACCEPTED, detail=membership.role, client=client)
     await db.commit()

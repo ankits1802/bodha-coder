@@ -60,6 +60,29 @@ The session itself decides everything else: it answers for the practice it is in
 or idle session refuses both tokens. Signing out, listing devices and signing out other devices know the session by
 either token. A token replaced twice does not work.
 
+### The inactivity time a practice chose
+
+The browser's timer runs only while a tab is open. The server now applies the practice's own `idle_minutes` to a
+renewal as well (`refresh_tokens.past_practice_limit`), so a browser closed and opened later asks for a sign-in. The
+server learns of use only from renewals, so it allows the chosen time and 15 minutes more, the life of an access token,
+and a page being used renews the session at most every 5 minutes (`lib/session/keepAlive.ts`) where a practice chose
+less than 7 days. The default of 7 days is unchanged ([0063](0063-longer-sign-in.md)).
+
+### Many people at one internet address
+
+A sign-in that succeeds no longer counts towards the 30 per address in 15 minutes, for a password, a sign-in service
+or single sign-on (`rate_limits.forgive`), so a busy office is not locked out. Refused attempts count as before, and so
+does every attempt towards the 10 per email. When single sign-on cannot be looked up because of too many attempts the
+sign-in page says so.
+
+### The first sign-in with a sign-in service
+
+The first Google, Microsoft or Yahoo sign-in to an account already in use emails the person that it can now be used.
+
+### Accepting an invitation
+
+An invitation to a practice whose plan has ended stays open when the person cannot enter, instead of being used up.
+
 ### A person with no practice left
 
 Someone who left, was removed from, or saw the closing of their last practice still has an account. Signing in with

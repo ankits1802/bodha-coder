@@ -13,6 +13,7 @@ from app.api.responses.base import ExactRoute
 from app.api.wiring import (
     ChosenProvider,
     IdentityProviders,
+    Mail,
     OidcCookie,
     clear_oidc_cookie,
     client_of,
@@ -62,6 +63,7 @@ async def provider_callback(
     chosen: ChosenProvider,
     site: CurrentSite,
     *,
+    mail: Mail,
     started: OidcCookie = None,
     code: str | None = None,
     state: str | None = None,
@@ -69,7 +71,7 @@ async def provider_callback(
     returned = identity_sign_in.ProviderReturn(code=code, state=state, cookie=started)
     next_path = identity_sign_in.next_path_of(started)
     try:
-        result = await identity_sign_in.finish(db, chosen, returned, site, client=client_of(request))
+        result = await identity_sign_in.finish(db, chosen, returned, site, client=client_of(request), messenger=mail)
     except identity_sign_in.SignInRefused as error:
         response = _refused(site, error.reason, chosen.name, next_path)
     except PlanEnded:

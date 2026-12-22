@@ -15,7 +15,7 @@ line; their date is the commit that added them.
 | [0005](0005-provider-addenda.md) | Provider questions | 2026-11-26 | amended by [0082](0082-provider-requests-that-respect-the-provider.md) |
 | [0006](0006-frozen-initial-migration.md) | The first migration runs frozen SQL | 2026-11-26 | current |
 | [0007](0007-frontend-toolchain.md) | Frontend toolchain versions | 2026-11-26 | current |
-| [0008](0008-google-sign-in-and-recovery-codes.md) | Google sign-in, recovery codes and account security | 2026-11-26 | amended by [0026](0026-self-serve-sign-up.md), [0028](0028-subscription-billing.md) |
+| [0008](0008-google-sign-in-and-recovery-codes.md) | Google sign-in, recovery codes and account security | 2026-11-26 | amended by [0026](0026-self-serve-sign-up.md), [0028](0028-subscription-billing.md), [0156](0156-sign-in-that-does-not-strand-people.md) |
 | [0009](0009-email-and-texts-through-aws.md) | Email through SES, texts through SNS or Twilio | 2026-11-26 | amended by [0030](0030-texts-only-when-set-up.md) |
 | [0010](0010-modifiers-add-ons-and-hcc.md) | Modifiers, add-on codes, CPT-only claims, critical care and risk adjustment | 2026-11-26 | amended by [0014](0014-units-and-medicare-national-estimates.md), [0054](0054-prolonged-service-99417.md) |
 | [0011](0011-practice-deletion-and-retention.md) | Replaced PDFs, access-log retention and deleting a practice | 2026-11-27 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md) |
@@ -70,7 +70,7 @@ line; their date is the commit that added them.
 | [0060](0060-ehr-connection-over-fhir.md) | EHR connection: signed visit notes pulled over FHIR | 2026-11-28 | amended by [0110](0110-visit-level-fixes-of-12-december.md), [0114](0114-note-size-assignment-and-cost-alert.md) |
 | [0061](0061-saml-single-sign-on.md) | SAML 2.0 single sign-on for practices and organizations | 2026-11-28 | amended by [0140](0140-security-audit-fixes.md), [0156](0156-sign-in-that-does-not-strand-people.md) |
 | [0062](0062-accessibility-sweep-of-every-screen.md) | A WCAG 2.2 AA sweep of every screen in CI | 2026-11-28 | current |
-| [0063](0063-longer-sign-in.md) | People stay signed in for days, not minutes | 2026-11-28 | current |
+| [0063](0063-longer-sign-in.md) | People stay signed in for days, not minutes | 2026-11-28 | amended by [0156](0156-sign-in-that-does-not-strand-people.md) |
 | [0064](0064-everyone-uploads.md) | Everyone in a practice can upload, and the drop area is always in view | 2026-11-28 | amended by [0089](0089-provider-accounts.md) |
 | [0065](0065-appearance.md) | Appearance: theme, text size and reduce motion for each person | 2026-11-28 | amended by [0087](0087-wider-screens-and-quicker-setup.md), [0103](0103-small-items-of-6-december.md) |
 | [0066](0066-ask-for-addendum-and-questions-first.md) | Ask for addendum replaces Return to coder, and questions come first in the review | 2026-11-30 | amended by [0070](0070-written-questions-and-the-summary.md), [0102](0102-engineering-leftovers-of-6-december.md), [0104](0104-note-review-in-four-tabs.md), [0112](0112-note-review-after-12-december.md) |

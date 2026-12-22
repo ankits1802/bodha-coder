@@ -5,10 +5,11 @@ from datetime import datetime, timedelta
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.security import digest, next_refresh_token
-from app.models import Session
+from app.models import Practice, Session
 
-__all__ = ["PREVIOUS_TOKEN_WINDOW", "known_session", "rotate", "usable_session"]
+__all__ = ["PREVIOUS_TOKEN_WINDOW", "known_session", "past_practice_limit", "rotate", "usable_session"]
 
 PREVIOUS_TOKEN_WINDOW = timedelta(seconds=60)
 
@@ -30,6 +31,13 @@ async def usable_session(db: AsyncSession, refresh: str, now: datetime) -> Sessi
     if session.refresh_hash == digest(refresh) or _just_replaced(session, refresh, now):
         return session
     return None
+
+
+def past_practice_limit(practice: Practice | None, last_used_at: datetime, now: datetime) -> bool:
+    if practice is None:
+        return False
+    allowed = practice.idle_minutes + get_settings().access_token_minutes
+    return now - last_used_at > timedelta(minutes=allowed)
 
 
 def rotate(session: Session, refresh: str, now: datetime) -> str:

@@ -32,8 +32,8 @@ from app.services.account_lookup import account_by_email, normal_email
 from app.services.audit_log import AGENT_LENGTH
 from app.services.auth_events import SIGN_IN_FAILED, SIGNED_IN, AuthEventFacts, record_auth_event
 from app.services.memberships import accept_linked_invitation, landing_access, name_on_first_use
-from app.services.rate_limits import LOGIN_PER_EMAIL, LOGIN_PER_IP, hit
-from app.services.refresh_tokens import known_session, rotate, usable_session
+from app.services.rate_limits import LOGIN_PER_EMAIL, LOGIN_PER_IP, forgive, hit
+from app.services.refresh_tokens import known_session, past_practice_limit, rotate, usable_session
 from app.services.sso_policy import SsoRequired, SsoRoute, ensure_password_allowed
 from app.services.two_step import two_step_required
 from app.services.user_sessions import end_all_sessions
@@ -46,6 +46,7 @@ TOKEN_HOURS = {INVITE_PURPOSE: 72, "reset": 1}
 PASSWORD_EVENTS = {"invite": "password_set", "reset": "password_changed"}
 SIGN_IN_REFUSED = "email or password is not correct"
 SIGN_IN_AGAIN = "sign in again"
+SIGNED_OUT_IDLE = "signed out after inactivity"
 PASSWORD_METHOD = "password"
 PASSWORD_CHANGED = "password changed"
 BREAK_GLASS_METHOD = "a break-glass password"
@@ -87,6 +88,7 @@ async def login(
         realm = realms[0] if len(realms) == 1 else None
         facts = AuthEventFacts(client, detail=PASSWORD_METHOD, email=address, realm=realm)
         await refuse_sign_in(db, user, facts, SIGN_IN_REFUSED)
+    await forgive(db, LOGIN_PER_IP, client.ip)
     return await _password_sign_in(db, user, route, client)
 
 
@@ -191,11 +193,15 @@ async def refresh_session(db: AsyncSession, refresh: str, realms: tuple[str, ...
     if now - session.last_used_at > timedelta(minutes=get_settings().session_idle_minutes):
         session.revoked_at = now
         await db.commit()
-        raise Unauthorized("signed out after inactivity")
+        raise Unauthorized(SIGNED_OUT_IDLE)
     user = await db.get_one(User, session.user_id)
     if user.status != "active" or user.realm not in realms:
         raise Unauthorized(SIGN_IN_AGAIN)
     standing = await standing_for(db, user, session.practice_id)
+    if past_practice_limit(standing.practice, session.last_used_at, now):
+        session.revoked_at = now
+        await db.commit()
+        raise Unauthorized(SIGNED_OUT_IDLE)
     if not (user.mfa_enabled or session.idp_two_step) and await two_step_required(db, user, standing):
         raise Unauthorized(SIGN_IN_AGAIN)
     rotated = rotate(session, refresh, now)

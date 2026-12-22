@@ -28,7 +28,7 @@ export function CredentialsForm({ pending, error, onSubmit, onSingleSignOn }: Cr
   const [password, setPassword] = useState("");
   const [missing, setMissing] = useState(false);
   const [passwordFor, setPasswordFor] = useState<string | null>(null);
-  const sso = useSsoDiscovery(email);
+  const { discovery: sso, error: lookupError } = useSsoDiscovery(email);
   const address = email.trim().toLowerCase();
   const startUrl = sso.start_url;
   const ssoOnly = sso.mode === "required" && startUrl !== null && passwordFor !== address;
@@ -81,6 +81,7 @@ export function CredentialsForm({ pending, error, onSubmit, onSingleSignOn }: Cr
       </div>
       {missing && !ssoOnly ? <InlineAlert tone="bad">{SIGN_IN_TEXT.missingDetails}</InlineAlert> : null}
       {error && !missing ? <InlineAlert tone="bad">{error}</InlineAlert> : null}
+      {lookupError && !error && !missing ? <InlineAlert tone="bad">{lookupError}</InlineAlert> : null}
       <Button type="submit" variant="primary" size="lg" pending={pending} className="w-full">
         {ssoOnly ? SIGN_IN_TEXT.continueWithSso : SIGN_IN_TEXT.continue}
       </Button>
