@@ -24,6 +24,7 @@ from app.core.deps import ACTIVE_PRACTICE_STATUSES
 from app.models import PULL_REASONS, EhrConnection, EhrDocument, EhrKey, EhrPullRun, Practice, utcnow
 from app.services.ehr_documents import ACCEPTED, DUPLICATE, Directory, Shelf, take_document
 from app.services.ehr_keys import EhrKeyUnavailable, current_key, ehr_ready, smart_client
+from app.services.ehr_offers import offer_again
 from app.services.ehr_resources import DocumentReference, documents_in, fhir_day, fhir_id, is_wanted
 from app.services.ehr_settings import latest_connection
 from app.services.intake import accepts_intake
@@ -41,6 +42,7 @@ __all__ = [
     "RUN_SECONDS",
     "SETTLE",
     "WINDOW",
+    "WINDOW_PAGES",
     "poll_ehr_connections",
     "pull_practice",
     "search_params",
@@ -51,6 +53,8 @@ EHR_PULL_LOCK = "ehr pull"
 PULL_EVERY = timedelta(minutes=15)
 SETTLE = timedelta(minutes=2)
 WINDOW = timedelta(days=7)
+NARROWEST_WINDOW = timedelta(minutes=1)
+WINDOW_PAGES = 20
 PAGE_SIZE = 50
 MAX_PAGES = 200
 MAX_DOCUMENTS = 200
@@ -195,25 +199,36 @@ async def _pull(pull: Pull, tally: Tally, now: datetime) -> Ending:
         shelf = Shelf(pull.db, pull.store, fhir, pull.practice, pull.run, directory)
         window = Window(pull.connection, loinc_codes_for(pull.connection.note_types))
         cursor = await _walk(shelf, window, now, tally)
+        await offer_again(
+            shelf,
+            pull.connection,
+            wanted=lambda document: _wanted(document, window, directory),
+            spent=tally.exhausted,
+            count=tally.count,
+        )
     return Ending("partial" if tally.stopped else "succeeded", None, cursor)
 
 
 async def _walk(shelf: Shelf, window: Window, now: datetime, tally: Tally) -> datetime | None:
     cursor = shelf.run.since
     start = cursor or _day_start(window.connection.start_date, shelf.directory)
-    until = now - SETTLE
+    until, width = now - SETTLE, WINDOW
     while start < until and not tally.exhausted():
-        end = min(start + WINDOW, until)
-        if not await _window(shelf, window, (start, end), tally):
-            break
-        cursor = start = end
+        end, before = min(start + width, until), tally.pages
+        if await _window(shelf, window, (start, end), tally):
+            cursor = start = end
+            width = min(width * 2, WINDOW) if tally.pages - before <= WINDOW_PAGES // 4 else width
+        elif not tally.stopped:
+            width = max((end - start) / 2, NARROWEST_WINDOW)
     return cursor
 
 
 async def _window(shelf: Shelf, window: Window, span: tuple[datetime, datetime], tally: Tally) -> bool:
     url: str | None = shelf.fhir.search_url("DocumentReference", search_params(window.connection, *span))
+    start, end = span
+    too_wide_at = tally.pages + WINDOW_PAGES if end - start > NARROWEST_WINDOW else None
     while url is not None:
-        if tally.exhausted():
+        if tally.exhausted() or tally.pages == too_wide_at:
             return False
         bundle = await shelf.fhir.bundle(url)
         tally.pages += 1
