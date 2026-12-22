@@ -19,7 +19,6 @@ export function ProviderMoreFields({ canSendTexts, ...handlers }: ProviderMoreFi
       <ProviderTextInput {...handlers} field="last_name" label={words.lastName} optional />
       <ProviderTextInput {...handlers} field="first_name" label={words.firstName} optional />
       <ProviderTextInput {...handlers} field="name_suffix" label={words.nameSuffix} optional />
-      <ProviderTextInput {...handlers} field="specialty" label={words.specialty} optional />
       {canSendTexts ? (
         <>
           <Field label={words.channel}>

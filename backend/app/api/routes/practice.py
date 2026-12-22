@@ -30,11 +30,13 @@ from app.api.responses.practice import (
     Place,
     PracticeSetup,
     ProviderRemoval,
+    SpecialtyOption,
 )
 from app.api.responses.practice import Provider as ProviderView
 from app.api.responses.review_records import ReviewSettings
 from app.api.search_bodies import TEXT_FREE, AccessLogSearchBody
 from app.api.wiring import Mail
+from app.codes.specialties import SPECIALTIES
 from app.core.deps import Actor, Db, require
 from app.core.roles import ADMINS, COMPLIANCE, STAFF_ROLES
 from app.models import PlaceOfService, Provider, utcnow
@@ -212,6 +214,11 @@ async def import_providers(body: ImportBody, db: Db, actor: Admin) -> dict[str, 
 async def places(db: Db, actor: Staff) -> list[dict[str, str]]:
     rows = await db.scalars(select(PlaceOfService).where(PlaceOfService.active.is_(True)).order_by(PlaceOfService.code))
     return [{"code": row.code, "name": row.name} for row in rows]
+
+
+@router.get("/specialties", response_model=list[SpecialtyOption])
+async def specialties(actor: Staff) -> list[dict[str, str]]:
+    return [{"name": specialty.name, "covers": specialty.covers} for specialty in SPECIALTIES]
 
 
 @router.get("/mips", response_model=MipsOverview)

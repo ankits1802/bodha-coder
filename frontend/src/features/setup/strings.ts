@@ -201,6 +201,7 @@ export const PROVIDER_TEXT = {
     credential: "Credential",
     active: "Active",
     specialty: "Specialty",
+    noSpecialty: "None",
     npi: "NPI",
     place: "Usual place of service",
     noPlace: "None",

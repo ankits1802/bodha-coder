@@ -94,7 +94,7 @@ describe("ProviderDialog", () => {
     expect(screen.getByLabelText(/Mobile phone/)).toHaveValue(PHONE);
   });
 
-  it("shows only the name, credential, NPI, usual place and email until More is opened", async () => {
+  it("shows only the name, credential, specialty, NPI, usual place and email until More is opened", async () => {
     signIn(false);
     render(<ProviderDialog provider={null} places={[]} payers={[]} onClose={vi.fn()} onSaved={vi.fn()} />);
     const form = screen.getByRole("dialog");
@@ -102,8 +102,8 @@ describe("ProviderDialog", () => {
     expect(within(form).getByRole("textbox", { name: "Name" })).toBeInTheDocument();
     expect(within(form).getByRole("textbox", { name: "NPI, optional" })).toBeInTheDocument();
     expect(within(form).getByRole("textbox", { name: "Email" })).toBeInTheDocument();
-    expect(within(form).getByRole("combobox", { name: "Credential" })).toBeInTheDocument();
-    expect(within(form).getByRole("combobox", { name: "Usual place of service, optional" })).toBeInTheDocument();
+    const lists = ["Credential", "Specialty, optional", "Usual place of service, optional"];
+    expect(lists.map((name) => within(form).getByRole("combobox", { name }))).toHaveLength(lists.length);
     expect(within(form).queryByRole("group", { name: "Credentialing" })).not.toBeInTheDocument();
     const more = within(form).getByRole("button", { name: "More" });
     expect(more).toHaveAttribute("aria-expanded", "false");

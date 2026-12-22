@@ -3,6 +3,7 @@ import type { StatusTone } from "../StatusDot";
 export interface SelectOption<V extends string = string> {
   value: V;
   label: string;
+  detail?: string;
   disabled?: boolean;
   tone?: StatusTone;
   group?: string;
@@ -22,7 +23,7 @@ export function allIndexes(options: readonly SelectOption[]): number[] {
 
 export function matchingIndexes(options: readonly SelectOption[], query: string): number[] {
   const needle = query.trim().toLocaleLowerCase();
-  return options.flatMap((option, index) => (option.label.toLocaleLowerCase().includes(needle) ? [index] : []));
+  return options.flatMap((option, index) => (`${option.label} ${option.detail ?? ""}`.toLocaleLowerCase().includes(needle) ? [index] : []));
 }
 
 function usableOf(options: readonly SelectOption[], shown: readonly number[]): number[] {

@@ -1,5 +1,5 @@
 import { request } from "./client";
-import type { BatchPage, BatchRef, BatchVoidPreview, BatchVoidReason, FileDetail, FilePreview, PickerConfig, PickerSetup, Place, Provider, UploadLimits, UploadResult, VoidedBatch } from "./types";
+import type { BatchPage, BatchRef, BatchVoidPreview, BatchVoidReason, FileDetail, FilePreview, PickerConfig, PickerSetup, Place, Provider, SpecialtyOption, UploadLimits, UploadResult, VoidedBatch } from "./types";
 
 export type BatchKind = "run" | "upload";
 
@@ -65,4 +65,8 @@ export function getProviders(): Promise<Provider[]> {
 
 export function getPlaces(): Promise<Place[]> {
   return request<Place[]>("/api/places");
+}
+
+export function getSpecialties(): Promise<SpecialtyOption[]> {
+  return request<SpecialtyOption[]>("/api/specialties");
 }

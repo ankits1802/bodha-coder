@@ -119,7 +119,7 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   supports it but the claim does not bill it; the modifier rules, coding preferences and documentation
   policies guide the review where the coding rules leave a choice, never against them.
 - **Providers**: **Add provider** or **Import** a CSV file. Each provider has a name, credential,
-  specialty, NPI (the 10-digit National Provider Identifier), **Usual place of service**, **Usual payor**
+  specialty (chosen from a searched list that also finds a specialty by what it covers, such as nail care), NPI (the 10-digit National Provider Identifier), **Usual place of service**, **Usual payor**
   and **Send questions by** (email or text), and an **Active** switch; **More** holds the last name, first
   name and suffix that claims carry (a claim shows **Missing information** until the last and first name are
   set) and credentialing details; it opens by itself for a provider without them. An import may give them in

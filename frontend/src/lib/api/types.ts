@@ -188,6 +188,7 @@ export type ProviderDetails = Schemas["ProviderDetails"];
 export type BillsUnder = NonNullable<ProviderDetails["bills_under"]>;
 export type Provider = Schemas["Provider"];
 export type Place = Schemas["Place"];
+export type SpecialtyOption = Schemas["SpecialtyOption"];
 export type ImportedProviders = Schemas["ImportedProviders"];
 export type ProviderRemoval = Schemas["ProviderRemoval"];
 export type RemovalOutcome = ProviderRemoval["outcome"];

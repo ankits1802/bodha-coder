@@ -27,7 +27,10 @@ export function SelectOptionRow({ id, option, selected, active, onHover, onChoos
     >
       <CheckMark className={`flex-none ${selected ? "" : "invisible"}`} />
       {option.tone ? <ToneDot tone={option.tone} /> : null}
-      <span className="truncate">{option.label}</span>
+      <span className="min-w-0">
+        <span className="block truncate">{option.label}</span>
+        {option.detail ? <span className="block truncate text-footnote text-secondary">{option.detail}</span> : null}
+      </span>
     </div>
   );
 }

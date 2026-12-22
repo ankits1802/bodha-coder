@@ -160,3 +160,8 @@ def test_the_audit_rows_name_which_elements_were_checked_and_which_were_absent_b
     assert element_check(rows) == ElementCheck(
         checked=frozenset({"signature", "follow_up", "plan"}), absent=frozenset({"signature", "plan"})
     )
+
+
+def test_a_rule_may_name_a_code_medicare_lists_without_a_fee():
+    params = checked_params(CUSTOM, {"question": ROS_QUESTION, "codes": ["11055", "G0127", "00142"]})
+    assert params["codes"] == ["00142", "11055", "G0127"]

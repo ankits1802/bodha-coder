@@ -29,6 +29,7 @@ __all__ = [
     "SetupSection",
     "SetupSections",
     "SignInStatus",
+    "SpecialtyOption",
 ]
 
 SignInStatus = Literal["invited", "active", "blocked"]
@@ -143,6 +144,11 @@ class ProviderRemoval(View):
 class Place(View):
     code: str
     name: str
+
+
+class SpecialtyOption(View):
+    name: str
+    covers: str
 
 
 class MipsMeasure(View):

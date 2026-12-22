@@ -24733,6 +24733,25 @@
         "title": "SnapshotRecord",
         "type": "object"
       },
+      "SpecialtyOption": {
+        "additionalProperties": false,
+        "properties": {
+          "covers": {
+            "title": "Covers",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "covers"
+        ],
+        "title": "SpecialtyOption",
+        "type": "object"
+      },
       "SpendFigures": {
         "additionalProperties": false,
         "properties": {
@@ -56742,6 +56761,79 @@
         "summary": "Join Offer",
         "tags": [
           "signup"
+        ]
+      }
+    },
+    "/api/specialties": {
+      "get": {
+        "operationId": "specialties_api_specialties_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SpecialtyOption"
+                  },
+                  "title": "Response Specialties Api Specialties Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Specialties",
+        "tags": [
+          "practice"
         ]
       }
     },

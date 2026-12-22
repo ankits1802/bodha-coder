@@ -82,7 +82,7 @@ export function inputFrom(draft: ProviderDraft): ProviderInput {
   };
 }
 
-const MAIN_FIELDS: readonly string[] = ["name", "credential", "npi", "place_code", "payer", "email"];
+const MAIN_FIELDS: readonly string[] = ["name", "credential", "specialty", "npi", "place_code", "payer", "email"];
 
 export function hidesError(errors: ProviderErrors): boolean {
   return Object.keys(errors).some((field) => !MAIN_FIELDS.includes(field));

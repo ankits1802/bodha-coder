@@ -12,6 +12,7 @@ from types import MappingProxyType
 
 from app.codes.artefacts import read_manifest, verified_bytes
 from app.codes.em import EM_FAMILIES, EmFamily
+from app.codes.specialties import specialty_named
 
 __all__ = [
     "BENCHMARK_FAMILIES",
@@ -134,7 +135,8 @@ def cms_specialty_for(text: str | None, known: tuple[str, ...]) -> str | None:
         found = by_name.get(key) or SPECIALTY_ALIASES.get(key)
         if found in known:
             return found
-    return None
+    listed = specialty_named(text)
+    return listed.cms_name if listed and listed.cms_name in known else None
 
 
 def load_em_benchmarks(year: str = BENCHMARK_YEAR, *, data_dir: Path = DATA_DIR) -> EmBenchmarks:

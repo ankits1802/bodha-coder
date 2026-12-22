@@ -3,6 +3,7 @@ import { Select } from "@/components/ui/Select";
 import { Toggle } from "@/components/ui/Toggle";
 import type { PayerOption, Place } from "@/lib/api/types";
 import { ProviderTextInput, type ProviderInputHandlers } from "./ProviderTextInput";
+import { SpecialtyField } from "./SpecialtyField";
 import { CREDENTIALS, PROVIDER_TEXT } from "./strings";
 
 interface ProviderFieldsProps extends ProviderInputHandlers {
@@ -27,6 +28,7 @@ export function ProviderFields({ places, payers, onActive, ...handlers }: Provid
           />
         )}
       </Field>
+      <SpecialtyField value={draft.specialty} onChange={(value) => onChange("specialty", value)} />
       <ProviderTextInput {...handlers} field="npi" label={words.npi} optional />
       <Field label={words.place} optional={words.optional}>
         {(control) => (
@@ -38,18 +40,7 @@ export function ProviderFields({ places, payers, onActive, ...handlers }: Provid
           />
         )}
       </Field>
-      {payers.length > 0 ? (
-        <Field label={words.payer} optional={words.optional}>
-          {(control) => (
-            <Select
-              {...control}
-              value={draft.payer}
-              options={[{ value: "", label: words.noPayer }, ...payers.map((payer) => ({ value: payer.id, label: payer.name }))]}
-              onChange={(value) => onChange("payer", value)}
-            />
-          )}
-        </Field>
-      ) : null}
+      {payers.length > 0 ? <UsualPayer payers={payers} value={draft.payer} onChange={(value) => onChange("payer", value)} /> : null}
       <ProviderTextInput {...handlers} field="email" label={words.email} type="email" optional={draft.channel !== "email"} />
       <div className="flex items-center justify-between gap-3 sm:col-span-2">
         <span aria-hidden="true" className="text-subhead font-medium">
@@ -58,5 +49,21 @@ export function ProviderFields({ places, payers, onActive, ...handlers }: Provid
         <Toggle label={words.active} checked={draft.active} onChange={onActive} />
       </div>
     </div>
+  );
+}
+
+function UsualPayer({ payers, value, onChange }: { payers: PayerOption[]; value: string; onChange: (value: string) => void }) {
+  const words = PROVIDER_TEXT.dialog;
+  return (
+    <Field label={words.payer} optional={words.optional}>
+      {(control) => (
+        <Select
+          {...control}
+          value={value}
+          options={[{ value: "", label: words.noPayer }, ...payers.map((payer) => ({ value: payer.id, label: payer.name }))]}
+          onChange={onChange}
+        />
+      )}
+    </Field>
   );
 }

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.contracts import ReviewReport
@@ -132,6 +132,11 @@ async def practice_names(db: AsyncSession, practice_id: str) -> Names:
     return Names(await member_names(db, practice_id), dict(providers))
 
 
+def _specialties(providers: list[Provider]) -> list[str]:
+    named = {item.specialty.lower(): item.specialty for item in providers if item.specialty}
+    return sorted(named.values(), key=str.lower)
+
+
 async def sample_options(db: AsyncSession, actor: Actor) -> dict[str, Any]:
     providers = list(
         await db.scalars(
@@ -148,7 +153,7 @@ async def sample_options(db: AsyncSession, actor: Actor) -> dict[str, Any]:
     return {
         "providers": [{"id": item.id, "name": item.name, "specialty": item.specialty} for item in providers],
         "reviewers": [{"id": user_id, "name": name, "role": role} for user_id, name, role in reviewers.tuples()],
-        "specialties": sorted({item.specialty for item in providers if item.specialty}),
+        "specialties": _specialties(providers),
         "default_size": DEFAULT_SAMPLE_SIZE,
         "specialty_size": SPECIALTY_SAMPLE_SIZE,
     }
@@ -287,7 +292,9 @@ async def _candidates(db: AsyncSession, practice_id: str, request: SampleRequest
             raise Invalid("choose a provider of this practice")
         query = query.where(Note.provider_id == provider.id)
     if request.scope == "specialty":
-        query = query.join(Provider, Provider.id == Note.provider_id).where(Provider.specialty == request.specialty)
+        query = query.join(Provider, Provider.id == Note.provider_id).where(
+            func.lower(Provider.specialty) == (request.specialty or "").lower()
+        )
     return list((await db.scalars(query)).all())
 
 

@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.codes.billing_codes import is_known_cpt
+from app.codes.cms_codes import code_standing
 from app.codes.required_elements import REQUIRED_ELEMENTS, ElementCheck, element_check
 
 __all__ = [
@@ -181,10 +182,14 @@ def _listed(value: Any, *, most: int, least: int) -> list[Any]:
 def _codes(value: Any, *, least: int) -> list[str]:
     listed = _listed(value, most=MAX_RULE_CODES, least=least)
     codes = [code.strip().upper() if isinstance(code, str) else "" for code in listed]
-    unknown = [str(raw) for raw, code in zip(listed, codes, strict=True) if not is_known_cpt(code)]
+    unknown = [str(raw) for raw, code in zip(listed, codes, strict=True) if not _is_rule_code(code)]
     if unknown:
         raise ValueError(f"not billed CPT or HCPCS codes: {', '.join(unknown)}")
     return sorted(set(codes))
+
+
+def _is_rule_code(code: str) -> bool:
+    return is_known_cpt(code) or code_standing(code, None).confirmed
 
 
 def _element(value: Any) -> str:
