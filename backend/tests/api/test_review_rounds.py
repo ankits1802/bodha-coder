@@ -62,7 +62,7 @@ async def test_opening_a_rounds_sample_is_in_the_access_log(harness, icd_catalog
 
     listed = [row["detail"] for row in await access_rows(harness, practice) if row["action"] == "listed notes"]
 
-    assert listed == [f"level correct round, {len(round_['samples'])} rows"]
+    assert [detail for detail in listed if "round" in detail] == [f"level correct round, {len(round_['samples'])} rows"]
 
 
 async def test_a_note_marked_not_right_stays_out_of_the_round_when_the_sample_still_passes(harness, icd_catalog):

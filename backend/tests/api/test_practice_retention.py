@@ -108,7 +108,7 @@ async def test_a_practice_is_purged_only_2557_days_after_closing_and_its_access_
     archive = harness.store.objects[f"archives/practices/{practice.id}/access-log.csv"]
     assert purged.json() == {"access_log_entries": entries, "access_log_sha256": hashlib.sha256(archive).hexdigest()}
     rows = list(csv.reader(io.StringIO(archive.decode("utf-8"))))
-    assert (rows[0][-3:], len(rows) - 1) == (["chain_seq", "prev_hash", "row_hash"], entries)
+    assert (rows[0][-4:], len(rows) - 1) == (["chain_seq", "prev_hash", "row_hash", "note_ids"], entries)
     assert await _counts(practice.id) == {table.__tablename__: 0 for table in KEPT_TABLES}
     assert await _counts(harbor.id) == harbor_before
     assert not any(key.startswith(f"practices/{practice.id}/") for key in harness.store.objects)
