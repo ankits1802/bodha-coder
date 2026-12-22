@@ -2,6 +2,9 @@
 
 Date: 2026-12-22
 
+Amended by [0168](0168-the-access-log-keeps-which-notes-a-list-showed.md): approving one note emails the provider after the
+approval is stored.
+
 ## Context
 
 The audit of 22 December found places where the screens lost what a person had typed or showed an older
