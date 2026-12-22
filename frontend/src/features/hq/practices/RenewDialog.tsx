@@ -89,6 +89,7 @@ export function RenewDialog({ subject, renewOne = renewPractice, onDone, onClose
               today={today}
               disabled={choice.preset === "noEnd"}
               onChange={(until) => setChoice({ preset: null, until })}
+              onUnread={() => setChoice({ preset: null, until: null })}
             />
           )}
         </Field>

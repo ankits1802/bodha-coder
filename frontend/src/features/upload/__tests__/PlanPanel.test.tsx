@@ -64,4 +64,12 @@ describe("PlanPanel", () => {
     fireEvent.change(field, { target: { value: "30 Nov 2026" } });
     expect(onPlace).toHaveBeenLastCalledWith({ serviceDate: "2026-11-30" });
   });
+
+  it("clears a shared date of service while the typed one cannot be read", () => {
+    const onPlace = vi.fn();
+    const dated = entries().map((entry) => ({ ...entry, serviceDate: "2026-11-25" }));
+    render(<PlanPanel entries={dated} references={REFERENCES} visitType="Established patient" onPlace={onPlace} onPayer={vi.fn()} onVisitType={vi.fn()} />);
+    fireEvent.change(screen.getByRole("textbox", { name: /date of service/i }), { target: { value: "11/2" } });
+    expect(onPlace).toHaveBeenCalledWith({ serviceDate: "" });
+  });
 });

@@ -3,6 +3,7 @@ import { DatePicker } from "@/components/ui/DatePicker";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { isIsoDate } from "@/lib/dates";
 
 interface ChoiceFieldProps<V extends string> {
   label: string;
@@ -29,7 +30,7 @@ interface DayFieldProps {
 export function DayField({ label, value, onChange }: DayFieldProps) {
   return (
     <Field label={label}>
-      {(control) => <DatePicker {...control} value={value || null} onChange={(day) => onChange(day ?? "")} />}
+      {(control) => <DatePicker {...control} value={isIsoDate(value) ? value : null} onChange={(day) => onChange(day ?? "")} onUnread={onChange} />}
     </Field>
   );
 }

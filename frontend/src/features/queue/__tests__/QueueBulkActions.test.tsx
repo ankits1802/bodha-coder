@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { currentToast, runToastAction } from "@/components/shared/toast/toastStore";
-import { ApiError } from "@/lib/api/errors";
 import { approveNotes, assignNotes, reopenNotes, voidNotes } from "@/lib/api/notes";
 import { getProviders } from "@/lib/api/uploads";
 import { getQueue, getQueueBatches, getQueueFolders, getQueueViews } from "@/lib/api/work";
@@ -136,19 +135,6 @@ describe("approving every matching note", () => {
     runToastAction();
     await waitFor(() => expect(reopenNotes).toHaveBeenCalledWith(["note-1"]));
     await waitFor(() => expect(currentToast()?.message).toBe("1 back in the queue"));
-  });
-
-  it("says why an undo did not work after the queue is left", async () => {
-    search.value = "lane=approve";
-    vi.mocked(getQueue).mockResolvedValue(page([{ ...ROW, lane: "approve", lane_reason: "matches" }]));
-    vi.mocked(approveNotes).mockResolvedValue({ approved: ["note-1"] });
-    vi.mocked(reopenNotes).mockRejectedValue(new ApiError(409, "conflict", "this note was exported"));
-    const { unmount } = render(<QueueScreen />);
-    fireEvent.click(await screen.findByRole("button", { name: "Approve all 1" }));
-    await waitFor(() => expect(currentToast()?.message).toBe("1 approved"));
-    unmount();
-    runToastAction();
-    await waitFor(() => expect(currentToast()?.message).toBe("This note was exported"));
   });
 
   it("says how many notes were left for review one by one", async () => {

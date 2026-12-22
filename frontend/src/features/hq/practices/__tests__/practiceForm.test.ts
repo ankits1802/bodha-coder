@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HqPractice } from "@/lib/api/types";
-import { editDraftFrom, practiceChanges } from "../practiceForm";
+import { canSaveEdit, editDraftFrom, practiceChanges } from "../practiceForm";
 
 const PRACTICE: HqPractice = {
   id: "p1",
@@ -47,5 +47,14 @@ describe("practiceChanges", () => {
     expect(practiceChanges(PRACTICE, { ...editDraftFrom(PRACTICE), name: "  Lakeside Family Care " })).toEqual({
       name: "Lakeside Family Care",
     });
+  });
+});
+
+describe("saving an edited practice", () => {
+  it("waits while the typed renewal date cannot be read", () => {
+    const draft = editDraftFrom(PRACTICE);
+    expect(canSaveEdit({ ...draft, renews_on: "13/40/2027" })).toBe(false);
+    expect(canSaveEdit({ ...draft, renews_on: "" })).toBe(true);
+    expect(canSaveEdit({ ...draft, renews_on: "2027-04-13" })).toBe(true);
   });
 });

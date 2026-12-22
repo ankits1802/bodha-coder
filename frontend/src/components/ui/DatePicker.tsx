@@ -16,6 +16,7 @@ export type DatePickerVariant = "field" | "filter";
 export interface DatePickerProps {
   value: string | null;
   onChange: (value: string | null) => void;
+  onUnread?: (text: string) => void;
   min?: string;
   max?: string;
   today?: string;
@@ -43,7 +44,7 @@ function problemText(problem: DateProblem, min?: string, max?: string): string {
 }
 
 export function DatePicker(props: DatePickerProps) {
-  const { value, onChange, min, max, label, id, name, disabled = false, variant = "field", className = "" } = props;
+  const { value, onChange, onUnread, min, max, label, id, name, disabled = false, variant = "field", className = "" } = props;
   const anchor = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -51,7 +52,7 @@ export function DatePicker(props: DatePickerProps) {
   const problemId = useId();
   const [localToday] = useState(() => localIsoDate());
   const float = useFloating(anchor, panel);
-  const text = useDateText(value, onChange, min, max);
+  const text = useDateText(value, onChange, { min, max, onUnread });
   const words = UI_TEXT.date;
   const describedBy = [props["aria-describedby"], text.problem ? problemId : null].filter(Boolean).join(" ") || undefined;
   const naming = label
@@ -64,7 +65,7 @@ export function DatePicker(props: DatePickerProps) {
   }
 
   function pick(day: string): void {
-    text.revert();
+    text.forget();
     close();
     if (day !== value) onChange(day);
   }
@@ -77,6 +78,8 @@ export function DatePicker(props: DatePickerProps) {
       event.preventDefault();
       event.stopPropagation();
       text.revert();
+    } else if (event.key === "Enter") {
+      text.settle();
     }
   }
 

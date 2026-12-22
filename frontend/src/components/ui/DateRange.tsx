@@ -40,8 +40,8 @@ export function DateRange({ start, end, labels, onChange, min, max, today, varia
   }
   return (
     <>
-      <Field label={labels.start}>{(control) => <DatePicker {...control} {...startBounds} />}</Field>
-      <Field label={labels.end}>{(control) => <DatePicker {...control} {...endBounds} />}</Field>
+      <Field label={labels.start}>{(control) => <DatePicker {...control} {...startBounds} onUnread={() => startBounds.onChange(null)} />}</Field>
+      <Field label={labels.end}>{(control) => <DatePicker {...control} {...endBounds} onUnread={() => endBounds.onChange(null)} />}</Field>
     </>
   );
 }

@@ -92,4 +92,20 @@ describe("claim details", () => {
     expect(await screen.findAllByText("Fill this in")).not.toHaveLength(0);
     expect(saveClaimDetails).not.toHaveBeenCalled();
   });
+
+  it("does not save the earlier birth date while the typed one cannot be read", async () => {
+    render(<ClaimDetailsDialog row={claimRow("note-1", { status: "missing", at: null, reasons: [], missing: ["details"] })} onClose={vi.fn()} onSaved={vi.fn()} />);
+    await screen.findByLabelText("Patient last name");
+    type("Patient last name", "Reyes");
+    type("Patient first name", "Marisol");
+    type("Street address", "9 Elm St");
+    type("City", "Springfield");
+    type("State", "IL");
+    type("ZIP code", "62704");
+    type("Member ID", "XYZ123456789");
+    fireEvent.change(screen.getByRole("textbox", { name: "Birth date" }), { target: { value: "13/04/1926" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Choose the birth date")).toBeInTheDocument();
+    expect(saveClaimDetails).not.toHaveBeenCalled();
+  });
 });

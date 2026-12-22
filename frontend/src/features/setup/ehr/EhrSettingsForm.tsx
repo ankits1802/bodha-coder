@@ -81,7 +81,7 @@ export function EhrSettingsForm({ view, today, onSaved }: EhrSettingsFormProps) 
         {shown?.noteTypes ? <span className="text-footnote text-bad-text">{shown.noteTypes}</span> : null}
       </fieldset>
       <Field label={words.startDate} error={shown?.startDate} className="max-w-60">
-        {(control) => <DatePicker {...control} value={draft.startDate} max={today} today={today} onChange={(startDate) => change({ startDate })} />}
+        {(control) => <DatePicker {...control} value={draft.startDate} max={today} today={today} onChange={(startDate) => change({ startDate })} onUnread={() => change({ startDate: null })} />}
       </Field>
       <div className="flex flex-wrap items-center justify-end gap-3">
         {save.error ? <InlineAlert tone="bad">{save.error}</InlineAlert> : null}
