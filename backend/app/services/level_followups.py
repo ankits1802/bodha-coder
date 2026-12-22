@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
 
@@ -39,11 +40,13 @@ from app.services.provider_levels import LOWER, RAISE, stored_direction, visit_c
 __all__ = [
     "ADDENDUM",
     "ANSWERED_NOTICE",
+    "ApproverMail",
     "addendum_already_added",
     "ask_for_addendum",
     "cancel_open_request",
     "direction_of",
     "keep_billed_level",
+    "mail_approver",
     "on_level_closed",
     "reopen_for_review",
     "tell_approver",
@@ -157,21 +160,33 @@ async def ask_for_addendum(db: AsyncSession, note: Note, earlier: AddendumReques
     return request
 
 
+@dataclass(frozen=True)
+class ApproverMail:
+    note_id: str
+    to: str
+    subject: str
+    body: str
+
+
 async def tell_approver(
-    db: AsyncSession, messenger: Messenger, note: Note, request: AddendumRequest, provider: Provider, *, answer: str
-) -> None:
+    db: AsyncSession, note: Note, request: AddendumRequest, provider: Provider, *, answer: str
+) -> ApproverMail | None:
     snapshot = await db.get(ApprovedClaim, request.approved_claim_id) if request.approved_claim_id else None
     approver = await db.get(User, snapshot.approved_by) if snapshot and snapshot.approved_by else None
     if approver is None or approver.status != "active":
-        return
+        return None
     await notify(db, note.practice_id, [approver.id], Notice(ANSWERED_NOTICE, provider.name, note_id=note.id))
     practice = await db.get_one(Practice, note.practice_id)
     link = f"{get_settings().app_url}/notes/{note.id}?history=1"
     body = f"{practice.name}: {NEWS[answer]} on a visit you approved. Open: {link}"
+    return ApproverMail(note.id, approver.email, f"A provider answered at {practice.name}", body)
+
+
+async def mail_approver(messenger: Messenger, mail: ApproverMail) -> None:
     try:
-        await messenger.email(approver.email, subject=f"A provider answered at {practice.name}", body=body)
+        await messenger.email(mail.to, subject=mail.subject, body=mail.body)
     except MessageNotSent:
-        logger.warning("approver of note %s was not told of the provider's answer", note.id)
+        logger.warning("approver of note %s was not told of the provider's answer", mail.note_id)
 
 
 async def _gap_questions(db: AsyncSession, note: Note) -> list[dict[str, Any]]:

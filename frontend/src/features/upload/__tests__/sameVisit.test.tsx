@@ -1,7 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CODER } from "@/features/queue/__tests__/fixtures";
 import type { PreviewSameVisit, Provider } from "@/lib/api/types";
+import { clearSession, setSession } from "@/lib/session/store";
 import { FileTable } from "../components/FileTable";
 import { UploadDone } from "../components/UploadDone";
 import { placed } from "../uploadEdits";
@@ -65,6 +67,18 @@ describe("a file of a visit already uploaded", () => {
 });
 
 describe("the same visit in the file table", () => {
+  beforeEach(() => setSession({ access_token: "token", user: CODER }));
+  afterEach(() => clearSession());
+
+  it("names the earlier note without a link for a viewer, who cannot open notes", () => {
+    setSession({ access_token: "token", user: { ...CODER, role: "viewer" } });
+    const actions = { onUpdate: vi.fn(), onPlace: vi.fn(), onPayer: vi.fn(), onConfirm: vi.fn(), onRemove: vi.fn(), onConfirmAll: vi.fn() };
+    render(<FileTable entries={[rescan()]} references={REFERENCES} reading={0} page={0} onPage={vi.fn()} {...actions} />);
+
+    expect(screen.getByText("visit.pdf")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "visit.pdf" })).not.toBeInTheDocument();
+  });
+
   it("names the earlier note with a link and offers Upload anyway", async () => {
     const onUpdate = vi.fn();
     const actions = { onUpdate, onPlace: vi.fn(), onPayer: vi.fn(), onConfirm: vi.fn(), onRemove: vi.fn(), onConfirmAll: vi.fn() };

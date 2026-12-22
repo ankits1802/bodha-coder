@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { AreaGuard } from "@/components/shared/AreaGuard";
 import { prefetchNoteDetail } from "@/components/shared/noteDetail";
 import { useShortcuts } from "@/components/shared/shortcuts/useShortcuts";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RemoteView } from "@/components/ui/RemoteView";
+import { useNow } from "@/hooks/useNow";
 import { usePlaceNames } from "@/hooks/usePlaceNames";
 import { useRemote, type Remote } from "@/hooks/useRemote";
 import type { TodayFigures, TodaySummary, User } from "@/lib/api/types";
@@ -62,7 +63,7 @@ function TodayContent({ user }: { user: User }) {
   const today = useRemote("today", getToday);
   const checks = canDo(user.role, "approve");
   const figures = useRemote(checks ? FIGURES_KEY : null, getTodayFigures);
-  const [now] = useState(() => new Date());
+  const now = useNow();
   const summary = today.state.status === "success" ? today.state.data : null;
   const start = summary ? startFor(user.role, summary, user.id) : null;
   const firstRun = useFirstRun(user.role === "admin");

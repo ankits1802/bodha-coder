@@ -12,11 +12,19 @@ from app.adapters.sftp import FileLink, LinkRefused
 from app.core.db import hold_transaction_lock
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
-from app.models import ClaimDelivery, ClaimSubmission, ClaimSubmissionItem, ClearinghouseConnection, new_id, utcnow
+from app.models import ClaimSubmission, ClaimSubmissionItem, ClearinghouseConnection, new_id, utcnow
 from app.services.audit_log import record_access
 from app.services.claim_837 import IMPLEMENTATION, ClaimFile, ProfessionalClaim, Receiver, Submitter, write_837p
 from app.services.claim_837_check import check_837p
 from app.services.claim_assembly import professional_claim
+from app.services.claim_delivery import (
+    CLAIMS_SENT,
+    OutboundFolder,
+    claim_file_name,
+    record_delivery,
+    settle_unconfirmed,
+    submission_detail,
+)
 from app.services.claim_exports import mark_exported
 from app.services.claim_ready import ReadyClaims, ready_claims
 from app.services.claim_status import TEST_USAGE
@@ -36,7 +44,6 @@ __all__ = [
 ]
 
 CLAIM_CONTENT_TYPE = "application/edi-x12"
-CLAIMS_SENT = "sent claims to the clearinghouse"
 CLAIMS_NOT_SENT = "claims did not reach the clearinghouse"
 CLAIMS_DOWNLOADED = "downloaded a claim file"
 STORED_DOWNLOADED = "downloaded a claim file again"
@@ -59,19 +66,21 @@ async def send_claims(
     if connection.transport != "sftp" or not connection.outbound_folder:
         raise Conflict("this practice uploads claim files to its clearinghouse by hand; download the file instead")
     target = sftp_target(connection)
+    await settle_unconfirmed(db, actor, link, OutboundFolder(target, connection.outbound_folder), note_ids)
     built = await _build(db, store, actor, connection, await ready_claims(db, actor, note_ids))
     await db.commit()
     remote = claim_file_name(built.submission)
     try:
         await link.upload(target, connection.outbound_folder, remote, built.content)
     except (LinkRefused, Invalid) as error:
-        _deliver(db, actor, built.submission, "failed", remote=remote, error=error.message[:300])
-        record_access(db, actor, CLAIMS_NOT_SENT, detail=f"{_detail(built.submission)} · {error.message}"[:300])
+        record_delivery(db, actor, built.submission, "failed", remote=remote, error=error.message[:300])
+        why = f"{submission_detail(built.submission)} · {error.message}"
+        record_access(db, actor, CLAIMS_NOT_SENT, detail=why[:300])
         await db.commit()
         raise
-    _deliver(db, actor, built.submission, "delivered", remote=remote)
+    record_delivery(db, actor, built.submission, "delivered", remote=remote)
     await _mark_sent(db, built)
-    record_access(db, actor, CLAIMS_SENT, detail=_detail(built.submission))
+    record_access(db, actor, CLAIMS_SENT, detail=submission_detail(built.submission))
     await db.commit()
     return {"id": built.submission.id, "claims": built.submission.claims_count, "outcome": "delivered"}
 
@@ -81,9 +90,9 @@ async def download_claims(
 ) -> ClaimFileOut:
     connection = await _connection(db, actor)
     built = await _build(db, store, actor, connection, await ready_claims(db, actor, note_ids))
-    _deliver(db, actor, built.submission, "downloaded", remote=None)
+    record_delivery(db, actor, built.submission, "downloaded", remote=None)
     await _mark_sent(db, built)
-    record_access(db, actor, CLAIMS_DOWNLOADED, detail=_detail(built.submission))
+    record_access(db, actor, CLAIMS_DOWNLOADED, detail=submission_detail(built.submission))
     await db.commit()
     return ClaimFileOut(built.submission, built.content, claim_file_name(built.submission))
 
@@ -95,13 +104,9 @@ async def stored_claim_file(db: AsyncSession, store: ObjectStore, actor: Actor, 
     content = await store.get(row.file_key)
     if hashlib.sha256(content).hexdigest() != row.file_sha256:
         raise Conflict(f"the stored claim file {row.id} does not match its recorded SHA-256")
-    record_access(db, actor, STORED_DOWNLOADED, detail=_detail(row))
+    record_access(db, actor, STORED_DOWNLOADED, detail=submission_detail(row))
     await db.commit()
     return ClaimFileOut(row, content, claim_file_name(row))
-
-
-def claim_file_name(submission: ClaimSubmission) -> str:
-    return f"bodha-837p-{submission.control_number:09d}.txt"
 
 
 @dataclass(frozen=True)
@@ -228,26 +233,3 @@ async def _next_control(db: AsyncSession, connection: ClearinghouseConnection) -
     if control > MAX_CONTROL:
         raise Conflict("the interchange control numbers for this sender are used up")
     return control
-
-
-def _deliver(
-    db: AsyncSession, actor: Actor, submission: ClaimSubmission, outcome: str, *, remote: str | None, error: str = ""
-) -> None:
-    db.add(
-        ClaimDelivery(
-            practice_id=submission.practice_id,
-            submission_id=submission.id,
-            outcome=outcome,
-            remote_name=remote,
-            error=error or None,
-            actor_id=actor.user.id,
-            actor_name=actor.user.name,
-        )
-    )
-
-
-def _detail(submission: ClaimSubmission) -> str:
-    return (
-        f"{submission.claims_count} claims · file {submission.control_number:09d} · {submission.usage}"
-        f" · sha256 {submission.file_sha256[:12]}"
-    )

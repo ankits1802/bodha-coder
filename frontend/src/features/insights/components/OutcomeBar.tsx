@@ -2,7 +2,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Panel } from "@/components/ui/Panel";
 import type { Outcomes } from "@/lib/api/types";
 import { formatPercent, ratio } from "@/lib/format";
-import { OUTCOME_ORDER, outcomeTotal, type OutcomeKey } from "../insightMath";
+import { LEVEL_OUTCOMES, OUTCOME_ORDER, outcomeTotal, type OutcomeKey } from "../insightMath";
 import { INSIGHTS_TEXT } from "../strings";
 
 const SWATCHES: Record<OutcomeKey, string> = {
@@ -31,7 +31,7 @@ function partsOf(outcomes: Outcomes): Part[] {
 
 export function OutcomeBar({ outcomes }: { outcomes: Outcomes }) {
   const parts = partsOf(outcomes);
-  const shown = parts.filter((part) => part.value > 0);
+  const shown = parts.filter((part) => part.value > 0 && LEVEL_OUTCOMES.includes(part.key));
   const summary = parts.map((part) => INSIGHTS_TEXT.outcomeShare(part.label, part.share)).join(", ");
   return (
     <Panel inset="card" className="flex flex-col gap-3.5">

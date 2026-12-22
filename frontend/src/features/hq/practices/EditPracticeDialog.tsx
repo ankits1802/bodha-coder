@@ -11,7 +11,7 @@ import { PLAN_LABELS, PRACTICE_STATUS_LABELS } from "@/lib/labels";
 import { zoneOptions } from "@/lib/timeZones";
 import { HQ_TEXT } from "../strings";
 import { ChoiceField, DayField, TextField } from "./FormFields";
-import { PLANS, STATUSES, editDraftFrom, practiceChanges, seatsError, type PracticeEditDraft } from "./practiceForm";
+import { PLANS, STATUSES, canSaveEdit, editDraftFrom, practiceChanges, seatsError, type PracticeEditDraft } from "./practiceForm";
 
 const FORM_ID = "edit-practice";
 
@@ -33,7 +33,7 @@ export function EditPracticeDialog({ practice, onClose, onSaved }: EditPracticeD
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setChecked(true);
-    if (seatsError(draft.seats)) return;
+    if (!canSaveEdit(draft)) return;
     const changes = practiceChanges(practice, draft);
     if (Object.keys(changes).length === 0) {
       onClose();

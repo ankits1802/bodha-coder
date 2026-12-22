@@ -2,10 +2,12 @@
 
 import { useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { useLeaveGuard } from "@/components/shared/leave-guard/useLeaveGuard";
 import { useDroppedFiles } from "@/components/shared/upload-drop/droppedFiles";
 import { Button } from "@/components/ui/Button";
 import type { PickerConfig } from "@/lib/api/types";
 import { PROJECT_UPLOAD_TEXT } from "../projectStrings";
+import { UPLOAD_TEXT } from "../strings";
 import type { References, UploadEntry } from "../uploadEntries";
 import { useGoogleDrive } from "../useGoogleDrive";
 import { useProjectUpload, type ProjectUploadDone } from "../useProjectUpload";
@@ -49,6 +51,7 @@ export function ProjectUploadWorkspace({ references, maxFileMb, picker, scope, c
     if (!sending.progress && !upload.done) void files.addFiles(chosen);
   }
 
+  useLeaveGuard(files.entries.length > 0 && !upload.done && !sending.progress ? UPLOAD_TEXT.leavePrepared : null);
   useDroppedFiles(addFiles);
   const drive = useGoogleDrive(picker, maxFileMb, addFiles);
 

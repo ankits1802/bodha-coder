@@ -54,6 +54,7 @@ APP_NAME = "bodha-assure"
 CUSTOMER_PAYLOAD_KEY = "stripe_customer_id"
 VALUE_PAYLOAD_KEY = "value"
 CHARTS_PER_READ = "1"
+CANCEL_WITHOUT_INVOICE = {"invoice_now": False, "prorate": False}
 CURRENCY = "usd"
 CHECKOUT_COMPLETED = "checkout.session.completed"
 PRACTICE_KEY = "practice_id"
@@ -89,6 +90,8 @@ class StripeApi(Protocol):
 
     async def update_subscription(self, subscription_id: str, params: dict[str, Any]) -> dict[str, Any]: ...
 
+    async def cancel_subscription(self, subscription_id: str, params: dict[str, Any]) -> dict[str, Any]: ...
+
     async def find_price(self, lookup_key: str) -> dict[str, Any] | None: ...
 
     async def create_price(self, params: dict[str, Any]) -> dict[str, Any]: ...
@@ -122,6 +125,9 @@ class StripeSdk:
 
     async def update_subscription(self, subscription_id: str, params: dict[str, Any]) -> dict[str, Any]:
         return await _plain(self._client.v1.subscriptions.update_async(subscription_id, params))
+
+    async def cancel_subscription(self, subscription_id: str, params: dict[str, Any]) -> dict[str, Any]:
+        return await _plain(self._client.v1.subscriptions.cancel_async(subscription_id, params))
 
     async def find_price(self, lookup_key: str) -> dict[str, Any] | None:
         found = await _plain(self._client.v1.prices.list_async({"lookup_keys": [lookup_key], "active": True}))
@@ -168,6 +174,9 @@ class StripeBilling:
 
     async def cancel_at_period_end(self, ref: SubscriptionRef) -> None:
         await self._api.update_subscription(ref.subscription_id, {"cancel_at_period_end": True})
+
+    async def cancel_now(self, ref: SubscriptionRef) -> None:
+        await self._api.cancel_subscription(ref.subscription_id, CANCEL_WITHOUT_INVOICE)
 
     async def cover_price(self, subscription_id: str, price: ChartPrice) -> None:
         listed = await self._price(price)

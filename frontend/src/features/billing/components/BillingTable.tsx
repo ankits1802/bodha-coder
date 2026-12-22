@@ -1,16 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { CodeList } from "@/components/shared/CodeList";
 import { Panel } from "@/components/ui/Panel";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { GroupRow, Table, Td, Th, Tr } from "@/components/ui/Table";
+import { usePracticeToday } from "@/hooks/usePracticeToday";
 import type { BillingRow } from "@/lib/api/types";
-import { localIsoDate } from "@/lib/dates";
 import { formatCalendarDay, formatCount, formatMoney } from "@/lib/format";
 import { notePath } from "@/lib/paths";
-import { groupByServiceDate, momentLabel } from "../billingRows";
+import { useSession } from "@/lib/session/useSession";
+import { groupByServiceDate, momentLabel, type PracticeClock } from "../billingRows";
 import { BILLING_TEXT, CLAIM_TEXT } from "../strings";
 import { DefensePacketButton } from "@/components/shared/defense/DefensePacketButton";
 import { ClaimCell } from "./ClaimCell";
@@ -21,13 +21,13 @@ function ReviewCell({ changed, held }: { changed: number; held: boolean }) {
   return <StatusDot size="cell" tone="ok">{BILLING_TEXT.asBilled}</StatusDot>;
 }
 
-function ApprovedCell({ row, today }: { row: BillingRow; today: string }) {
-  const when = row.approved_at ? momentLabel(row.approved_at, today) : null;
+function ApprovedCell({ row, clock }: { row: BillingRow; clock: PracticeClock }) {
+  const when = row.approved_at ? momentLabel(row.approved_at, clock) : null;
   return (
     <span className="flex flex-col whitespace-nowrap text-secondary">
       <span>{when ? BILLING_TEXT.approvedAt(row.approved_by, when) : row.approved_by}</span>
       {row.exported_at ? (
-        <span className="text-footnote text-tertiary">{BILLING_TEXT.exportedAt(momentLabel(row.exported_at, today))}</span>
+        <span className="text-footnote text-tertiary">{BILLING_TEXT.exportedAt(momentLabel(row.exported_at, clock))}</span>
       ) : null}
     </span>
   );
@@ -38,7 +38,7 @@ interface ClaimColumnProps {
   onDetails: (row: BillingRow) => void;
 }
 
-function BillingRowView({ row, today, showClaims, onDetails }: { row: BillingRow; today: string } & ClaimColumnProps) {
+function BillingRowView({ row, clock, showClaims, onDetails }: { row: BillingRow; clock: PracticeClock } & ClaimColumnProps) {
   return (
     <Tr>
       <Td className="whitespace-nowrap">
@@ -60,7 +60,7 @@ function BillingRowView({ row, today, showClaims, onDetails }: { row: BillingRow
         </Td>
       ) : null}
       <Td>
-        <ApprovedCell row={row} today={today} />
+        <ApprovedCell row={row} clock={clock} />
       </Td>
       <Td>
         <DefensePacketButton noteId={row.id} size="sm" />
@@ -70,7 +70,8 @@ function BillingRowView({ row, today, showClaims, onDetails }: { row: BillingRow
 }
 
 export function BillingTable({ rows, showClaims, onDetails }: { rows: BillingRow[] } & ClaimColumnProps) {
-  const [today] = useState(() => localIsoDate());
+  const { user } = useSession();
+  const clock = { today: usePracticeToday(), timeZone: user?.practice?.time_zone };
   const words = BILLING_TEXT.columns;
   return (
     <Panel as="div">
@@ -93,7 +94,7 @@ export function BillingTable({ rows, showClaims, onDetails }: { rows: BillingRow
               {BILLING_TEXT.seenGroup(formatCalendarDay(group.day), formatCount(group.rows.length))}
             </GroupRow>
             {group.rows.map((row) => (
-              <BillingRowView key={row.id} row={row} today={today} showClaims={showClaims} onDetails={onDetails} />
+              <BillingRowView key={row.id} row={row} clock={clock} showClaims={showClaims} onDetails={onDetails} />
             ))}
           </tbody>
         ))}

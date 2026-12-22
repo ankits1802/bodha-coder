@@ -29,4 +29,36 @@ describe("remote data on screen", () => {
 
     expect(result.current.state).toEqual({ status: "success", data: { plan: "growth" } });
   });
+
+  it("keeps a change made while a reload was out, then reads the entry again", async () => {
+    const answers: ((value: string[]) => void)[] = [];
+    const load = vi.fn(() => new Promise<string[]>((resolve) => answers.push(resolve)));
+    const { result } = renderHook(() => useRemote("findings-changed", load));
+    await act(async () => answers[0]?.(["undecided"]));
+    act(() => result.current.reload());
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+
+    act(() => result.current.replace(["accepted"]));
+    await act(async () => answers[1]?.(["undecided"]));
+
+    expect(result.current.state).toEqual({ status: "success", data: ["accepted"] });
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(3));
+    await act(async () => answers[2]?.(["accepted", "new payer"]));
+    expect(result.current.state).toEqual({ status: "success", data: ["accepted", "new payer"] });
+    expect(result.current.refreshing).toBe(false);
+    expect(load).toHaveBeenCalledTimes(3);
+  });
+
+  it("reads the entry again when a change was made before the first load answered", async () => {
+    const answers: ((value: string[]) => void)[] = [];
+    const load = vi.fn(() => new Promise<string[]>((resolve) => answers.push(resolve)));
+    const { result } = renderHook(() => useRemote("comments-changed", load));
+
+    act(() => result.current.edit((items) => [...items, "mine"]));
+    await act(async () => answers[0]?.([]));
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    await act(async () => answers[1]?.(["mine"]));
+
+    expect(result.current.state).toEqual({ status: "success", data: ["mine"] });
+  });
 });

@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import Actor
 from app.core.errors import Conflict, NotFound
-from app.models import Note
+from app.models import AddendumRequest, Note
 from app.services.analysis import request_analysis
 from app.services.audit_log import record_access
 from app.services.compliance_queries import refuse_request_manager
@@ -12,14 +12,14 @@ from app.services.level_followups import cancel_open_request
 from app.services.note_change_history import record_note_change
 from app.services.note_voids import refuse_voided
 from app.services.payers import listed_payer
-from app.services.reminders import open_request_of
+from app.services.reminders import NO_OPEN_REQUEST, open_request_of
 from app.services.review_actions import note_for
 
 EDITABLE = ("queued", "ready", "failed")
 
 
 async def change_visit_type(db: AsyncSession, actor: Actor, note_id: str, visit_type: str) -> Note:
-    note = await note_for(db, actor, note_id)
+    note = await note_for(db, actor, note_id, locked=True)
     if note.status not in EDITABLE:
         raise Conflict("reopen the note before changing its visit type")
     if note.visit_type == visit_type:
@@ -37,6 +37,10 @@ async def change_visit_type(db: AsyncSession, actor: Actor, note_id: str, visit_
 async def cancel_request(db: AsyncSession, actor: Actor, note_id: str, request_id: str | None = None) -> Note:
     note = await note_for(db, actor, note_id)
     request = await open_request_of(db, note, request_id)
+    request = await db.get_one(AddendumRequest, request.id, with_for_update=True, populate_existing=True)
+    if request.status != "sent":
+        raise NotFound(NO_OPEN_REQUEST)
+    note = await note_for(db, actor, note_id, locked=True)
     await refuse_request_manager(db, actor, request)
     await cancel_open_request(db, request)
     record_access(db, actor, "cancelled provider request", note_id=note.id)
@@ -45,7 +49,7 @@ async def cancel_request(db: AsyncSession, actor: Actor, note_id: str, request_i
 
 
 async def set_payer(db: AsyncSession, actor: Actor, note_id: str, payer_id: str | None) -> Note:
-    note = await note_for(db, actor, note_id)
+    note = await note_for(db, actor, note_id, locked=True)
     refuse_voided(note)
     if note.status == "exported":
         raise Conflict("an exported note keeps its payor")

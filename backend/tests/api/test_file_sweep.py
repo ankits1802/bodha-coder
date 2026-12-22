@@ -138,6 +138,21 @@ async def test_the_sweep_keeps_every_file_a_record_holds_and_deletes_only_true_o
         assert await sweep_orphan_files(db, store, NOW) == 0
 
 
+async def test_the_sweep_finishes_the_files_of_a_purged_practice(harness, icd_catalog):
+    practice, _ = await reviewed_note(harness, icd_catalog)
+    _, purged_id = await _evaluation_and_old_practices(practice.id)
+    root = f"practices/{purged_id}/"
+    left = {f"{root}claim-files/{GHOST}.x12", f"{root}exports/{GHOST}.csv", f"{root}signatures/{GHOST}.png"}
+    archive = f"archives/{root}access-log.csv"
+    store = AgedStore({key: b"stored" for key in left | {archive}})
+    store.add(f"{root}inbox/late.pdf", RECENT)
+
+    async with SessionFactory() as db:
+        assert await sweep_orphan_files(db, store, NOW) == len(left)
+
+    assert set(store.objects) == {archive, f"{root}inbox/late.pdf"}
+
+
 def test_keys_are_classified_by_their_shape():
     root = "practices/p-1/"
     assert classify_key("p-1", f"{root}notes/n-1/document-r12.pdf") == StoredFile(

@@ -30,6 +30,7 @@ from app.services.review_actions import note_for
 __all__ = [
     "EXPIRED",
     "EXTENSION",
+    "NO_OPEN_REQUEST",
     "ONE_EXTENSION",
     "REMINDED",
     "REMINDED_RECENTLY",
@@ -45,6 +46,7 @@ BATCH = 100
 OPEN = "sent"
 EXPIRED = "request_expired"
 EXTENSION = timedelta(hours=48)
+NO_OPEN_REQUEST = "no open request for this note"
 ONE_EXTENSION = "the deadline was already extended once"
 REMINDED = "reminded provider"
 REMINDED_RECENTLY = "The provider was emailed on {at}; remind again after {after}"
@@ -92,7 +94,7 @@ async def expire_requests(db: AsyncSession, messenger: Messenger) -> int:
 async def open_request_of(db: AsyncSession, note: Note, request_id: str | None = None) -> AddendumRequest:
     request = await _first_open(db, note, request_id)
     if request is None:
-        raise NotFound("no open request for this note")
+        raise NotFound(NO_OPEN_REQUEST)
     return request
 
 

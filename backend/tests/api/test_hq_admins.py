@@ -1,5 +1,6 @@
 from sqlalchemy import select
 
+from app.adapters.message_errors import MessageNotSent
 from app.core.db import SessionFactory
 from app.models import Activity
 from tests.api.membership_helpers import SAM, access_log, membership_of, two_practices
@@ -75,3 +76,20 @@ async def test_appointing_an_admin_needs_hq_and_a_reason(harness):
         assert (await appoint(harness, hq, practice.id, reason=reason)).status_code == 422
     assert (await appoint(harness, practice.admin, practice.id)).status_code == 403
     assert (await appoint(harness, hq, "not-a-practice")).status_code == 404
+
+
+async def test_the_other_admins_are_told_after_the_appointment_is_stored(harness, monkeypatch):
+    practice = await practice_with_provider(harness)
+    hq = await hq_of(harness, practice)
+    send, stored = harness.messenger.email, []
+
+    async def send_and_look(to: str, **mail) -> None:
+        if to == "admin@lakeside.example.com":
+            stored.append(await hq_details("admin appointed by HQ"))
+            raise MessageNotSent("the email was not sent")
+        await send(to, **mail)
+
+    monkeypatch.setattr(harness.messenger, "email", send_and_look)
+
+    assert (await appoint(harness, hq, practice.id)).json() == {"outcome": "invited"}
+    assert stored == [[f"Lee Park: {REASON}"]]

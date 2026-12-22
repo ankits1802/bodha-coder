@@ -1,10 +1,10 @@
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import DateTime, String, bindparam, select, text
+from sqlalchemy import DateTime, String, bindparam, event, select, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
-from app.core.db import SessionFactory
+from app.core.db import SessionFactory, engine
 from app.models import AccessLog, AuditChainAnchor, Practice, utcnow
 from app.services.retention import purge_access_logs
 from tests.builders import maintenance, practice_with_provider
@@ -96,3 +96,27 @@ async def test_the_access_log_is_kept_seven_to_ten_years(harness):
     assert await _keep_for(harness, practice, 8) == 204
     security = (await harness.client.get("/api/practice/setup", headers=practice.admin)).json()["security"]
     assert security["access_log_years"] == 8
+
+
+async def test_the_purge_lets_go_of_each_practice_before_the_next(harness):
+    practices = [await _quiet_practice(name, 7) for name in ("Lakeside", "Harbor")]
+    for practice_id in practices:
+        await _entries(practice_id, OLDER)
+    steps: list[str] = []
+
+    def purging(**sent) -> None:
+        if "bodha_purge_access_log" in sent["statement"]:
+            steps.append("purge")
+
+    def committed(_) -> None:
+        steps.append("commit")
+
+    event.listen(engine.sync_engine, "before_cursor_execute", purging, named=True)
+    event.listen(engine.sync_engine, "commit", committed)
+    try:
+        async with SessionFactory() as db:
+            assert await purge_access_logs(db, utcnow()) == 2
+    finally:
+        event.remove(engine.sync_engine, "before_cursor_execute", purging)
+        event.remove(engine.sync_engine, "commit", committed)
+    assert steps == ["purge", "commit"] * steps.count("purge") + ["commit"]

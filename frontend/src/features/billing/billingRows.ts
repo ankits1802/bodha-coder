@@ -1,5 +1,5 @@
 import type { BillingRow, BillingShow } from "@/lib/api/types";
-import { localIsoDate } from "@/lib/dates";
+import { practiceDay } from "@/lib/dates";
 import { formatDateTime, formatTime } from "@/lib/format";
 import { BILLING_PATH } from "@/lib/paths";
 
@@ -12,6 +12,11 @@ export function isBillingShow(value: string | null): value is BillingShow {
 
 export function billingPath(show: BillingShow): string {
   return show === DEFAULT_BILLING_SHOW ? BILLING_PATH : `${BILLING_PATH}?show=${show}`;
+}
+
+export interface PracticeClock {
+  today: string;
+  timeZone: string | null | undefined;
 }
 
 export interface DayGroup {
@@ -40,6 +45,7 @@ export function summarise(rows: BillingRow[]): BillingSummary {
   return { visits: rows.length, changed, asBilled: rows.length - changed };
 }
 
-export function momentLabel(instant: string, today: string): string {
-  return localIsoDate(new Date(instant)) === today ? formatTime(instant) : formatDateTime(instant);
+export function momentLabel(instant: string, { today, timeZone }: PracticeClock): string {
+  const isToday = practiceDay(new Date(instant), timeZone) === today;
+  return isToday ? formatTime(instant, timeZone) : formatDateTime(instant, timeZone);
 }

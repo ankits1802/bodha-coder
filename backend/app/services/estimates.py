@@ -47,13 +47,12 @@ def estimate_difference(
 
 
 def impact_cents(claim: Iterable[Code], billed: Iterable[Code], place_code: str, service_date: date) -> int | None:
-    after = claim_estimate(claim, place_code, service_date)
-    before = claim_estimate(billed, place_code, service_date)
-    if after is None or before is None:
+    sides = tuple(claim), tuple(billed)
+    amounts = [claim_amount(codes, place_code, service_date) for codes in sides]
+    if all(amount is None for amount in amounts):
         return None
-    if all(line.amount is None for line in (*after.lines, *before.lines)):
-        return None
-    return int((after.total - before.total) * CENTS)
+    difference = estimate_difference(*sides, place_code, service_date)
+    return None if difference is None else int(difference * CENTS)
 
 
 async def note_estimate(db: AsyncSession, note: Note, claim: tuple[Code, ...]) -> dict[str, Any] | None:

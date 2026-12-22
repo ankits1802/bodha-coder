@@ -39,7 +39,7 @@ export const TERMS_ENDING = [
       "Records are not deleted while you use the Service. A note uploaded by mistake can be voided: it is hidden from work lists and counts, marked with who voided it, when and why, and kept, and an administrator can restore it.",
     ),
     paragraph(
-      `When your subscription ends, your Authorized Users can no longer sign in. For ${LEGAL_PERIODS.exportWindowDays} days after the end date you may ask us in writing to provide an export of your Customer Data in the formats the Service supports, or to reopen access briefly so that you can export it yourself.`,
+      `When your subscription ends, your Authorized Users can no longer use the Service, except that your administrators can still sign in to manage billing. For ${LEGAL_PERIODS.exportWindowDays} days after the end date you may ask us in writing to provide an export of your Customer Data in the formats the Service supports, or to reopen access briefly so that you can export it yourself.`,
     ),
     paragraph("After that period we close your organization’s account in the Service. Every Authorized User is signed out and access is blocked, and nothing is deleted. We keep every record and stored file that belongs to your organization, including users, providers, notes and every version of their documents and text, analyses with the prompts and model replies they used, decisions, code sets, provider requests and answers, change history and the access log:"),
     bullets(

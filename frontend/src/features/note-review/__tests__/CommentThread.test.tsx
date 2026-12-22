@@ -27,8 +27,9 @@ const REMOVED: NoteComment = {
   removed: { by: "Ana Admin", role: "admin", at: "2026-11-26T15:10:00Z" },
 };
 
-function fakeApi(comments: NoteComment[]): NoteCommentsApi {
+function fakeApi(comments: NoteComment[], noteId = "note-1"): NoteCommentsApi {
   return {
+    noteId,
     comments,
     people: [CORA, COLE],
     error: null,
@@ -98,5 +99,27 @@ describe("comment thread", () => {
     render(<CommentThread api={api} findingKey={null} label="Comment on the note" />);
 
     expect(screen.getByRole("button", { name: "Post" })).toBeDisabled();
+  });
+
+  it("keeps an unsent comment for its own note while another tab or note is open, and lets it go once posted", async () => {
+    const user = userEvent.setup();
+    const typing = () => screen.getByRole("combobox", { name: "Comment on Office visit" });
+    const show = (noteId: string) => render(<CommentThread api={fakeApi([], noteId)} findingKey="em" label="Comment on Office visit" />);
+    const first = show("note-7");
+    await user.type(typing(), "Check the time");
+    first.unmount();
+
+    const other = show("note-8");
+    expect(typing()).toHaveValue("");
+    other.unmount();
+
+    const again = show("note-7");
+    expect(typing()).toHaveValue("Check the time");
+    await user.click(screen.getByRole("button", { name: "Post" }));
+    expect(typing()).toHaveValue("");
+    again.unmount();
+
+    show("note-7");
+    expect(typing()).toHaveValue("");
   });
 });

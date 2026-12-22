@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CODER } from "@/features/queue/__tests__/fixtures";
 import type { UploadResult } from "@/lib/api/types";
+import { clearSession, setSession } from "@/lib/session/store";
 import { UploadDone } from "../components/UploadDone";
 import { UploadProgress } from "../components/UploadProgress";
 
@@ -9,6 +11,17 @@ const TWO_GROUPS: UploadResult = { ...ONE_BATCH, batch_ids: ["batch-1", "batch-2
 const ALL_UPLOADED: UploadResult = { accepted: [], batch_id: null, batch_ids: [], run_id: "run-1", duplicates: ["a.pdf"], same_visits: [], outside_codes: [] };
 
 describe("UploadDone", () => {
+  beforeEach(() => setSession({ access_token: "token", user: CODER }));
+  afterEach(() => clearSession());
+
+  it("offers Today to a viewer, who cannot open the review queue", () => {
+    setSession({ access_token: "token", user: { ...CODER, role: "viewer" } });
+    render(<UploadDone result={ONE_BATCH} onMore={vi.fn()} />);
+
+    expect(screen.getByRole("link", { name: "Go to Today" })).toHaveAttribute("href", "/today");
+    expect(screen.queryByRole("link", { name: "Open in the review queue" })).not.toBeInTheDocument();
+  });
+
   it("takes the focus to its heading when it replaces the Sending notes panel", () => {
     const { rerender } = render(<UploadProgress progress={{ sent: 1, total: 2 }} />);
     expect(screen.getByRole("heading", { name: "Sending notes" })).toHaveFocus();

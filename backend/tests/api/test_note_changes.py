@@ -1,4 +1,27 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
+from typing import Any
+
+from sqlalchemy import event
+
+from app.core.db import engine
 from tests.builders import reviewed_note
+
+
+@contextmanager
+def note_locks() -> Iterator[list[str]]:
+    seen: list[str] = []
+
+    def locking(**sent: Any) -> None:
+        statement = sent["statement"]
+        if "FROM notes" in statement and statement.rstrip().endswith("FOR UPDATE"):
+            seen.append(statement)
+
+    event.listen(engine.sync_engine, "before_cursor_execute", locking, named=True)
+    try:
+        yield seen
+    finally:
+        event.remove(engine.sync_engine, "before_cursor_execute", locking)
 
 
 async def test_changing_the_visit_type_reads_the_note_again(harness, icd_catalog):
@@ -59,3 +82,20 @@ async def test_a_note_takes_one_of_the_practice_payers(harness, icd_catalog):
     ]
     unknown = await harness.client.put(f"/api/notes/{note_id}/payer", headers=practice.admin, json={"payer": "nope"})
     assert unknown.status_code == 404
+
+
+async def test_a_change_to_a_note_locks_it_before_reading_its_status(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    path, admin = f"/api/notes/{note_id}", practice.admin
+    ask = {"questions": [{"key": "dx:N18.30", "text": "What stage?"}], "channel": "email", "hold": True}
+    assert (await harness.client.post(f"{path}/ask", headers=admin, json=ask)).status_code == 200
+
+    with note_locks() as cancelling:
+        assert (await harness.client.post(f"{path}/cancel-request", headers=admin)).status_code == 200
+    with note_locks() as paying:
+        assert (await harness.client.put(f"{path}/payer", headers=admin, json={"payer": None})).status_code == 200
+    with note_locks() as changing:
+        body = {"visit_type": "New patient"}
+        assert (await harness.client.put(f"{path}/visit-type", headers=admin, json=body)).status_code == 200
+
+    assert [len(locks) > 0 for locks in (cancelling, paying, changing)] == [True, True, True]

@@ -20,7 +20,10 @@ import type {
 import { draftBody, type RequestDraft } from "./answers";
 
 export const AUTOSAVE_DELAY_MS = 800;
+export const RETRY_SAVE_MS = 5_000;
 export const RENEW_AFTER_MS = 600_000;
+const SERVER_ERROR = 500;
+const BUSY = 429;
 
 export type SaveState = "idle" | "saving" | "saved" | "failed";
 
@@ -34,6 +37,7 @@ export interface ProviderChannel {
 
 export interface SessionHandle {
   channel: ProviderChannel;
+  token?: string;
   onActivity: () => void;
   reload: () => void;
 }
@@ -89,28 +93,63 @@ export function useSessionRenewal(providerToken: string, onRenewed: (token: stri
   }, [providerToken, onRenewed, onExpired]);
 }
 
+function mayWorkLater(error: unknown): boolean {
+  return !(error instanceof ApiError) || error.status >= SERVER_ERROR || error.status === BUSY;
+}
+
 export function useDraftAutosave(session: SessionHandle, request: ProviderRequest, draft: RequestDraft) {
   const [preview, setPreview] = useState<string | null>(request.preview);
   const [state, setState] = useState<SaveState>("idle");
+  const [retries, setRetries] = useState(0);
   const loaded = useRef(draft);
+  const unsaved = useRef<RequestDraft | null>(null);
 
-  const save = useEffectEvent(async (current: RequestDraft) => {
+  const send = useEffectEvent((current: RequestDraft) => session.channel.saveDraft(request.id, draftBody(request.questions, current)));
+
+  const save = useEffectEvent(async () => {
+    const current = unsaved.current;
+    if (current === null) return;
+    unsaved.current = null;
     setState("saving");
     try {
-      const saved = await session.channel.saveDraft(request.id, draftBody(request.questions, current));
+      const saved = await send(current);
       setPreview(saved.preview);
       setState("saved");
       session.onActivity();
-    } catch {
+    } catch (error) {
+      unsaved.current ??= current;
       setState("failed");
+      if (mayWorkLater(error)) setRetries((count) => count + 1);
     }
   });
 
   useEffect(() => {
     if (draft === loaded.current) return;
-    const timer = window.setTimeout(() => void save(draft), AUTOSAVE_DELAY_MS);
+    unsaved.current = draft;
+    const timer = window.setTimeout(() => void save(), AUTOSAVE_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [draft]);
+
+  useEffect(() => {
+    if (retries === 0) return;
+    const timer = window.setTimeout(() => void save(), RETRY_SAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [retries]);
+
+  useEffect(() => {
+    void save();
+  }, [session.token]);
+
+  useEffect(() => {
+    const saveWhenHidden = () => {
+      if (document.visibilityState === "hidden") void save();
+    };
+    document.addEventListener("visibilitychange", saveWhenHidden);
+    return () => {
+      document.removeEventListener("visibilitychange", saveWhenHidden);
+      if (unsaved.current) send(unsaved.current).catch(() => undefined);
+    };
+  }, []);
 
   return { preview, state };
 }

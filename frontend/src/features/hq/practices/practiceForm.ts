@@ -66,6 +66,10 @@ export function editDraftFrom(practice: HqPractice): PracticeEditDraft {
   };
 }
 
+export function canSaveEdit(draft: PracticeEditDraft): boolean {
+  return seatsError(draft.seats) === null && (draft.renews_on === "" || isIsoDate(draft.renews_on));
+}
+
 export function practiceChanges(practice: HqPractice, draft: PracticeEditDraft): PracticeUpdate {
   const update: PracticeUpdate = {};
   if (draft.name.trim().length >= 2 && draft.name.trim() !== practice.name) update.name = draft.name.trim();

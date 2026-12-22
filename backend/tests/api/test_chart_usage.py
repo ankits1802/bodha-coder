@@ -1,16 +1,22 @@
 import logging
+from datetime import timedelta
 
 from sqlalchemy import select, update
 
 from app.adapters.billing_contract import ChartPrice, ChartRead
 from app.core.db import SessionFactory, exclusive_job
-from app.models import ChartUsage, ChartUsageSend
+from app.models import Activity, ChartUsage, ChartUsageSend, Subscription, utcnow
 from app.services.chart_usage import (
+    CHARTS_NOT_BILLED,
+    GIVEN_UP,
     MAX_FAILED_SENDS,
     NOT_PAYING,
+    NOT_REACHED,
+    OTHER_PROCESSOR,
     REPORT_LOCK,
     RETIRED_RATE,
     RUN_REPORTED,
+    SEND_WINDOW,
     UNANSWERED,
     report_chart_reads,
     usage_identifier,
@@ -42,9 +48,9 @@ async def _sends() -> list[tuple[str, str | None]]:
         return [(row.outcome, row.detail) for row in rows.all()]
 
 
-async def _report(harness, *, batch: int = 200) -> int:
+async def _report(harness, *, batch: int = 200, after: timedelta = timedelta(0)) -> int:
     async with SessionFactory() as db:
-        return await report_chart_reads(db, harness.billing, batch=batch)
+        return await report_chart_reads(db, harness.billing, batch=batch, now=utcnow() + after)
 
 
 def _run_lines(caplog) -> list[tuple[int, dict[str, int]]]:
@@ -104,33 +110,67 @@ async def test_a_chart_read_while_paying_is_skipped_when_the_subscription_has_en
     assert harness.billing["stripe"].reads == []
 
 
-async def test_a_send_that_fails_is_retried_until_it_lands_and_given_up_after_the_limit(harness, icd_catalog):
+async def test_a_chart_the_service_never_answered_for_is_tried_again_for_a_day_and_then_never_charged(
+    harness, icd_catalog
+):
     practice = await practice_with_provider(harness)
     await send_event(harness, "evt_1", stripe_state(practice.id))
     await _read_one(harness, practice, icd_catalog)
     stripe = harness.billing["stripe"]
-    stripe.unavailable = True
+    stripe.silent = True
 
-    for _ in range(MAX_FAILED_SENDS):
-        assert await _report(harness) == 0
-    assert await _report(harness) == 0
+    for hours in (0, 1, 6, 12, 18):
+        assert await _report(harness, after=timedelta(hours=hours)) == 0
+    assert await _sends() == [("failed", UNANSWERED)] * 5
+    stripe.silent = False
+    assert await _report(harness, after=SEND_WINDOW + timedelta(minutes=1)) == 0
 
-    assert await _sends() == [("failed", UNANSWERED)] * MAX_FAILED_SENDS
-    stripe.unavailable = False
-    assert await _report(harness) == 0
+    assert (stripe.reads, (await _sends())[-1]) == ([], ("skipped", GIVEN_UP))
+    async with SessionFactory() as db:
+        told = await db.scalars(select(Activity).where(Activity.action == CHARTS_NOT_BILLED))
+        assert [(row.practice_id, row.detail) for row in told] == [(practice.id, f"1: {GIVEN_UP}")]
 
 
-async def test_a_failed_send_lands_on_the_next_run(harness, icd_catalog):
+async def test_a_chart_that_never_left_bodha_is_still_sent_when_the_service_is_back_days_later(harness, icd_catalog):
     practice = await practice_with_provider(harness)
     await send_event(harness, "evt_1", stripe_state(practice.id))
     await _read_one(harness, practice, icd_catalog)
     harness.billing["stripe"].unavailable = True
-    assert await _report(harness) == 0
+    for hours in range(0, 60, 5):
+        assert await _report(harness, after=timedelta(hours=hours)) == 0
     harness.billing["stripe"].unavailable = False
 
-    assert await _report(harness) == 1
+    assert await _report(harness, after=timedelta(days=3)) == 1
+
+    assert await _sends() == [("failed", NOT_REACHED)] * 12 + [("sent", None)]
+
+
+async def test_a_failed_send_rests_before_the_next_try(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    await send_event(harness, "evt_1", stripe_state(practice.id))
+    await _read_one(harness, practice, icd_catalog)
+    harness.billing["stripe"].silent = True
+    assert await _report(harness) == 0
+    harness.billing["stripe"].silent = False
+
+    assert await _report(harness) == 0
+    assert await _report(harness, after=timedelta(minutes=5)) == 1
 
     assert await _sends() == [("failed", UNANSWERED), ("sent", None)]
+
+
+async def test_a_chart_read_under_one_payment_service_is_never_sent_to_another(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    await send_event(harness, "evt_1", stripe_state(practice.id))
+    await _read_one(harness, practice, icd_catalog)
+    async with SessionFactory() as db:
+        await maintenance(db)
+        await db.execute(update(Subscription).values(provider="paypal"))
+        await db.commit()
+
+    assert await _report(harness) == 0
+
+    assert (harness.billing["stripe"].reads, await _sends()) == ([], [("skipped", OTHER_PROCESSOR)])
 
 
 async def test_an_enterprise_rate_arranged_by_hq_is_kept_with_the_chart_and_sent_at_that_price(harness, icd_catalog):
@@ -159,12 +199,13 @@ async def test_a_chart_whose_price_is_not_ready_waits_without_counting_toward_gi
         assert await _report(harness) == 0
 
     assert await _sends() == []
-    waiting = {"sent": 0, "failed": 0, "skipped": 0, "waiting": 1, "unsent": 1}
+    waiting = {"sent": 0, "failed": 0, "skipped": 0, "waiting": 1, "unsent": 1, "given_up": 0}
     assert _run_lines(caplog) == [(logging.WARNING, waiting)] * (MAX_FAILED_SENDS + 2)
     stripe.not_ready = set()
     assert await _report(harness) == 1
     assert await _sends() == [("sent", None)]
-    assert _run_lines(caplog)[-1] == (logging.INFO, {"sent": 1, "failed": 0, "skipped": 0, "waiting": 0, "unsent": 0})
+    done = {"sent": 1, "failed": 0, "skipped": 0, "waiting": 0, "unsent": 0, "given_up": 0}
+    assert _run_lines(caplog)[-1] == (logging.INFO, done)
 
 
 async def test_a_chart_at_a_listed_rate_since_replaced_counts_each_refusal_and_is_given_up(harness, icd_catalog):
@@ -177,10 +218,10 @@ async def test_a_chart_at_a_listed_rate_since_replaced_counts_each_refusal_and_i
         await db.commit()
     harness.billing["stripe"].not_ready = {OLD_COMPLETE}
 
-    for _ in range(MAX_FAILED_SENDS + 1):
-        assert await _report(harness) == 0
+    for tries in range(MAX_FAILED_SENDS + 1):
+        assert await _report(harness, after=timedelta(hours=5 * tries)) == 0
 
-    assert await _sends() == [("failed", RETIRED_RATE)] * MAX_FAILED_SENDS
+    assert await _sends() == [("failed", RETIRED_RATE)] * MAX_FAILED_SENDS + [("skipped", GIVEN_UP)]
     assert harness.billing["stripe"].reads == []
 
 

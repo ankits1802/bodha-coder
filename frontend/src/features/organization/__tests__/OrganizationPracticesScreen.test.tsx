@@ -122,4 +122,19 @@ describe("OrganizationPracticesScreen", () => {
     expect(addLocation).toHaveBeenCalledWith(ORGANIZATION_ID, { name: "Acme North", time_zone: expect.any(String), agreed: true });
     expect(await screen.findByText("Acme North added")).toBeInTheDocument();
   });
+
+  it("says why the terms are missing and lets the admin load them again", async () => {
+    vi.mocked(getSignInProviders).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const events = userEvent.setup();
+    render(<OrganizationPracticesScreen organizationId={ORGANIZATION_ID} />);
+    await events.click(await screen.findByRole("button", { name: "New practice" }));
+    const dialog = screen.getByRole("dialog", { name: "New practice" });
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Can't reach Bodha Assure");
+    expect(within(dialog).getByRole("button", { name: "Create practice" })).toBeDisabled();
+
+    await events.click(within(dialog).getByRole("button", { name: "Try again" }));
+
+    expect(await within(dialog).findByRole("checkbox", { name: "I agree to the Terms and BAA" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Create practice" })).toBeEnabled();
+  });
 });

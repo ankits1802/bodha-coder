@@ -57,6 +57,7 @@ class ChartUsage(LedgerMixin, Base):
         one_of("processor", BILLING_PROVIDERS),
         CheckConstraint("rate_cents >= 0", name="rate_min"),
         Index("ix_chart_usages_practice", "practice_id", "read_at"),
+        Index("ix_chart_usages_organization", "organization_id"),
     )
     practice_id: Mapped[str] = mapped_column(ForeignKey("practices.id"))
     note_id: Mapped[str] = mapped_column(ForeignKey("notes.id"), unique=True)
@@ -65,6 +66,7 @@ class ChartUsage(LedgerMixin, Base):
     standard_rate: Mapped[bool] = mapped_column(Boolean)
     read_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     processor: Mapped[str] = mapped_column(String(8), default="stripe", server_default="stripe")
+    organization_id: Mapped[str | None] = mapped_column(ForeignKey("organizations.id"))
 
 
 class ChartUsageSend(LedgerMixin, Base):

@@ -23,7 +23,7 @@ from app.services.billing import ROW_LIMIT, BillingFilter, billing_csv, billing_
 from app.services.claim_holds import held_for_confirmation
 from app.services.claim_lines import Claim, add_on_primaries, build_claim, claim_party, claims_csv, claims_json
 from app.services.claim_snapshots import latest_snapshots, snapshot_codes
-from app.services.claim_status import claim_states, is_open
+from app.services.claim_status import claim_states, may_send
 from app.services.worklists import count_of
 
 __all__ = [
@@ -152,7 +152,7 @@ def _unheld(rows: Sequence[Any], held: set[str], *, named: bool, key: Any = None
 async def _off_the_clearinghouse(db: AsyncSession, rows: list[Any], *, named: bool, key: Any = None) -> list[Any]:
     identify = key or (lambda row: row["id"])
     states = await claim_states(db, [identify(row) for row in rows], utcnow())
-    sent = {note_id for note_id, state in states.items() if not is_open(state)}
+    sent = {note_id for note_id, state in states.items() if not may_send(state, named=named)}
     return _unheld(rows, sent, named=named, key=key, refusal=WITH_CLEARINGHOUSE)
 
 

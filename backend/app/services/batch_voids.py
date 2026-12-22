@@ -13,7 +13,14 @@ from app.core.roles import ADMINS
 from app.models import VOIDED, Batch, Note
 from app.models.upload_runs import UploadRun
 from app.services.audit_log import record_activity
-from app.services.note_voids import ALREADY_VOIDED, BEING_READ, OPEN_REQUEST, void_locked_notes, void_refusals
+from app.services.note_voids import (
+    ALREADY_VOIDED,
+    BEING_READ,
+    CLAIM_SENT,
+    OPEN_REQUEST,
+    void_locked_notes,
+    void_refusals,
+)
 from app.services.upload_runs import run_of_batch
 
 __all__ = [
@@ -125,7 +132,9 @@ def _batch_rows(actor: Actor, key: BatchKey) -> Select[Any]:
 
 async def _batch_refusals(db: AsyncSession, actor: Actor, notes: list[Note]) -> dict[str, str]:
     exported = {note.id: ALREADY_EXPORTED for note in notes if note.status == EXPORTED}
-    return {**await void_refusals(db, actor, notes), **exported}
+    refusals = await void_refusals(db, actor, notes)
+    sent = {note_id: ALREADY_EXPORTED for note_id, refusal in refusals.items() if refusal == CLAIM_SENT}
+    return {**refusals, **sent, **exported}
 
 
 async def _locked_batch_notes(db: AsyncSession, practice_id: str, batch_ids: list[str]) -> list[Note]:

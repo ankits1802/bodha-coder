@@ -12,9 +12,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.codes.billing_codes import Code, claim_changes
 from app.core.calendar import day_bounds, today_in
-from app.models import AddendumRequest, ApprovedClaim, Note, Provider
+from app.models import ApprovedClaim, Note, Provider
 from app.services.audit_guard import outside_audits
-from app.services.claim_holds import held_for_confirmation
+from app.services.claim_holds import held_for_confirmation, holding_notes
 from app.services.estimates import claim_amount
 from app.services.worklists import count_of
 
@@ -90,6 +90,7 @@ async def billing_total(db: AsyncSession, practice_id: str, wanted: BillingFilte
 def _billing_query(practice_id: str, wanted: BillingFilter) -> Select[Any]:
     latest = (
         select(ApprovedClaim.note_id, func.max(ApprovedClaim.revision).label("revision"))
+        .where(ApprovedClaim.practice_id == practice_id)
         .group_by(ApprovedClaim.note_id)
         .subquery()
     )
@@ -112,16 +113,18 @@ def _billing_query(practice_id: str, wanted: BillingFilter) -> Select[Any]:
 
 
 async def billing_summary(db: AsyncSession, practice_id: str, zone: ZoneInfo) -> dict[str, int]:
-    held = select(func.count(func.distinct(AddendumRequest.note_id))).where(
-        AddendumRequest.practice_id == practice_id,
-        AddendumRequest.status == "sent",
-        AddendumRequest.hold_claim.is_(True),
-    )
     return {
         "ready": await billing_total(db, practice_id, billing_filter(READY, zone)),
         "exported_today": await billing_total(db, practice_id, billing_filter(TODAY, zone)),
-        "held_for_provider": await db.scalar(held) or 0,
+        "held_for_provider": await _held_total(db, practice_id, billing_filter(READY, zone)),
     }
+
+
+async def _held_total(db: AsyncSession, practice_id: str, wanted: BillingFilter) -> int:
+    asked = (
+        _billing_query(practice_id, wanted).with_only_columns(Note.id).where(Note.id.in_(holding_notes(practice_id)))
+    )
+    return len(await held_for_confirmation(db, list((await db.scalars(asked)).all())))
 
 
 def _row(note: Note, provider: Provider, snapshot: ApprovedClaim, *, held: bool) -> dict[str, Any]:

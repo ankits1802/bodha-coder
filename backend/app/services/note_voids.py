@@ -11,6 +11,7 @@ from app.core.roles import ADMINS
 from app.models import VOIDED, AddendumRequest, Analysis, Note, utcnow
 from app.services.analysis import request_analysis
 from app.services.audit_log import record_access
+from app.services.claim_status import claim_states, is_open
 from app.services.held_files import unless_held
 from app.services.note_change_history import record_note_change
 from app.services.placement import locked_visit_partners, refresh_placement, refresh_placements
@@ -21,6 +22,7 @@ from app.services.same_visits import open_same_visits
 __all__ = [
     "ALREADY_VOIDED",
     "BEING_READ",
+    "CLAIM_SENT",
     "OPEN_REQUEST",
     "READ_BY_BODHA",
     "REASON_LENGTH",
@@ -41,6 +43,7 @@ READING = "reading"
 READY = "ready"
 APPROVED = "approved"
 ALREADY_VOIDED, BEING_READ, READ_BY_BODHA, OPEN_REQUEST = "voided", "reading", "read", "provider_request"
+CLAIM_SENT = "claim_sent"
 VOIDED_NOTE = "this note is voided; an admin can restore it"
 TAKEN_FILE = "another note now holds this PDF"
 VOIDED_ACTION, RESTORED_ACTION = "voided note", "restored note"
@@ -50,6 +53,7 @@ REFUSAL_ERRORS: dict[str, tuple[type[AppError], str]] = {
     BEING_READ: (Conflict, IN_FLIGHT_REFUSED),
     READ_BY_BODHA: (Forbidden, "only an admin can void a note Bodha has read"),
     OPEN_REQUEST: (Conflict, "cancel the open provider request before voiding"),
+    CLAIM_SENT: (Conflict, "this visit's claim is with the clearinghouse; void it if the claim comes back rejected"),
 }
 
 
@@ -70,8 +74,9 @@ async def void_notes(db: AsyncSession, actor: Actor, note_ids: list[str], reason
 
 
 async def void_refusals(db: AsyncSession, actor: Actor, notes: Sequence[Note]) -> dict[str, str]:
-    asked = await _asked_notes(db, [note.id for note in notes])
-    found = {note.id: _refusal(actor, note, asked) for note in notes}
+    note_ids = [note.id for note in notes]
+    blocked = {**await _claims_sent(db, note_ids), **dict.fromkeys(await _asked_notes(db, note_ids), OPEN_REQUEST)}
+    found = {note.id: _refusal(actor, note, blocked) for note in notes}
     return {note_id: refusal for note_id, refusal in found.items() if refusal is not None}
 
 
@@ -122,7 +127,7 @@ async def _locked_notes(db: AsyncSession, actor: Actor, note_ids: list[str]) -> 
     return notes
 
 
-def _refusal(actor: Actor, note: Note, asked: set[str]) -> str | None:
+def _refusal(actor: Actor, note: Note, blocked: dict[str, str]) -> str | None:
     if note.status == VOIDED:
         return ALREADY_VOIDED
     if note.status == READING:
@@ -130,7 +135,7 @@ def _refusal(actor: Actor, note: Note, asked: set[str]) -> str | None:
     unread = note.status in VOIDABLE_UNREAD and note.current_analysis_id is None
     if actor.role not in ADMINS and not unread:
         return READ_BY_BODHA
-    return OPEN_REQUEST if note.id in asked else None
+    return blocked.get(note.id)
 
 
 def _raise_refusal(refusal: str | None) -> None:
@@ -147,6 +152,11 @@ async def _asked_notes(db: AsyncSession, note_ids: list[str]) -> set[str]:
         select(AddendumRequest.note_id).where(AddendumRequest.note_id.in_(note_ids), AddendumRequest.status == "sent")
     )
     return set(rows.all())
+
+
+async def _claims_sent(db: AsyncSession, note_ids: list[str]) -> dict[str, str]:
+    states = await claim_states(db, note_ids, utcnow())
+    return {note_id: CLAIM_SENT for note_id, state in states.items() if not is_open(state)}
 
 
 async def _void(db: AsyncSession, actor: Actor, note: Note, why: str) -> None:

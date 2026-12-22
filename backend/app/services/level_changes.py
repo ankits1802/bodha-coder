@@ -27,10 +27,12 @@ from app.services.claim_snapshots import original_billed, snapshot_codes
 from app.services.finding import VISIT_KIND, Finding
 from app.services.level_followups import (
     ADDENDUM,
+    ApproverMail,
     addendum_already_added,
     ask_for_addendum,
     direction_of,
     keep_billed_level,
+    mail_approver,
     reopen_for_review,
     tell_approver,
 )
@@ -242,27 +244,25 @@ async def answer_level_change(
     attestation = await record_attestation(db, actor, request, statement)
     await seal_attestation(db, signer, provider_signer(actor, provider, signature), attestation, note)
     record_provider_access(db, actor, provider.name, ACTIONS[reply.answer], note_id=note.id)
-    await _follow_up(db, messenger, actor, (note, provider, request), reply.answer)
+    mail = await _follow_up(db, actor, (note, provider, request), reply.answer)
     await db.commit()
+    if mail is not None:
+        await mail_approver(messenger, mail)
     return request
 
 
 async def _follow_up(
-    db: AsyncSession,
-    messenger: Messenger,
-    actor: ProviderActor,
-    subject: tuple[Note, Provider, AddendumRequest],
-    answer: str,
-) -> None:
+    db: AsyncSession, actor: ProviderActor, subject: tuple[Note, Provider, AddendumRequest], answer: str
+) -> ApproverMail | None:
     note, provider, request = subject
     if answer not in ("keep", "addendum"):
-        return
+        return None
     if answer == "keep":
         await keep_billed_level(db, actor, note)
     await reopen_for_review(db, actor, note, provider)
     if answer == "addendum":
         await ask_for_addendum(db, note, request)
-    await tell_approver(db, messenger, note, request, provider, answer=answer)
+    return await tell_approver(db, note, request, provider, answer=answer)
 
 
 def _checked_reply(reply: LevelAnswer, allowed: dict[str, str]) -> str | None:

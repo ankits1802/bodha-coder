@@ -51,6 +51,7 @@ export function PlanPanel({ entries, references, visitType, onPlace, onPayer, on
             onChange={(day) => {
               if (day) onPlace({ serviceDate: day });
             }}
+            onUnread={serviceDate ? () => onPlace({ serviceDate: "" }) : undefined}
           />
         )}
       </Field>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { InlineAlert } from "@/components/ui/InlineAlert";
@@ -10,7 +10,8 @@ import { askProvider } from "@/lib/api/notes";
 import type { AskBody, Channel, Finding, FixItem, NoteDetail } from "@/lib/api/types";
 import { usableChannel } from "@/lib/channels";
 import { formatCalendarDay } from "@/lib/format";
-import { MAX_WRITTEN, askBody, heldBack, initialDrafts, initialWritten, isAskValid, questionCount, quoteChoices, type QuestionDraft, type WrittenDraft } from "../askRequest";
+import { MAX_WRITTEN, askBody, askKey, heldBack, initialDrafts, initialWritten, isAskValid, questionCount, quoteChoices, type AskDraft } from "../askRequest";
+import { useHeldDraft } from "../heldDrafts";
 import { REVIEW_TEXT } from "../strings";
 import { AskOptions } from "./AskOptions";
 import { AskQuestionList } from "./AskQuestionList";
@@ -36,12 +37,12 @@ export function AskProviderDialog({ detail, questions, fixes, onClose, onSent }:
   const { note } = detail;
   const formId = useId();
   const canSendTexts = useCanSendTexts();
-  const [drafts, setDrafts] = useState<Record<string, QuestionDraft>>(() => initialDrafts(questions));
+  const [askedFor] = useState(() => askKey(note.id, questions, fixes));
+  const ask = useHeldDraft<AskDraft>(askedFor, () => ({ drafts: initialDrafts(questions), written: initialWritten(questions, fixes) }));
+  const { drafts, written } = ask.value;
   const [channel, setChannel] = useState<Channel>(() => usableChannel(note.provider.channel, canSendTexts));
   const [hold, setHold] = useState(true);
-  const [written, setWritten] = useState<WrittenDraft[]>(() => initialWritten(questions, fixes));
   const [quotes] = useState(() => [...new Set([selectedText(), ...quoteChoices(detail.findings)].filter(Boolean))]);
-  const nextId = useRef(0);
   const [tried, setTried] = useState(false);
   const send = useAction((body: AskBody) => askProvider(note.id, body));
   const body = askBody(questions, drafts, written, { channel, hold, prefilled: fixes });
@@ -50,14 +51,15 @@ export function AskProviderDialog({ detail, questions, fixes, onClose, onSent }:
   const held = heldBack(fixes);
 
   function addWritten(): void {
-    nextId.current += 1;
-    setWritten((current) => [...current, { id: `written-${nextId.current}`, text: "" }]);
+    ask.change((current) => ({ ...current, written: [...current.written, { id: crypto.randomUUID(), text: "" }] }));
   }
 
   async function submit(): Promise<void> {
     setTried(true);
     if (!isAskValid(body)) return;
-    if ((await send.run(body)).ok) onSent();
+    if (!(await send.run(body)).ok) return;
+    ask.clear();
+    onSent();
   }
 
   const footer = (
@@ -91,7 +93,7 @@ export function AskProviderDialog({ detail, questions, fixes, onClose, onSent }:
             questions={questions}
             drafts={drafts}
             showErrors={tried}
-            onChange={(key, draft) => setDrafts((current) => ({ ...current, [key]: draft }))}
+            onChange={(key, draft) => ask.change((current) => ({ ...current, drafts: { ...current.drafts, [key]: draft } }))}
           />
         ) : null}
         <WrittenQuestionList
@@ -99,7 +101,7 @@ export function AskProviderDialog({ detail, questions, fixes, onClose, onSent }:
           quotes={quotes}
           offset={questions.length}
           showErrors={tried}
-          onChange={setWritten}
+          onChange={(next) => ask.change((current) => ({ ...current, written: next }))}
           onAdd={addWritten}
         />
         {held > 0 ? <p className="m-0 ml-1 text-subhead text-secondary">{words.heldBack(held)}</p> : null}

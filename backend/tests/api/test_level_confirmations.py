@@ -317,3 +317,19 @@ async def test_closing_a_practice_reopens_a_higher_level_still_waiting_on_the_pr
     async with SessionFactory() as db:
         note = await db.get_one(Note, note_id)
     assert (request.status, note.status, note.approved_by) == ("cancelled", "ready", None)
+
+
+async def test_the_approver_is_told_after_the_answer_is_stored(harness, icd_catalog, monkeypatch):
+    _, _, link = await _approved_and_asked(harness, icd_catalog)
+    provider = await provider_session(harness, link)
+    level = await _level(harness, provider)
+    send, stored = harness.messenger.email, []
+
+    async def send_and_look(to: str, **mail) -> None:
+        stored.append(len(await _attestations()))
+        await send(to, **mail)
+
+    monkeypatch.setattr(harness.messenger, "email", send_and_look)
+
+    assert (await _answer(harness, provider, level["id"], "addendum")).status_code == 200
+    assert stored == [1]

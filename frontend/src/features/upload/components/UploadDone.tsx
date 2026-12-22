@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import type { UploadResult } from "@/lib/api/types";
+import { canReach } from "@/lib/roles";
+import { useSession } from "@/lib/session/useSession";
 import { UPLOAD_TEXT } from "../strings";
 import { useFocusWhen } from "../useFocusWhen";
 import { batchQueueHref } from "../uploadHistory";
@@ -40,8 +42,9 @@ function RefusedFiles({ files }: { files: readonly RefusedFile[] }) {
 
 function NextSteps({ result, onMore }: { result: UploadResult; onMore?: () => void }) {
   const words = UPLOAD_TEXT.done;
+  const { user } = useSession();
   const accepted = result.accepted.length;
-  const batch = accepted > 0 ? result.run_id : null;
+  const batch = accepted > 0 && canReach(user, "queue") ? result.run_id : null;
   return (
     <>
       {accepted > 0 ? (

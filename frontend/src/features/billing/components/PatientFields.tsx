@@ -33,7 +33,13 @@ export function PatientFields({ draft, errors, serviceDate, onChange }: PatientF
       />
       <Field label={words.birthDate} error={errors.patient_birth_date}>
         {(control) => (
-          <DatePicker {...control} value={draft.patient_birth_date} max={serviceDate} onChange={(patient_birth_date) => onChange({ patient_birth_date })} />
+          <DatePicker
+            {...control}
+            value={draft.patient_birth_date}
+            max={serviceDate}
+            onChange={(patient_birth_date) => onChange({ patient_birth_date })}
+            onUnread={() => onChange({ patient_birth_date: null })}
+          />
         )}
       </Field>
       <div className="flex flex-col gap-1.5">

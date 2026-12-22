@@ -517,7 +517,7 @@ charts, is stopped before the release and started again only after the tool has 
 notes uploaded while the worker is stopped wait in the queue and are read when it starts again.
 
 1. **Before.** `tofu apply` in `infra/tofu/envs/production` ([infra/tofu/README.md](../infra/tofu/README.md)):
-   the Textract permission, the `Terms 1.4, BAA 1.2` agreement label and the task definitions. Apply sets the
+   the Textract permission, the `Terms 1.5, BAA 1.2` agreement label and the task definitions. Apply sets the
    worker's and the reader's desired counts back to one, so never apply while they are stopped. Then a dry run of the
    tool against the live account: set `STRIPE_SECRET_KEY` to the live secret key in the shell (never on the
    command line or in a file) and run `backend/.venv/Scripts/python.exe tools/stripe_plans/move_to_two_plans.py`
@@ -588,7 +588,7 @@ notes uploaded while the worker is stopped wait in the queue and are read when i
      --suspended-state DynamicScalingInSuspended=false,DynamicScalingOutSuspended=false,ScheduledScalingSuspended=false
    ```
 
-   Every five minutes the worker logs `chart reads reported` with the counts `sent`, `failed`, `skipped`,
+   Every five minutes the worker logs `chart reads reported` with the counts `sent`, `failed`, `skipped`, `given_up`,
    `waiting` and `unsent`. In CloudWatch Logs Insights on `/bodha-staging/worker`:
 
    ```
@@ -1059,9 +1059,11 @@ runbook that stops reading (Two plans and its follow-up, above) stops both.
 ### Backups and the restore drill
 
 - RDS: automated backups (point in time) plus an AWS Backup plan that keeps a monthly snapshot for
-  seven years, copied to a vault in a separate backup account and region with Vault Lock.
-- S3: versioning and the lifecycle above; replicate the bucket to the backup account
-  (SSE-KMS replication with the destination key) where the records policy requires a second copy.
+  seven years in one vault with Vault Lock, in the production account and region. No copy goes to another
+  account or region.
+- S3: versioning, object lock and the lifecycle above. The bucket is not replicated.
+- A second copy in a separate account and region is not set up. It needs a destination vault and key, a
+  `copy_action` in `infra/tofu/modules/data/retention.tf` and SSE-KMS replication of the bucket.
 - Every quarter, and after any change to the database setup, run a restore drill and record the
   result (restore time against the four-hour target, data loss against the five-minute target).
   The restored copy holds PHI, so it lives in an isolated recovery VPC in the production account,

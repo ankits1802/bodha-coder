@@ -57,22 +57,24 @@ async def test_a_visit_cannot_be_reopened_while_its_claim_file_is_being_sent(har
 
 
 @pytest.mark.usefixtures("clearinghouse_key")
-async def test_a_visit_voided_while_its_claim_file_is_being_sent_stays_voided(harness, icd_catalog, monkeypatch):
+async def test_a_visit_is_not_voided_while_the_clearinghouse_holds_its_claim(harness, icd_catalog, monkeypatch):
     practice, note_id = await ready_claim(harness, icd_catalog)
-    upload = harness.link.upload
+    upload, answers = harness.link.upload, []
+    body = {"note_ids": [note_id], "reason": "uploaded twice"}
 
     async def upload_while_an_admin_voids(target, folder: str, name: str, data: bytes) -> None:
-        body = {"note_ids": [note_id], "reason": "uploaded twice"}
-        ok(await harness.client.post(VOID, headers=practice.admin, json=body))
+        answers.append((await harness.client.post(VOID, headers=practice.admin, json=body)).status_code)
         await upload(target, folder, name, data)
 
     monkeypatch.setattr(harness.link, "upload", upload_while_an_admin_voids)
 
     ok(await harness.client.post(SEND, headers=practice.admin, json={}))
+    answers.append((await harness.client.post(VOID, headers=practice.admin, json=body)).status_code)
 
     async with SessionFactory() as db:
         note = await db.get_one(Note, note_id)
-    assert (note.status, note.exported_at) == ("voided", None)
+    assert answers == [409, 409]
+    assert (note.status, note.exported_at is not None) == ("exported", True)
 
 
 @pytest.mark.usefixtures("clearinghouse_key")

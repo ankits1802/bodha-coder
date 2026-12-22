@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.calendar import week_bounds
@@ -17,7 +17,7 @@ from app.services.review_rounds import percent_for
 from app.services.round_members import samples_to_check
 from app.services.worklists import long_wait_count
 
-__all__ = ["FIRST_READING", "LevelShare", "level_share", "sample_figures", "today_figures"]
+__all__ = ["FIRST_READING", "LevelShare", "first_read_between", "level_share", "sample_figures", "today_figures"]
 
 FIRST_READING = 1
 DECIMALS = 1
@@ -35,17 +35,19 @@ class LevelShare:
         return f"{self.correct * 100 / self.read:.{DECIMALS}f}".removesuffix(".0")
 
 
+def first_read_between(start: datetime, end: datetime | None) -> Select[tuple[str]]:
+    query = select(Analysis.note_id).where(Analysis.revision == FIRST_READING, Analysis.finished_at >= start)
+    return query if end is None else query.where(Analysis.finished_at < end)
+
+
 async def level_share(db: AsyncSession, practice_id: str, *, start: datetime, end: datetime) -> LevelShare:
-    read_in_week = select(Analysis.note_id).where(
-        Analysis.revision == FIRST_READING, Analysis.finished_at >= start, Analysis.finished_at < end
-    )
     read, correct = (
         await db.execute(
             select(func.count(), func.count().filter(Note.level_group == LEVEL_CORRECT)).where(
                 Note.practice_id == practice_id,
                 Note.status != VOIDED,
                 Note.level_group.is_not(None),
-                Note.id.in_(read_in_week),
+                Note.id.in_(first_read_between(start, end)),
                 outside_audits(),
             )
         )

@@ -6,6 +6,7 @@ from app.core.db import SessionFactory
 from app.models import AddendumRequest, Note, utcnow
 from app.services.billing import safe_cell
 from app.services.reminders import expire_requests
+from tests.api.review_helpers import asked_about_lower_level
 from tests.builders import reviewed_note
 
 HELD_QUESTION = {"questions": [{"key": "dx:N18.30", "text": "What stage?"}], "channel": "email", "hold": True}
@@ -28,10 +29,10 @@ async def _request_count() -> int:
         return len((await db.scalars(select(AddendumRequest.id))).all())
 
 
-async def test_billing_counts_ready_held_and_exported_today(harness, icd_catalog):
+async def test_billing_counts_ready_and_exported_today(harness, icd_catalog):
     practice, note_id = await reviewed_note(harness, icd_catalog)
     await harness.client.post(f"/api/notes/{note_id}/ask", headers=practice.admin, json=HELD_QUESTION)
-    assert await _summary(harness, practice) == {"ready": 0, "exported_today": 0, "held_for_provider": 1}
+    assert await _summary(harness, practice) == {"ready": 0, "exported_today": 0, "held_for_provider": 0}
 
     await _expire_requests(harness)
     await harness.client.post(f"/api/notes/{note_id}/approve", headers=practice.admin)
@@ -39,6 +40,15 @@ async def test_billing_counts_ready_held_and_exported_today(harness, icd_catalog
 
     await harness.client.post("/api/billing/export", headers=practice.admin, json={})
     assert await _summary(harness, practice) == {"ready": 0, "exported_today": 1, "held_for_provider": 0}
+
+
+async def test_held_for_provider_counts_the_approved_visits_the_list_marks_as_held(harness, icd_catalog):
+    practice, _, _ = await asked_about_lower_level(harness, icd_catalog)
+
+    listed = (await harness.client.get("/api/billing", headers=practice.admin)).json()
+
+    assert [row["held"] for row in listed["items"]] == [True]
+    assert listed["summary"] == {"ready": 1, "exported_today": 0, "held_for_provider": 1}
 
 
 async def test_an_approved_note_takes_no_held_question(harness, icd_catalog):

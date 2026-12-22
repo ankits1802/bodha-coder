@@ -8,6 +8,7 @@ import { FileButton } from "@/components/ui/FileButton";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { TextArea } from "@/components/ui/Input";
 import { useAction } from "@/hooks/useAction";
+import { readTextFile } from "@/lib/textFile";
 
 export interface ImportWords {
   title: string;
@@ -34,7 +35,7 @@ export function ImportDialog({ words, run, onClose, onImported }: ImportDialogPr
 
   async function readFile([file]: File[]): Promise<void> {
     if (!file) return;
-    setCsv(await file.text());
+    setCsv(await readTextFile(file));
     setMissing(false);
   }
 

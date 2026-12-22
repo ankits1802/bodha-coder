@@ -141,6 +141,7 @@ export const UPLOAD_TEXT = {
     facts: (provider: string, count: number, day: string, by: string) =>
       by ? `${provider} · ${notes(count)} · uploaded ${day} by ${by}` : `${provider} · ${notes(count)} · uploaded ${day}`,
   },
+  leavePrepared: "Leave this page? The files listed here have not been sent.",
   sending: {
     title: "Sending notes",
     progressLabel: "Notes sent",

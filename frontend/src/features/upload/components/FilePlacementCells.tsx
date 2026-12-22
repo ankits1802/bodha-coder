@@ -41,6 +41,7 @@ export function FilePlacementCells({ entry, name, references, onPlace, children 
             max={today}
             today={today}
             onChange={(day) => onPlace(entry.id, { serviceDate: day ?? "" })}
+            onUnread={() => onPlace(entry.id, { serviceDate: "" })}
           />
         </div>
       </Td>

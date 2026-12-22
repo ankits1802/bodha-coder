@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { RemoteStatus } from "@/components/ui/RemoteView";
 import { messageOf } from "@/lib/api/errors";
-import { holdRemote, readRemote, watchRemote, writeRemote } from "./remoteCache";
+import { holdRemote, markChanged, readRemote, watchRemote, writeRemote } from "./remoteCache";
 
 type Settled<T> = Exclude<RemoteStatus<T>, { status: "loading" }>;
 
@@ -35,12 +35,22 @@ function written<T>(previous: Snapshot<T> | null, key: string, data: T): Snapsho
   return { key, round: same ? previous.round : UNSET, state: { status: "success", data } };
 }
 
+function keptOver<T>(previous: Snapshot<T> | null, key: string, round: number, data: T): Snapshot<T> {
+  if (previous !== null && previous.key === key && previous.state.status === "success") return previous;
+  return { key, round, state: { status: "success", data } };
+}
+
 export function useRemote<T>(key: string | null, load: () => Promise<T>, keepSeconds = 0): Remote<T> {
   const [round, setRound] = useState(0);
   const [snapshot, setSnapshot] = useState<Snapshot<T> | null>(null);
   const forced = useRef(false);
   const shown = useRef<Snapshot<T> | null>(null);
   const fetchData = useEffectEvent((target: string, join: boolean) => holdRemote(target, load, keepSeconds, join));
+
+  const reload = useCallback(() => {
+    forced.current = true;
+    setRound((value) => value + 1);
+  }, []);
 
   useEffect(() => {
     shown.current = snapshot;
@@ -59,7 +69,10 @@ export function useRemote<T>(key: string | null, load: () => Promise<T>, keepSec
     let live = true;
     held.promise.then(
       (data) => {
-        if (live) setSnapshot({ key, round, state: { status: "success", data } });
+        if (!live) return;
+        const outdated = held.outdated();
+        setSnapshot((previous) => (outdated ? keptOver(previous, key, round, data) : { key, round, state: { status: "success", data } }));
+        if (outdated) reload();
       },
       (error: unknown) => {
         if (live) setSnapshot((previous) => failedLoad(previous, key, round, messageOf(error)));
@@ -69,7 +82,7 @@ export function useRemote<T>(key: string | null, load: () => Promise<T>, keepSec
       live = false;
       held.release();
     };
-  }, [key, round]);
+  }, [key, round, reload]);
 
   useEffect(() => {
     if (key === null) return;
@@ -79,10 +92,6 @@ export function useRemote<T>(key: string | null, load: () => Promise<T>, keepSec
     });
   }, [key]);
 
-  const reload = useCallback(() => {
-    forced.current = true;
-    setRound((value) => value + 1);
-  }, []);
   const show = useCallback(
     (next: Snapshot<T>, data: T) => {
       shown.current = next;
@@ -99,8 +108,12 @@ export function useRemote<T>(key: string | null, load: () => Promise<T>, keepSec
   );
   const edit = useCallback(
     (change: (data: T) => T) => {
+      if (key === null) return;
       const base = shown.current;
-      if (key === null || base === null || base.key !== key || base.state.status !== "success") return;
+      if (base === null || base.key !== key || base.state.status !== "success") {
+        markChanged(key);
+        return;
+      }
       const data = change(base.state.data);
       show({ key, round: base.round, state: { status: "success", data } }, data);
     },

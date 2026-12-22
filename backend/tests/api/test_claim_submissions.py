@@ -1,7 +1,10 @@
 import hashlib
+from contextlib import suppress
+from datetime import timedelta
 
 import pytest
 
+from app.services import claim_status
 from app.services.claim_837_check import check_837p
 from tests.api.claim_helpers import (
     PORTAL,
@@ -213,3 +216,44 @@ async def test_billers_send_claims_but_only_admins_manage_the_connection(harness
     assert (await harness.client.post(SEND, headers=coder, json={})).status_code == 403
     ok(await harness.client.post(SEND, headers=biller, json={}))
     assert len(harness.link.uploads) == 1
+
+
+async def _stopped_after_the_upload(harness, icd_catalog, monkeypatch) -> tuple:
+    practice, note_id = await ready_claim(harness, icd_catalog)
+    upload = harness.link.upload
+
+    async def stops_after_the_upload(target, folder: str, name: str, data: bytes) -> None:
+        await upload(target, folder, name, data)
+        raise RuntimeError("the task stopped")
+
+    monkeypatch.setattr(harness.link, "upload", stops_after_the_upload)
+    with suppress(RuntimeError):
+        await harness.client.post(SEND, headers=practice.admin, json={})
+    monkeypatch.setattr(harness.link, "upload", upload)
+    monkeypatch.setattr(claim_status, "STALE_SENDING", timedelta(minutes=-5))
+    return practice, note_id
+
+
+async def test_a_claim_file_found_at_the_clearinghouse_is_recorded_and_not_sent_again(
+    harness, icd_catalog, monkeypatch
+):
+    practice, note_id = await _stopped_after_the_upload(harness, icd_catalog, monkeypatch)
+    ((_, name, data),) = harness.link.uploads
+    harness.link.inbound = {name: data}
+
+    again = await harness.client.post(SEND, headers=practice.admin, json={"note_ids": [note_id]})
+
+    assert again.status_code == 422
+    assert len(harness.link.uploads) == 1
+    exported = await billing_row(harness, practice, note_id, show="exported")
+    assert exported["claim"]["status"] == "sent" and exported["exported_at"] is not None
+
+
+async def test_an_unconfirmed_claim_file_goes_again_only_when_the_visit_is_chosen(harness, icd_catalog, monkeypatch):
+    practice, note_id = await _stopped_after_the_upload(harness, icd_catalog, monkeypatch)
+
+    everything = await harness.client.post(SEND, headers=practice.admin, json={})
+    assert (everything.status_code, len(harness.link.uploads)) == (422, 1)
+
+    ok(await harness.client.post(SEND, headers=practice.admin, json={"note_ids": [note_id]}))
+    assert [name for _, name, _ in harness.link.uploads][-1] == "bodha-837p-000000002.txt"

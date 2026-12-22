@@ -45,7 +45,7 @@ export function PlanScreen() {
         {(current) => (
           <>
             <PlanSummary status={current} />
-            <ServiceUsageGrid usage={current.service} />
+            <ServiceUsageGrid usage={current.service} trial={current.standing === "trial"} />
             {current.organization ? (
               <BilledByOrganization organization={current.organization} />
             ) : (

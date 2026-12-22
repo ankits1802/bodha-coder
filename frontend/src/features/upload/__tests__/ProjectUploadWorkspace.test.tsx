@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mayLeave } from "@/components/shared/leave-guard/leaveGuard";
 import { handOffFiles } from "@/components/shared/upload-drop/droppedFiles";
 import { createAuditProject } from "@/lib/api/audits";
 import type { AuditProject, FilePreview, Provider } from "@/lib/api/types";
@@ -126,5 +127,17 @@ describe("files a project upload leaves out", () => {
     await userEvent.setup().click(within(rowOf("rescan.pdf")).getByRole("button", { name: "Upload anyway, rescan.pdf" }));
 
     expect(within(rowOf("rescan.pdf")).queryByText("Same visit")).not.toBeInTheDocument();
+  });
+});
+
+describe("leaving with files prepared", () => {
+  it("asks once files are listed, and not before", async () => {
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(<NewProjectHarness onDone={vi.fn()} />);
+    expect(mayLeave()).toBe(true);
+    act(() => handOffFiles([fileIn("Ortiz/2025-03/a.pdf")]));
+    await screen.findByRole("button", { name: "Create and read 1 note" });
+    expect(mayLeave()).toBe(false);
+    expect(ask).toHaveBeenCalledWith("Leave this page? The files listed here have not been sent.");
   });
 });

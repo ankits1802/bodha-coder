@@ -44,6 +44,7 @@ SESSION_SECONDS = 120
 READ_CHUNK = 32768
 MAX_LISTED = 20000
 TOO_SLOW = "the clearinghouse took too long to answer"
+ARRIVED_SHORT = "the claim file arrived incomplete at the clearinghouse"
 TOO_MANY = f"the response folder holds more than {MAX_LISTED} files"
 CONNECTION_FAILED = "the connection to the clearinghouse failed"
 FAILURES: tuple[tuple[type[BaseException], str], ...] = (
@@ -158,6 +159,7 @@ class ParamikoLink:
     def _upload(self, target: SftpTarget, path: str, data: bytes) -> None:
         with self._session(target) as session:
             session.client.putfo(io.BytesIO(data), path, file_size=len(data), confirm=False)
+            _refuse_short(session.client, path, len(data))
 
     @contextmanager
     def _session(self, target: SftpTarget) -> Iterator[_Session]:
@@ -189,6 +191,15 @@ class ParamikoLink:
         finally:
             deadline.cancel()
             transport.close()
+
+
+def _refuse_short(client: paramiko.SFTPClient, path: str, sent: int) -> None:
+    try:
+        stored = client.stat(path).st_size
+    except (OSError, EOFError, paramiko.SSHException):
+        return
+    if stored is not None and stored != sent:
+        raise LinkRefused(ARRIVED_SHORT)
 
 
 def _expire(transport: paramiko.Transport, expired: threading.Event) -> None:

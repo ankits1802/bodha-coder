@@ -5,7 +5,7 @@ import { formatCents, formatCount } from "@/lib/format";
 import { serviceLabel } from "@/lib/labels";
 import { SERVICE_TEXT } from "./strings";
 
-export function ServiceUsageGrid({ usage }: { usage: ServiceUsage }) {
+export function ServiceUsageGrid({ usage, trial = false }: { usage: ServiceUsage; trial?: boolean }) {
   const words = SERVICE_TEXT;
   const tierRate = usage.custom_rate ? `${words.tierRate} ${formatCents(usage.default_rate_cents)}` : undefined;
   return (
@@ -13,7 +13,7 @@ export function ServiceUsageGrid({ usage }: { usage: ServiceUsage }) {
       <StatCell label={words.tier} value={serviceLabel(usage)} />
       <StatCell label={words.rate} value={formatCents(usage.rate_cents)} note={tierRate} />
       <StatCell label={words.charts(monthLabel(usage.month))} value={formatCount(usage.charts)} />
-      <StatCell label={words.amount} value={formatCents(usage.amount_cents)} />
+      <StatCell label={words.amount} value={trial ? words.freeInTrial : formatCents(usage.amount_cents)} />
     </StatGrid>
   );
 }

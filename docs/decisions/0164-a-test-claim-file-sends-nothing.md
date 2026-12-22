@@ -18,3 +18,5 @@ production files only. Replies to a test file show on the file.
 
 - A practice may send the same claims in several test files, then in the production file.
 - Notes marked exported by an earlier test file keep that status until a person exports them again.
+- The check for files whose delivery was not confirmed ([0159](0159-frontend-robustness-and-data-behaviour.md)) sees
+  production files only, so a test file is never recorded as sent by it.

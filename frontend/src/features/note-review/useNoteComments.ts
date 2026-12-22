@@ -9,6 +9,7 @@ import type { CommentPerson, NoteComment, NoteComments } from "@/lib/api/types";
 const PEOPLE_SECONDS = 300;
 
 export interface NoteCommentsApi {
+  noteId: string;
   comments: NoteComment[];
   people: CommentPerson[];
   error: string | null;
@@ -53,6 +54,7 @@ export function useNoteComments(noteId: string, canSeeRemoved: boolean): NoteCom
   }
 
   return {
+    noteId,
     comments: items,
     people: people.state.status === "success" ? people.state.data : [],
     error: remote.state.status === "error" ? remote.state.error : null,
