@@ -17,6 +17,7 @@ interface Flight {
 
 export interface HeldRemote<T> {
   promise: Promise<T>;
+  outdated: () => boolean;
   release: () => void;
 }
 
@@ -70,27 +71,27 @@ export function keepRemote<T>(key: string, data: T, seconds: number, now = Date.
   tell(key);
 }
 
-function changed(key: string): void {
+export function markChanged(key: string): void {
   counter += 1;
   newest.set(key, counter);
 }
 
 export function writeRemote<T>(key: string, data: T): void {
-  changed(key);
+  markChanged(key);
   const entry = entries.get(key);
   if (entry) entries.set(key, { ...entry, data });
   tell(key);
 }
 
 export function editRemote<T>(key: string, edit: (data: T) => T): void {
-  changed(key);
+  markChanged(key);
   const entry = entries.get(key);
   if (entry) entries.set(key, { ...entry, data: edit(entry.data as T) });
   tell(key);
 }
 
 export function forgetRemote(key: string): void {
-  changed(key);
+  markChanged(key);
   entries.delete(key);
   loading.delete(key);
 }
@@ -132,6 +133,7 @@ export function holdRemote<T>(key: string, load: () => Promise<T>, keepSeconds: 
   let held = true;
   return {
     promise: flight.promise as Promise<T>,
+    outdated: () => flight.number < (newest.get(key) ?? 0),
     release: () => {
       if (!held) return;
       held = false;
