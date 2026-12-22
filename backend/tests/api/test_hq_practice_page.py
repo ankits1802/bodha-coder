@@ -32,6 +32,15 @@ async def test_hq_opens_one_practice_with_its_row_and_the_places_it_uses(harness
     assert (await harness.client.get(f"/api/hq/practices/{practice.id}", headers=practice.admin)).status_code == 403
 
 
+async def test_hq_counts_the_providers_a_practice_still_uses(harness):
+    practice = await practice_with_provider(harness)
+    left = {"name": "Omar Haddad", "credential": "MD", "email": "omar@clinic.example.com", "active": False}
+    assert (await harness.client.post("/api/providers", headers=practice.admin, json=left)).status_code == 200
+    hq = await hq_of(harness, practice)
+    page = await harness.client.get(f"/api/hq/practices/{practice.id}", headers=hq)
+    assert page.json()["practice"]["providers"] == 1
+
+
 async def test_people_lists_live_members_with_role_status_two_step_and_last_active(harness):
     practice = await practice_with_provider(harness)
     await invite(harness, practice, "Cora Coder", "coder")

@@ -113,7 +113,7 @@ async def practice_row(db: AsyncSession, practice_id: str) -> dict[str, Any]:
 async def practices(db: AsyncSession, *, practice_id: str | None = None) -> list[dict[str, Any]]:
     counts = {
         "users": await _count_by_practice(db, PracticeMembership.practice_id, *SEAT_HOLDING),
-        "providers": await _count_by_practice(db, Provider.practice_id),
+        "providers": await _count_by_practice(db, Provider.practice_id, Provider.active.is_(True)),
         "waiting": await _count_by_practice(db, Note.practice_id, Note.status.in_(WAITING_STATUSES), outside_audits()),
     }
     admins = await _first_admins(db)
