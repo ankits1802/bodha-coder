@@ -15,7 +15,7 @@ STATES = ("reading", "waiting", "splitting", "placing", "split", "whole", "remov
 READ_STATUSES = ("queued", "running", "answered", "failed")
 REASONS = ("bodha", "person", "changed", "undone", "whole")
 PART_KINDS = ("note", "left_out")
-OUTCOMES = ("note", "already_uploaded", "same_visit", "not_this_provider")
+OUTCOMES = ("note", "already_uploaded", "same_visit", "not_this_provider", "outside_codes", "removed")
 READ_UPDATES = (
     "status",
     "requested_at",

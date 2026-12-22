@@ -141,12 +141,12 @@ async def upload(
     if project_id is not None:
         request = audit_uploads.ProjectUploadRequest(project_id, chosen, default, visit_type, run, reading)
         found = await audit_uploads.upload_into_project(db, store, actor, request)
-        return _result_view(found.result, found.outside_codes)
+        return upload_result_view(found.result, found.outside_codes)
     planned = uploads.grouped_files(chosen, default, visit_type, today=today_in(actor.zone))
-    return _result_view(await uploads.create_upload(db, store, actor, planned, run=run, reading=reading), [])
+    return upload_result_view(await uploads.create_upload(db, store, actor, planned, run=run, reading=reading), [])
 
 
-def _result_view(result: upload_results.UploadResult, outside_codes: list[str]) -> dict[str, Any]:
+def upload_result_view(result: upload_results.UploadResult, outside_codes: list[str]) -> dict[str, Any]:
     return {
         "batch_id": result.batch_id,
         "batch_ids": result.batch_ids,

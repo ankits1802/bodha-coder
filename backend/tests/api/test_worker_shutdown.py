@@ -167,7 +167,7 @@ async def test_a_stopped_worker_hands_back_its_read_and_rule_check_while_its_idl
     monkeypatch.setattr(worker, "scheduled_jobs", idle_jobs)
     model = BlockingModel(blocked_at=2)
 
-    await serve_until_waiting(blocking_deps(harness, icd_catalog, model), worker_settings("all", 2), model)
+    await serve_until_waiting(blocking_deps(harness, icd_catalog, model), worker_settings("all", 3), model)
 
     assert await analyses("queued") == [HANDED_BACK]
     assert await analyses("running") == []
