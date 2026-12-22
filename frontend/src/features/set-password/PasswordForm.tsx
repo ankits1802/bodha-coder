@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PasswordInput } from "@/components/ui/PasswordInput";
-import { PASSWORD_MIN_LENGTH } from "@/lib/validation";
+import { isPasswordTooLong, PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from "@/lib/validation";
 import { SET_PASSWORD_TEXT } from "./strings";
 
 interface PasswordFormProps {
@@ -20,9 +20,14 @@ interface Problems {
   confirm: string | null;
 }
 
+function passwordProblem(password: string): string | null {
+  if (password.length < PASSWORD_MIN_LENGTH) return SET_PASSWORD_TEXT.tooShort(PASSWORD_MIN_LENGTH);
+  return isPasswordTooLong(password) ? SET_PASSWORD_TEXT.tooLong(PASSWORD_MAX_BYTES) : null;
+}
+
 function problemsOf(password: string, confirm: string): Problems {
   return {
-    password: password.length < PASSWORD_MIN_LENGTH ? SET_PASSWORD_TEXT.tooShort(PASSWORD_MIN_LENGTH) : null,
+    password: passwordProblem(password),
     confirm: confirm !== password ? SET_PASSWORD_TEXT.mismatch : null,
   };
 }

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CODER } from "@/features/queue/__tests__/fixtures";
@@ -53,6 +53,15 @@ describe("SetPasswordScreen", () => {
     expect(await screen.findByText(/this link has expired/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Get a new link" })).toBeInTheDocument();
     expect(enterPractice).not.toHaveBeenCalled();
+  });
+
+  it("asks for a shorter password before sending one over 72 bytes", async () => {
+    openLink("invite-4");
+    fireEvent.change(screen.getByLabelText("New password"), { target: { value: "é".repeat(37) } });
+    fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: "é".repeat(37) } });
+    fireEvent.click(screen.getByRole("button", { name: "Set password" }));
+    expect(await screen.findByText("Use a shorter password, up to 72 characters.")).toBeInTheDocument();
+    expect(setPassword).not.toHaveBeenCalled();
   });
 
   it("says a link without its token has expired, in the words every expired link uses", () => {

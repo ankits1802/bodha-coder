@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import secrets
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from typing import Any
 
 import bcrypt
@@ -15,6 +16,9 @@ from app.core.secret_box import SecretBox
 
 ALGORITHM = "HS256"
 PASSWORD_MIN_LENGTH = 10
+PASSWORD_MAX_BYTES = 72
+PASSWORD_TOO_SHORT = f"use at least {PASSWORD_MIN_LENGTH} characters"
+PASSWORD_TOO_LONG = "use a shorter password, up to 72 characters"
 MFA_DRIFT_STEPS = 1
 MFA_SECRET_PREFIX = "v1:"
 MFA_MISSING = "two-step verification is not set up on this server"
@@ -29,15 +33,25 @@ class MfaKeyUnavailable(Unavailable):
     pass
 
 
+def password_problem(password: str) -> str | None:
+    if len(password) < PASSWORD_MIN_LENGTH:
+        return PASSWORD_TOO_SHORT
+    return PASSWORD_TOO_LONG if len(password.encode()) > PASSWORD_MAX_BYTES else None
+
+
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
 
 def verify_password(password: str, password_hash: str | None) -> bool:
-    if not password_hash:
-        bcrypt.checkpw(b"timing-equaliser", bcrypt.hashpw(b"x", bcrypt.gensalt(4)))
-        return False
-    return bcrypt.checkpw(password.encode(), password_hash.encode())
+    offered = password.encode()
+    matches = bcrypt.checkpw(offered[:PASSWORD_MAX_BYTES], (password_hash or _unused_password_hash()).encode())
+    return matches and bool(password_hash) and len(offered) <= PASSWORD_MAX_BYTES
+
+
+@lru_cache(maxsize=1)
+def _unused_password_hash() -> str:
+    return hash_password(random_token())
 
 
 def random_token() -> str:

@@ -23,12 +23,12 @@ from app.core.deps import (
 )
 from app.core.errors import Invalid, Unauthorized
 from app.core.security import (
-    PASSWORD_MIN_LENGTH,
     TokenError,
     digest,
     hash_password,
     issue_token,
     mfa_uri,
+    password_problem,
     random_token,
     read_token,
     verify_password,
@@ -309,8 +309,9 @@ async def set_password(
 
 
 async def _store_password(db: AsyncSession, token: str, password: str, realms: tuple[str, ...], client: Client) -> User:
-    if len(password) < PASSWORD_MIN_LENGTH:
-        raise Invalid(f"use at least {PASSWORD_MIN_LENGTH} characters")
+    problem = password_problem(password)
+    if problem is not None:
+        raise Invalid(problem)
     row = await db.scalar(select(UserToken).where(UserToken.token_hash == digest(token)))
     if row is None or row.used_at is not None or row.expires_at < utcnow():
         raise Unauthorized("this link has expired")

@@ -53,6 +53,29 @@ async def test_a_reset_link_works_once_ends_existing_sessions_and_signs_in(harne
     assert "access_token" in login.json()
 
 
+async def test_a_password_that_is_too_long_is_refused_and_the_link_still_works(harness):
+    await practice_with_coder(harness)
+    await harness.client.post("/api/auth/forgot", json={"email": CODER})
+    token = harness.messenger.last_fragment()
+
+    long = await harness.client.post("/api/auth/password", json={"token": token, "password": "p" * 73})
+    shorter = await harness.client.post("/api/auth/password", json={"token": token, "password": "p" * 72})
+
+    assert (long.status_code, long.json()["message"]) == (422, "use a shorter password, up to 72 characters")
+    assert shorter.status_code == 200, shorter.text
+
+
+async def test_a_sign_in_with_a_password_that_is_too_long_answers_the_same_for_every_email(harness):
+    await practice_with_coder(harness)
+    answers = [
+        await harness.client.post("/api/auth/login", json={"email": email, "password": "p" * 73})
+        for email in (CODER, "nobody@lakeside.example.com")
+    ]
+    assert [(answer.status_code, answer.json()["message"]) for answer in answers] == [
+        (401, "email or password is not correct")
+    ] * 2
+
+
 async def test_google_refuses_an_email_without_an_account_when_self_sign_up_is_off(harness, monkeypatch):
     await practice_with_coder(harness)
     monkeypatch.setattr(get_settings(), "self_signup_enabled", False)

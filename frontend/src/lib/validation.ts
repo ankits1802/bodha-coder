@@ -11,6 +11,7 @@ const SIX_DIGITS = /^\d{6}$/;
 const NPI_PATTERN = /^\d{10}$/;
 
 export const PASSWORD_MIN_LENGTH = 10;
+export const PASSWORD_MAX_BYTES = 72;
 export const COMPLIANCE_REASON_MAX = 300;
 export const RULE_QUESTION_MAX = 300;
 export const VOID_REASON_MIN = 3;
@@ -51,6 +52,10 @@ export function parseCodeList(text: string): ParsedCodes {
     else invalid.push(raw.trim());
   }
   return { codes, invalid };
+}
+
+export function isPasswordTooLong(password: string): boolean {
+  return new TextEncoder().encode(password).length > PASSWORD_MAX_BYTES;
 }
 
 export function isEmail(text: string): boolean {
