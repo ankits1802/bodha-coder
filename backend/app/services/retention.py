@@ -30,6 +30,7 @@ from app.models import (
 from app.services.access_log_reports import write_csv
 from app.services.audit_log import record_activity
 from app.services.intake_mail import retained_mail_key
+from app.services.job_control import QUEUED, RUNNING
 from app.services.level_followups import cancel_open_request
 from app.services.plan_limits import is_live, subscription_for
 from app.services.user_sessions import end_practice_sessions
@@ -109,10 +110,10 @@ async def close_practice(db: AsyncSession, actor: Actor, practice_id: str, *, co
     )
     for request in (await db.scalars(open_requests.order_by(AddendumRequest.created_at))).all():
         await cancel_open_request(db, request)
-    queued = select(Note.id).where(Note.practice_id == practice.id)
+    practice_notes = select(Note.id).where(Note.practice_id == practice.id)
     await db.execute(
         update(Analysis)
-        .where(Analysis.status == "queued", Analysis.note_id.in_(queued))
+        .where(Analysis.status.in_((QUEUED, RUNNING)), Analysis.note_id.in_(practice_notes))
         .values(status="superseded")
         .execution_options(synchronize_session=False)
     )

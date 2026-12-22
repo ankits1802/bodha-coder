@@ -25,6 +25,7 @@ from app.services.intake_settings import IntakeConfig, intake_config
 from app.services.note_files import ONLY_NOTE_FILES, page_texts
 from app.services.payer_matching import PayerRef, confident_payer, payer_of, payer_refs
 from app.services.practice_directory import active_places, active_providers, field_lists
+from app.services.quoted_names import only_named
 from app.services.scanned_text import PageScanner, page_scanner, with_scanned_text
 from app.services.upload_matching import CHECK_BELOW, FileMatch, ProviderRef, match_file, named_codes_text
 from app.services.uploads import (
@@ -192,7 +193,7 @@ def _placed(item: ReceivedFile, read: ReadOutcome | None, directory: Directory) 
         return PlacedFile(item.file, None, item.reason)
     if read is None or read.state != ANSWERED:
         return PlacedFile(item.file, None, UNREAD_REASON)
-    answer = read.answer
+    answer = only_named(read.answer, directory.providers, directory.places, directory.payers)
     match = match_file(answer, directory.providers, directory.places, today=directory.today)
     plan, reason = plan_for(match, directory.config)
     payer = confident_payer(payer_of(answer, directory.payers))

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Select, select, update
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore
@@ -34,9 +34,9 @@ from app.services.coding_conventions import encounter_of
 from app.services.copied_text import is_templated_time
 from app.services.file_reads import FieldReader, note_answer, transcription_answer
 from app.services.findings import build_findings
-from app.services.job_control import QUEUED, RUNNING, fair_candidates, regular_first, retry_delay
+from app.services.job_control import QUEUED, RUNNING, first_claimable, retry_delay
 from app.services.mips_lists import practice_mips_scope
-from app.services.model_spend import add_spend
+from app.services.model_spend import add_spend, add_unfinished_spend
 from app.services.note_source import NoteSource, note_source, text_to_keep
 from app.services.passage_index import index_note
 from app.services.pattern_findings import AUDIT_SECTION, outside_ai_findings, pattern_findings
@@ -80,33 +80,13 @@ async def request_analysis(db: AsyncSession, note: Note, *, reason: str) -> Anal
 
 
 async def claim_next(db: AsyncSession, *, largest: int | None = None) -> Analysis | None:
-    analysis = await _first_free(db, await fair_candidates(db), largest) or await db.scalar(
-        _claimable(largest).order_by(*regular_first()).limit(1)
-    )
+    analysis = await first_claimable(db, largest)
     if analysis is None:
         return None
     analysis.status, analysis.started_at, analysis.attempts = RUNNING, utcnow(), analysis.attempts + 1
     await db.execute(update(Note).where(Note.id == analysis.note_id, Note.status == "queued").values(status="reading"))
     await db.commit()
     return analysis
-
-
-def _claimable(largest: int | None) -> Select[tuple[Analysis]]:
-    query = (
-        select(Analysis)
-        .join(Note, Note.id == Analysis.note_id)
-        .where(Analysis.status == QUEUED, Analysis.requested_at <= utcnow())
-        .with_for_update(skip_locked=True, of=[Analysis, Note])
-    )
-    return query if largest is None else query.where(Note.file_bytes <= largest)
-
-
-async def _first_free(db: AsyncSession, analysis_ids: list[str], largest: int | None) -> Analysis | None:
-    for analysis_id in analysis_ids:
-        found = await db.scalar(_claimable(largest).where(Analysis.id == analysis_id))
-        if found is not None:
-            return found
-    return None
 
 
 async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps) -> None:
@@ -120,6 +100,9 @@ async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
     if not await still_claimed(db, analysis_id, read.claimed_at):
         await db.rollback()
         logger.warning("analysis %s was taken back while the model read it; its answer is not kept", analysis_id)
+        taken_back = await db.get_one(Analysis, analysis_id, with_for_update=True)
+        await add_unfinished_spend(db, taken_back, outcome.replies, deps.prices)
+        await db.commit()
         return
     if read.note.project_id is not None:
         await hold_rules_lock(db, read.note.project_id)
