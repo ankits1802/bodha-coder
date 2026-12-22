@@ -7,28 +7,27 @@ from decimal import Decimal
 from statistics import median
 from typing import Any
 
-from sqlalchemy import Date, cast, func, select, text
+from sqlalchemy import Date, cast, exists, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.codes.billing_codes import Code, claim_changes
 from app.models import VOIDED, Analysis, Note, Provider, Suggestion, User, utcnow
+from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
 from app.services.audit_guard import outside_audits
 from app.services.billing import AUTO_APPROVER
 from app.services.code_sets import latest_codes_for
 from app.services.estimates import estimate_difference, money
-from app.services.finding import VISIT_KIND
 from app.services.placement import SETTLED_STATUSES
+from app.services.today_figures import first_read_between
 
 __all__ = ["ApprovedNote", "coder_productivity", "estimated_differences", "insights"]
 
-OUTCOME_BY_ACTION = {
-    (VISIT_KIND, "keep"): "matched",
-    (VISIT_KIND, "raise"): "billed_too_low",
-    (VISIT_KIND, "lower"): "billed_too_high",
-    ("diagnosis", "replace"): "diagnosis_changes",
-    ("diagnosis", "add"): "diagnosis_changes",
-    ("diagnosis", "remove"): "diagnosis_changes",
+OUTCOME_OF_GROUP = {
+    LEVEL_CORRECT: "matched",
+    BILLED_LOWER: "billed_too_low",
+    BILLED_HIGHER: "billed_too_high",
 }
+DIAGNOSIS_CHANGES = ("replace", "add", "remove")
 MINUTE_DECIMALS = 1
 
 
@@ -154,22 +153,21 @@ async def _approved_notes(db: AsyncSession, practice_id: str, since: datetime) -
     ]
 
 
-async def _outcomes(db: AsyncSession, practice_id: str, since: Any) -> dict[str, int]:
-    rows = await db.execute(
-        select(Suggestion.kind, Suggestion.action, func.count())
-        .join(Note, Note.current_analysis_id == Suggestion.analysis_id)
-        .where(
-            Note.practice_id == practice_id,
-            Note.status != VOIDED,
-            Note.created_at >= since,
-            outside_audits(),
-            Suggestion.kind.in_((VISIT_KIND, "diagnosis")),
-        )
-        .group_by(Suggestion.kind, Suggestion.action)
+async def _outcomes(db: AsyncSession, practice_id: str, since: datetime) -> dict[str, int]:
+    visits = (
+        Note.practice_id == practice_id,
+        Note.status != VOIDED,
+        Note.level_group.is_not(None),
+        Note.id.in_(first_read_between(since, None)),
+        outside_audits(),
     )
-    counts = dict.fromkeys(OUTCOME_BY_ACTION.values(), 0)
-    for kind, action, count in rows:
-        bucket = OUTCOME_BY_ACTION.get((kind, action))
-        if bucket:
-            counts[bucket] += count
-    return counts
+    groups = await db.execute(select(Note.level_group, func.count()).where(*visits).group_by(Note.level_group))
+    counts = dict.fromkeys(OUTCOME_OF_GROUP.values(), 0)
+    counts.update({OUTCOME_OF_GROUP[group]: count for group, count in groups})
+    changed = exists().where(
+        Suggestion.analysis_id == Note.current_analysis_id,
+        Suggestion.kind == "diagnosis",
+        Suggestion.action.in_(DIAGNOSIS_CHANGES),
+    )
+    diagnoses = await db.scalar(select(func.count()).select_from(Note).where(*visits, changed))
+    return {**counts, "diagnosis_changes": diagnoses or 0}

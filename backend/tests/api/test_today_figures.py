@@ -42,6 +42,18 @@ async def test_an_admin_sees_the_weeks_level_correct_share_the_samples_to_check_
     assert (await harness.client.get(FIGURES, headers=practice.admin)).json()["samples"][0]["waiting"] == 1
 
 
+async def test_insights_count_visits_by_the_same_level_groups_as_today(harness, icd_catalog):
+    practice = await _week_of_notes(harness, icd_catalog)
+
+    outcomes = (await harness.client.get("/api/insights?days=14", headers=practice.admin)).json()["outcomes"]
+    share = (await harness.client.get(FIGURES, headers=practice.admin)).json()["level_correct_week"]
+
+    levels = [outcomes[key] for key in ("matched", "billed_too_low", "billed_too_high")]
+    assert levels == [2, 1, 1]
+    assert (levels[0], sum(levels)) == (share["correct"], share["read"])
+    assert outcomes["diagnosis_changes"] <= sum(levels)
+
+
 async def test_a_coder_sees_only_the_samples_and_other_roles_are_refused(harness, icd_catalog):
     practice = await _week_of_notes(harness, icd_catalog)
     await invite_member(harness, practice, name="Cora Coder", email=CODER, role="coder")

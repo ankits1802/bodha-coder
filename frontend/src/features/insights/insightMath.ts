@@ -38,8 +38,10 @@ export function axisTicks(max: number): number[] {
 export type OutcomeKey = keyof Outcomes;
 export const OUTCOME_ORDER: readonly OutcomeKey[] = ["matched", "billed_too_low", "diagnosis_changes", "billed_too_high"];
 
+export const LEVEL_OUTCOMES: readonly OutcomeKey[] = ["matched", "billed_too_low", "billed_too_high"];
+
 export function outcomeTotal(outcomes: Outcomes): number {
-  return OUTCOME_ORDER.reduce((sum, key) => sum + outcomes[key], 0);
+  return LEVEL_OUTCOMES.reduce((sum, key) => sum + outcomes[key], 0);
 }
 
 export function notesRead(insights: Insights): number {
