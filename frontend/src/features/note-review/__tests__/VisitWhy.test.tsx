@@ -26,7 +26,7 @@ describe("why the visit level", () => {
     expect(row(TABLES.problems)).toHaveTextContent("Required component present");
     expect(row(TABLES.data)).toHaveAttribute("aria-expanded", "true");
     expect(row(TABLES.risk)).toHaveAttribute("aria-expanded", "true");
-    expect(row(/^What 99309 needs/)).toHaveAttribute("aria-expanded", "false");
+    expect(row(/^What 99309 Needs/)).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("button", { name: /^Rules and Alternatives/ })).toBeNull();
     expect(row(TABLES.data)).toHaveTextContent("Required component absent");
     expect(row(TABLES.data)).toHaveTextContent("Straightforward");
@@ -61,7 +61,7 @@ describe("why the visit level", () => {
   it("folds what the billed code needs into its own row, with the gaps when the reading has no recommendation", async () => {
     const user = userEvent.setup();
     render(<VisitWhy em={UPCODED} />);
-    const needs = row(/^What 99309 needs/);
+    const needs = row(/^What 99309 Needs/);
     expect(needs).toHaveTextContent("Not met");
     await user.click(needs);
     expect(screen.getByText("To support 99309 the note needs one of:")).toBeInTheDocument();

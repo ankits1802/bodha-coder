@@ -14,7 +14,7 @@ function RevealHarness({ onOpen }: { onOpen: (section: string) => void }) {
         Reveal
       </button>
       <button type="button" onClick={() => setTab("fix")}>
-        To fix
+        To Fix
       </button>
       {tab === "fix" ? <div data-finding-key="cdiq-1">Stage of the kidney disease</div> : null}
     </>

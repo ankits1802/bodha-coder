@@ -78,7 +78,7 @@ describe("HqOrganizationScreen tabs", () => {
     await user.click(within(dialog).getByRole("button", { name: "Add admin" }));
     await waitFor(() => expect(addOrganizationAdmin).toHaveBeenCalledWith("o1", { name: "Lee Park", email: "lee@acme.example.com", reason: "Runs the group" }));
     await user.click(await screen.findByRole("button", { name: "Remove Dana Fox" }));
-    const confirm = await screen.findByRole("dialog", { name: "Remove Dana Fox as an admin?" });
+    const confirm = await screen.findByRole("dialog", { name: "Remove Dana Fox as Admin?" });
     await user.click(within(confirm).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(removeOrganizationAdmin).toHaveBeenCalledWith("o1", "u1"));
   });

@@ -83,7 +83,7 @@ describe("To fix", () => {
   it("puts the provider's code, the suggested code and the difference under the heading, with where the billed code came from", () => {
     renderPanel(undefined, { note: { ...noteDetail([]).note, billed_source: "note" } as never });
     const card = screen.getByRole("group", { name: "Visit Code" });
-    expect(card).toHaveTextContent("Coded by provider99215Read from the noteSuggested99213-$96.40 est.");
+    expect(card).toHaveTextContent("Coded by Provider99215Read from the noteSuggested99213-$96.40 est.");
     expect(within(card).getByText("99215")).toHaveClass("text-bad-text");
     expect(within(card).getByText("99213")).toHaveClass("text-label");
   });

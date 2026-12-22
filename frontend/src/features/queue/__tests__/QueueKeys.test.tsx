@@ -123,7 +123,7 @@ describe("queue keys", () => {
     fireEvent.keyDown(window, { key: "x" });
     expect(screen.getByRole("checkbox", { name: "Select Marisol Reyes" })).toBeChecked();
     fireEvent.keyDown(window, { key: "a" });
-    expect(await screen.findByRole("heading", { name: "Assign 2 notes" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Assign 2 Notes" })).toBeInTheDocument();
   });
 
   it("moves between rows with J and K, and opens a row that is pressed outside its checkbox", async () => {
