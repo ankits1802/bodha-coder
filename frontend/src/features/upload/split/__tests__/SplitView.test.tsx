@@ -45,7 +45,7 @@ describe("SplitView", () => {
     show(heldFile());
 
     const first = await section("Note 1");
-    expect(within(first).getByText("Ana Cole · Elena Varga · Nov 20, 2026")).toBeInTheDocument();
+    expect(within(first).getByText("Ana Cole · Elena Varga · 20 Nov 2026")).toBeInTheDocument();
     expect(within(first).getAllByRole("button", { name: /^Open page/ })).toHaveLength(2);
     expect(within(await section("Note 2")).getByText("Same visit as another note")).toBeInTheDocument();
     expect(within(await section("Left Out")).getByRole("button", { name: "Open page 1" })).toBeInTheDocument();

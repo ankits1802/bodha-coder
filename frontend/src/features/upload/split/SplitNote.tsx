@@ -51,7 +51,7 @@ function CutLine({ page, onCut }: { page: number; onCut: (page: number) => void 
 }
 
 function ReadLine({ read }: { read: ProposedNote | null }) {
-  const day = read?.service_date ? formatCalendarDay(read.service_date) : null;
+  const day = read?.service_date ? formatCalendarDay(read.service_date, "year") : null;
   const parts = [read?.patient ?? words.noPatient, read?.provider, day].filter(Boolean);
   return <span className="text-subhead text-secondary">{parts.join(" · ")}</span>;
 }
