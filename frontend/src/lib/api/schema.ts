@@ -3471,6 +3471,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice/clia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["save_clia_api_practice_clia_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice/domains": {
         parameters: {
             query?: never;
@@ -3770,6 +3786,38 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/facilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listed_api_practice_facilities_get"];
+        put?: never;
+        post: operations["add_api_practice_facilities_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/facilities/{facility_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["change_api_practice_facilities__facility_id__put"];
+        post?: never;
+        delete: operations["remove_api_practice_facilities__facility_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5523,6 +5571,10 @@ export interface components {
             codes: string;
             reason: components["schemas"]["OverrideBody"];
         };
+        BilledDrugCode: {
+            code: string;
+            units: number;
+        };
         BillingList: {
             clearinghouse: components["schemas"]["ClearinghouseSummary"] | null;
             items: components["schemas"]["BillingRow"][];
@@ -5694,13 +5746,20 @@ export interface components {
             status: "missing" | "ready" | "sending" | "sent" | "accepted" | "rejected" | "failed";
         };
         ClaimDetailsBody: {
+            admission_date?: string | null;
             city: string;
+            clia_number?: string | null;
+            drugs?: components["schemas"]["DrugBody"][];
+            facility_id?: string | null;
             group_number?: string | null;
             member_id: string;
             patient_birth_date: string;
             patient_first: string;
             patient_last: string;
             patient_sex: "F" | "M" | "U";
+            referring_first?: string | null;
+            referring_last?: string | null;
+            referring_npi?: string | null;
             relationship: "18" | "01" | "19" | "G8";
             state: string;
             street: string;
@@ -5710,15 +5769,22 @@ export interface components {
             zip_code: string;
         };
         ClaimDetailsRecord: {
+            admission_date: string | null;
             city: string;
+            clia_number: string | null;
             confirmed_at: string;
             confirmed_by: string;
+            drugs: components["schemas"]["ClaimDrug"][];
+            facility_id: string | null;
             group_number: string | null;
             member_id: string;
             patient_birth_date: string;
             patient_first: string;
             patient_last: string;
             patient_sex: "F" | "M" | "U";
+            referring_first: string | null;
+            referring_last: string | null;
+            referring_npi: string | null;
             relationship: "18" | "01" | "19" | "G8";
             revision: number;
             state: string;
@@ -5749,10 +5815,17 @@ export interface components {
         ClaimDetailsView: {
             details: components["schemas"]["ClaimDetailsRecord"] | null;
             suggested: components["schemas"]["ClaimDetailsSuggestion"] | null;
+            visit: components["schemas"]["ClaimVisitNeeds"];
         };
         ClaimDiagnosis: {
             code: string;
             letter: string | null;
+        };
+        ClaimDrug: {
+            code: string;
+            ndc: string;
+            quantity: string;
+            unit: "ML" | "UN" | "GR" | "ME" | "F2";
         };
         ClaimElements: {
             em: string | null;
@@ -5821,6 +5894,15 @@ export interface components {
             id: string;
             outcome: "delivered";
         };
+        ClaimVisitNeeds: {
+            clia_number: string | null;
+            drugs: components["schemas"]["BilledDrugCode"][];
+            facilities: components["schemas"]["FacilityOption"][];
+            has_lab: boolean;
+            needs_admission: boolean;
+            needs_facility: boolean;
+            suggested_facility: string | null;
+        };
         ClearinghouseConnectionView: {
             auth_kind: ("password" | "key") | null;
             host: string | null;
@@ -5851,6 +5933,9 @@ export interface components {
         ClearinghouseView: {
             connection: components["schemas"]["ClearinghouseConnectionView"] | null;
             encryption_ready: boolean;
+        };
+        CliaBody: {
+            clia_number?: string | null;
         };
         ClosedRequest: {
             at: string | null;
@@ -6210,6 +6295,12 @@ export interface components {
             connected: boolean;
             email: string | null;
         };
+        DrugBody: {
+            code: string;
+            ndc: string;
+            quantity: string;
+            unit: "ML" | "UN" | "GR" | "ME" | "F2";
+        };
         EhrCheckStepView: {
             detail: string;
             passed: boolean;
@@ -6538,6 +6629,37 @@ export interface components {
             pointers: string[];
             procedure: string;
             units: number;
+        };
+        FacilitiesView: {
+            clia_number: string | null;
+            facilities: components["schemas"]["Facility"][];
+            place_codes: string[];
+        };
+        Facility: {
+            city: string;
+            id: string;
+            name: string;
+            npi: string | null;
+            place_code: string;
+            state: string;
+            street: string;
+            street_2: string | null;
+            zip_code: string;
+        };
+        FacilityBody: {
+            city: string;
+            name: string;
+            npi?: string | null;
+            place_code: string;
+            state: string;
+            street: string;
+            street_2?: string | null;
+            zip_code: string;
+        };
+        FacilityOption: {
+            id: string;
+            name: string;
+            place_code: string;
         };
         FilePreview: {
             code_set_gap: string | null;
@@ -21732,6 +21854,61 @@ export interface operations {
             };
         };
     };
+    save_clia_api_practice_clia_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CliaBody"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     practice_domains_api_practice_domains_get: {
         parameters: {
             query?: never;
@@ -22825,6 +23002,218 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["IntakeTestView"];
                 };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listed_api_practice_facilities_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacilitiesView"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_api_practice_facilities_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FacilityBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_api_practice_facilities__facility_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                facility_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FacilityBody"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_api_practice_facilities__facility_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                facility_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: {
                 headers: {

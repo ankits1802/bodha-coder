@@ -4,12 +4,14 @@ from app.core.errors import Invalid
 from app.models import CLAIM_REF_LENGTH, SELF_RELATIONSHIP, ClaimDetail
 from app.services.claim_837 import (
     Address,
+    BilledDrug,
     BillingProvider,
     Patient,
     Payer,
     Person,
     ProfessionalClaim,
     Rendering,
+    ServiceFacility,
     ServiceLine,
     Subscriber,
 )
@@ -18,6 +20,7 @@ from app.services.claim_inputs import (
     ClaimSource,
     billing_party,
     claim_of,
+    facility_of,
     filing_code,
     payer_of,
     provider_person,
@@ -55,6 +58,10 @@ def professional_claim(context: ClaimContext, source: ClaimSource) -> Profession
         patient=patient,
         payer=Payer(str(payer["name"]), str(payer["payer_id"]), str(filing_code(payer))),
         lines=_lines(context, source, claim),
+        facility=_facility(context, detail),
+        referring=_referring(detail),
+        admission_date=detail.admission_date,
+        clia_number=detail.clia_number,
     )
 
 
@@ -76,6 +83,20 @@ def _rendering(context: ClaimContext, source: ClaimSource) -> Rendering | None:
     return Rendering(person, provider.npi, (provider.details or {}).get("taxonomy_code") or None)
 
 
+def _facility(context: ClaimContext, detail: ClaimDetail) -> ServiceFacility | None:
+    facility = facility_of(context, detail)
+    if facility is None:
+        return None
+    address = Address(*(facility[part] for part in ("street", "street_2", "city", "state", "zip_code")))
+    return ServiceFacility(facility["name"], facility["npi"], address)
+
+
+def _referring(detail: ClaimDetail) -> Rendering | None:
+    if detail.referring_npi is None:
+        return None
+    return Rendering(Person(str(detail.referring_last), str(detail.referring_first)), detail.referring_npi, None)
+
+
 def _subscriber(detail: ClaimDetail, patient: Person) -> Subscriber:
     is_self = detail.relationship == SELF_RELATIONSHIP
     person = patient if is_self else Person(str(detail.subscriber_last), str(detail.subscriber_first))
@@ -87,6 +108,8 @@ def _patient_address(detail: ClaimDetail) -> Address:
 
 
 def _lines(context: ClaimContext, source: ClaimSource, claim: Claim) -> tuple[ServiceLine, ...]:
+    named = source.detail.drugs or () if source.detail is not None else ()
+    drugs = {drug["code"]: BilledDrug(drug["ndc"], drug["quantity"], drug["unit"]) for drug in named}
     return tuple(
         ServiceLine(
             code=line.code,
@@ -95,6 +118,7 @@ def _lines(context: ClaimContext, source: ClaimSource, claim: Claim) -> tuple[Se
             units=line.units,
             pointers=tuple(POINTER_LETTERS.index(letter) + 1 for letter in line.pointers),
             service_date=source.note.service_date,
+            drug=drugs.get(line.code),
         )
         for line in claim.lines
     )

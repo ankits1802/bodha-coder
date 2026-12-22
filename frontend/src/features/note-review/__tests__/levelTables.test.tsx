@@ -86,7 +86,7 @@ describe("the coders' tables", () => {
   it("leads what the billed code needs with the coders' recommendation instead of the gaps", async () => {
     const user = userEvent.setup();
     render(<VisitWhy em={CODED} />);
-    const needs = row(/^What 99309 needs/);
+    const needs = row(/^What 99309 Needs/);
     expect(needs).toHaveTextContent("Not met");
     await user.click(needs);
     expect(screen.getByText(RECOMMENDATION)).toBeInTheDocument();
@@ -109,7 +109,7 @@ describe("the coders' tables", () => {
     const next = "Document the response to the new dose.";
     const capped = { ...UPCODED, detail: { ...UPCODED.detail, gaps: [], next_level_needs: [next] } };
     render(<VisitWhy em={capped} />);
-    expect(screen.queryByRole("button", { name: /^What 99309 needs/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^What 99309 Needs/ })).toBeNull();
     expect(row(/^What Next Level Needs/)).toHaveTextContent("1 item");
   });
 

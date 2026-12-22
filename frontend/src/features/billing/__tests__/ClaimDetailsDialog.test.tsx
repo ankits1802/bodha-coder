@@ -4,7 +4,7 @@ import { getClaimDetails, saveClaimDetails } from "@/lib/api/claims";
 import { getPayers, setNotePayer } from "@/lib/api/notes";
 import type { ClaimDetailsView } from "@/lib/api/types";
 import { ClaimDetailsDialog } from "../components/ClaimDetailsDialog";
-import { claimRow } from "./claimFixtures";
+import { claimRow, OFFICE_NEEDS } from "./claimFixtures";
 
 vi.mock("@/lib/api/claims", () => ({ getClaimDetails: vi.fn(), saveClaimDetails: vi.fn() }));
 vi.mock("@/lib/api/notes", () => ({ getPayers: vi.fn(), setNotePayer: vi.fn() }));
@@ -12,6 +12,7 @@ vi.mock("@/lib/api/notes", () => ({ getPayers: vi.fn(), setNotePayer: vi.fn() })
 const FROM_NOTE: ClaimDetailsView = {
   details: null,
   suggested: { source: "note", patient_name: "Marisol Reyes", patient_birth_date: "1959-03-12", patient_sex: "F" },
+  visit: OFFICE_NEEDS,
 };
 const ROW = claimRow("note-1", { status: "missing", at: null, reasons: [], missing: ["payer", "details"] });
 
@@ -24,7 +25,7 @@ describe("claim details", () => {
     vi.mocked(getClaimDetails).mockResolvedValue(FROM_NOTE);
     vi.mocked(getPayers).mockResolvedValue([{ id: "payer-1", name: "Medicare Part B", plan_type: "medicare" }]);
     vi.mocked(setNotePayer).mockResolvedValue({ payer: "payer-1" });
-    vi.mocked(saveClaimDetails).mockResolvedValue({ details: null, suggested: null });
+    vi.mocked(saveClaimDetails).mockResolvedValue(FROM_NOTE);
   });
 
   afterEach(() => {
@@ -81,6 +82,13 @@ describe("claim details", () => {
       group_number: null,
       subscriber_last: null,
       subscriber_first: null,
+      facility_id: null,
+      admission_date: null,
+      referring_last: null,
+      referring_first: null,
+      referring_npi: null,
+      clia_number: null,
+      drugs: [],
     });
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
   });

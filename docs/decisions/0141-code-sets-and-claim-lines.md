@@ -148,3 +148,7 @@ and Z23, could not be approved.
   the 2026 list.
 - [0135](0135-gemini-reads-upload-fields.md): a code an uploaded file states is kept when it is a CMS code for the
   date of service the file reads, not only when it is in the CPT catalogue.
+
+## Amended 2026-12-23 by [0172](0172-the-visit-facts-a-claim-carries.md)
+
+A claim line of a J code can carry the drug's NDC, quantity and unit.

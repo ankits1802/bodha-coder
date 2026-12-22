@@ -35,7 +35,7 @@ describe("a project's flags", () => {
   it("shows the patients the server counts, two of one name told apart, and says the share's standing in words", () => {
     render(<ProjectFlags flags={FLAGS} />);
     expect(screen.getByRole("button", { name: /Patients Seen Often/ })).toHaveTextContent("2 patients");
-    expect(screen.getByRole("button", { name: /99310 share/ })).toHaveTextContent("Above practice · Of this provider's visits · practice 18%");
+    expect(screen.getByRole("button", { name: /99310 Share/ })).toHaveTextContent("Above practice · Of this provider's visits · practice 18%");
   });
 
   it("gives each approved rule a card with the notes it flags and the notes it could not check, and leaves proposed rules out", () => {

@@ -1,10 +1,12 @@
 from typing import Literal
 
 from app.api.responses.base import View
+from app.codes.claim_fields import NDC_UNITS
 from app.models import ACK_OUTCOMES, AUTH_KINDS, ID_QUALIFIERS, PATIENT_SEXES, RELATIONSHIPS, TRANSPORTS, USAGES
 
 __all__ = [
     "AckUpload",
+    "BilledDrugCode",
     "Charge",
     "ChargeList",
     "ClaimColumn",
@@ -15,10 +17,14 @@ __all__ = [
     "ClaimFileRecord",
     "ClaimReason",
     "ClaimSent",
+    "ClaimVisitNeeds",
     "ClearinghouseConnectionView",
     "ClearinghouseSummary",
     "ClearinghouseView",
     "ConnectionCheck",
+    "FacilitiesView",
+    "Facility",
+    "FacilityOption",
     "HostKey",
 ]
 
@@ -81,6 +87,49 @@ class ChargeList(View):
     items: list[Charge]
 
 
+class ClaimDrug(View):
+    code: str
+    ndc: str
+    quantity: str
+    unit: Literal[NDC_UNITS]
+
+
+class FacilityOption(View):
+    id: str
+    name: str
+    place_code: str
+
+
+class Facility(FacilityOption):
+    npi: str | None
+    street: str
+    street_2: str | None
+    city: str
+    state: str
+    zip_code: str
+
+
+class FacilitiesView(View):
+    facilities: list[Facility]
+    place_codes: list[str]
+    clia_number: str | None
+
+
+class BilledDrugCode(View):
+    code: str
+    units: int
+
+
+class ClaimVisitNeeds(View):
+    needs_facility: bool
+    needs_admission: bool
+    has_lab: bool
+    drugs: list[BilledDrugCode]
+    facilities: list[FacilityOption]
+    suggested_facility: str | None
+    clia_number: str | None
+
+
 class ClaimDetailsRecord(View):
     patient_last: str
     patient_first: str
@@ -96,6 +145,13 @@ class ClaimDetailsRecord(View):
     group_number: str | None
     subscriber_last: str | None
     subscriber_first: str | None
+    facility_id: str | None
+    admission_date: str | None
+    referring_last: str | None
+    referring_first: str | None
+    referring_npi: str | None
+    clia_number: str | None
+    drugs: list[ClaimDrug]
     revision: int
     confirmed_at: str
     confirmed_by: str
@@ -123,6 +179,7 @@ class ClaimDetailsSuggestion(View):
 class ClaimDetailsView(View):
     details: ClaimDetailsRecord | None
     suggested: ClaimDetailsSuggestion | None
+    visit: ClaimVisitNeeds
 
 
 class ClaimReason(View):

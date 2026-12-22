@@ -19,7 +19,7 @@ describe("what to fix, in the provider's words", () => {
   it("names each short element of the visit level in plain words, and the level itself when none is named", () => {
     expect(fixText({ kind: "visit_level", text: null, element: "data", section: "missing" })).toBe("Results or records you reviewed");
     expect(fixText({ kind: "visit_level", text: null, element: null, section: "missing" })).toBe("What supports the visit level");
-    expect(fixKind({ kind: "visit_level", text: null, element: "data", section: "missing" })).toBe("Visit level");
+    expect(fixKind({ kind: "visit_level", text: null, element: "data", section: "missing" })).toBe("Visit Level");
   });
 
   it("names an item from Missing from the note and from Findings by its To fix section, whatever its words say", () => {
@@ -70,7 +70,7 @@ describe("what to fix, one sentence per section", () => {
   it("shows what is weak under the medical necessity sentence", () => {
     render(<FixCard fixes={[NECESSITY]} />);
     const [line] = within(screen.getByRole("region", { name: "What to Fix" })).getAllByRole("listitem");
-    expect(line).toHaveTextContent(`${NECESSITY_SENTENCE}${WEAK}Medical necessity`);
+    expect(line).toHaveTextContent(`${NECESSITY_SENTENCE}${WEAK}Medical Necessity`);
   });
 
   it("keeps an item sent in other words in its own line", () => {

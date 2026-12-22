@@ -133,3 +133,7 @@ Amended by [0150](0150-leaving-combined-billing-and-engine-guards.md): the provi
 ## Amended 2026-12-22 by [0164](0164-a-test-claim-file-sends-nothing.md)
 
 A test file no longer marks its notes exported.
+
+## Amended 2026-12-23 by [0172](0172-the-visit-facts-a-claim-carries.md)
+
+A claim also carries its service facility, admission date, referring provider and CLIA number.

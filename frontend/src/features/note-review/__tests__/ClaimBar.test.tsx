@@ -69,7 +69,7 @@ describe("the claim bar on a phone", () => {
   it("keeps compliance's Keep and Confirm side by side and Ask for addendum in the More menu", async () => {
     const { user, onAsk, onKeep, actions } = renderBar(COMPLIANCE, 0);
     const keep = screen.getByRole("button", { name: "Keep 99214" });
-    const confirm = screen.getByRole("button", { name: "Confirm 99213" });
+    const confirm = screen.getByRole("button", { name: /^Confirm 99213/ });
     expect(keep.compareDocumentPosition(confirm) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await user.click(keep);
     expect(onKeep).toHaveBeenCalledOnce();

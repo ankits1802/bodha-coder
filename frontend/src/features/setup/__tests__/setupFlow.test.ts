@@ -65,6 +65,11 @@ describe("setup flow", () => {
     expect(nextIncomplete(SETUP, "clearinghouse")).toBeNull();
   });
 
+  it("lists the facilities among the sections that are not scored", () => {
+    expect(isNavKey("facilities")).toBe(true);
+    expect(nextIncomplete(SETUP, "facilities")).toBeNull();
+  });
+
   it("shows a provider field error only once the field was left", () => {
     expect(touchedErrors({ npi: "Enter a 10-digit NPI", email: "Enter an email" }, ["npi"])).toEqual({ npi: "Enter a 10-digit NPI" });
     expect(touchedErrors({ npi: "Enter a 10-digit NPI" }, [])).toEqual({});

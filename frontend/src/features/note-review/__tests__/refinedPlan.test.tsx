@@ -35,8 +35,8 @@ describe("the refined assessment and plan", () => {
     const user = userEvent.setup();
     render(<RefinedPlan text={TEXT} />);
 
-    const section = screen.getByRole("group", { name: "Suggested assessment and plan" });
-    expect(within(section).getByRole("heading", { level: 4, name: "Suggested assessment and plan" })).toBeInTheDocument();
+    const section = screen.getByRole("group", { name: "Suggested Assessment and Plan" });
+    expect(within(section).getByRole("heading", { level: 4, name: "Suggested Assessment and Plan" })).toBeInTheDocument();
     expect(within(section).getByText("Written by Bodha")).toBeInTheDocument();
     const marks = section.querySelectorAll("mark");
     expect([...marks].map((mark) => mark.textContent)).toEqual([

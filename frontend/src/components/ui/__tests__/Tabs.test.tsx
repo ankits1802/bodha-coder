@@ -108,7 +108,7 @@ describe("Tabs", () => {
     );
     const levels = screen.getByRole("tab", { name: "Visit Levels 58" });
     expect(levels).toHaveTextContent("Visit Levels 58");
-    expect(screen.getByText("levels")).toHaveClass("max-sm:hidden");
+    expect(screen.getByText("Levels")).toHaveClass("max-sm:hidden");
     const overview = screen.getByRole("tab", { name: "Overview, 1 needs a decision" });
     expect(overview.querySelector(".bg-bad")).not.toBeNull();
     expect(overview.querySelector(".max-sm\\:hidden")).toBeNull();

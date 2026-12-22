@@ -10,6 +10,7 @@ from app.codes.credentials import LICENSE_STATES, is_taxonomy_code
 from app.codes.icd import is_icd_shaped
 from app.codes.npi import is_valid_npi
 from app.codes.x12_codes import CLAIM_FILING_CODES
+from app.services.claim_837_visit_check import drug_problems, visit_problems
 from app.services.x12 import Segment, X12Invalid, read_segments, read_transactions
 
 __all__ = ["check_837p", "problems_837p"]
@@ -170,6 +171,8 @@ def _claim(claim: list[Segment]) -> list[str]:
     problems += diagnoses[1]
     rendering = _named(head, "82")
     problems += _provider(rendering) if rendering is not None else []
+    facility = _named(head, "77")
+    problems += visit_problems(head) + (_address(head, nine_digit=False) if facility is not None else [])
     if not 0 < len(lines) <= MAX_LINES:
         problems.append(f"{_at(clm)}: a claim needs 1 to {MAX_LINES} service lines")
     for number, line in enumerate(lines, start=1):
@@ -209,7 +212,7 @@ def _line(line: list[Segment], number: int, diagnoses: int) -> list[str]:
     valid = all(DIGITS.fullmatch(item) and 1 <= int(item) <= diagnoses for item in pointers)
     if not 0 < len(pointers) <= MAX_POINTERS or len(set(pointers)) != len(pointers) or not valid:
         problems.append(f"{_at(service)}: SV107 must point to 1 to {MAX_POINTERS} of the claim's diagnoses")
-    return problems + _expect(dated, {1: "472", 2: "D8"}) + _date(dated, 3)
+    return problems + _expect(dated, {1: "472", 2: "D8"}) + _date(dated, 3) + drug_problems(line)
 
 
 def _provider(name: Segment) -> list[str]:

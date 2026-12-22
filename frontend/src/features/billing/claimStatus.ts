@@ -4,6 +4,7 @@ import type { BillingRow, ClaimColumn, ClaimStatus } from "@/lib/api/types";
 import { CLAIM_TEXT } from "./strings";
 
 const CHARGE_PREFIX = "charge:";
+export const NDC_PREFIX = "ndc:";
 const SHOWN_MISSING = 3;
 const DETAIL_STATUSES: readonly ClaimStatus[] = ["missing", "ready", "rejected", "failed"];
 
@@ -19,6 +20,7 @@ export const CLAIM_TONES: Record<ClaimStatus, StatusTone> = {
 
 export function missingLabel(key: string): string {
   if (key.startsWith(CHARGE_PREFIX)) return CLAIM_TEXT.charge(key.slice(CHARGE_PREFIX.length));
+  if (key.startsWith(NDC_PREFIX)) return CLAIM_TEXT.ndc(key.slice(NDC_PREFIX.length));
   return CLAIM_TEXT.missing[key] ?? key;
 }
 

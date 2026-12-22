@@ -58,7 +58,7 @@ line; their date is the commit that added them.
 | [0048](0048-vercel-retired.md) | Vercel retired | 2026-11-28 | current |
 | [0049](0049-synthetic-gold-set.md) | A synthetic gold set for measured accuracy | 2026-11-28 | amended by [0052](0052-ncci-bypass-by-relationship.md), [0054](0054-prolonged-service-99417.md), [0055](0055-evaluations-score-claim-lines.md), [0059](0059-payer-known-when-the-note-is-read.md), [0067](0067-billed-level-rails-and-cdi-against-billed-codes.md), [0080](0080-coding-rule-fixes.md), [0144](0144-frontend-data-layer-review-queue-session-and-search-fixes.md) |
 | [0050](0050-browser-journeys-and-production-canary.md) | Browser journeys in CI and a nightly production canary | 2026-11-28 | amended by [0146](0146-releases-gated-on-ci-and-checked-after-rollout.md) |
-| [0051](0051-clearinghouse-837p.md) | Claims to a clearinghouse as X12 837P, beside the claim lines CSV | 2026-11-28 | amended by [0142](0142-claims-responses-remittances-and-stripe-order.md), [0150](0150-leaving-combined-billing-and-engine-guards.md), [0164](0164-a-test-claim-file-sends-nothing.md), [0159](0159-frontend-robustness-and-data-behaviour.md) |
+| [0051](0051-clearinghouse-837p.md) | Claims to a clearinghouse as X12 837P, beside the claim lines CSV | 2026-11-28 | amended by [0142](0142-claims-responses-remittances-and-stripe-order.md), [0150](0150-leaving-combined-billing-and-engine-guards.md), [0164](0164-a-test-claim-file-sends-nothing.md), [0159](0159-frontend-robustness-and-data-behaviour.md), [0172](0172-the-visit-facts-a-claim-carries.md) |
 | [0052](0052-ncci-bypass-by-relationship.md) | NCCI pair edits are bypassed by the modifier that fits the pair | 2026-11-28 | current |
 | [0053](0053-blind-audits-read-the-claim-as-uploaded.md) | Blind audits freeze Bodha's suggestion from the claim as uploaded | 2026-11-28 | current |
 | [0054](0054-prolonged-service-99417.md) | CPT 99417 for prolonged office time, beside Medicare's G2212 | 2026-11-28 | amended by [0059](0059-payer-known-when-the-note-is-read.md), [0080](0080-coding-rule-fixes.md), [0141](0141-code-sets-and-claim-lines.md), [0163](0163-visit-lines-and-timed-units.md) |
@@ -146,7 +146,7 @@ line; their date is the commit that added them.
 | [0136](0136-a-stop-hands-back-every-read-and-check.md) | A stopped worker or reader hands back every read and rule check in flight, with its spend | 2026-12-17 | current |
 | [0137](0137-intake-mail-kept-once-and-failures-bounded.md) | Email intake keeps each message once and stops trying a message that keeps failing | 2026-12-17 | amended by [0154](0154-outside-connections-mail-and-trials.md) |
 | [0140](0140-security-audit-fixes.md) | Rules from the 17 December security review | 2026-12-17 | amended by [0153](0153-limits-on-reading-files-and-requests.md), [0156](0156-sign-in-that-does-not-strand-people.md) |
-| [0141](0141-code-sets-and-claim-lines.md) | CMS code sets and rules by date of service, and the lines a claim keeps | 2026-12-17 | current |
+| [0141](0141-code-sets-and-claim-lines.md) | CMS code sets and rules by date of service, and the lines a claim keeps | 2026-12-17 | amended by [0172](0172-the-visit-facts-a-claim-carries.md) |
 | [0142](0142-claims-responses-remittances-and-stripe-order.md) | Claim files, clearinghouse responses, remittances and Stripe events stay right under late events, races and bad files | 2026-12-17 | amended by [0159](0159-frontend-robustness-and-data-behaviour.md) |
 | [0143](0143-migration-lock-and-foreign-key-indexes.md) | One migration run at a time, a transaction for each migration, an index for every foreign key, and 0056 questions within 300 characters | 2026-12-17 | current |
 | [0144](0144-frontend-data-layer-review-queue-session-and-search-fixes.md) | Data layer, note review, queue, session and search fixes from the audit of 17 December | 2026-12-17 | amended by [0159](0159-frontend-robustness-and-data-behaviour.md) |
@@ -176,6 +176,7 @@ line; their date is the commit that added them.
 | [0169](0169-single-sign-on-opens-only-its-owners-practices.md) | Single sign-on opens only the practices of its owner | 2026-12-22 | current |
 | [0170](0170-the-approved-designs-of-22-december.md) | The approved designs of 22 December | 2026-12-22 | current |
 | [0171](0171-specialties-and-their-presets.md) | Specialties come from a list, and each has a preset of codes and rules | 2026-12-22 | current |
+| [0172](0172-the-visit-facts-a-claim-carries.md) | The visit facts a claim carries: facility, admission, referral, CLIA number and NDC | 2026-12-23 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

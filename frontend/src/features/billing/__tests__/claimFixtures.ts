@@ -1,7 +1,17 @@
-import type { BillingList, BillingRow, ClaimColumn, ClearinghouseSummary } from "@/lib/api/types";
+import type { BillingList, BillingRow, ClaimColumn, ClaimVisitNeeds, ClearinghouseSummary } from "@/lib/api/types";
 
 export const SFTP: ClearinghouseSummary = { name: "Office Ally", transport: "sftp", usage: "test" };
 export const PORTAL: ClearinghouseSummary = { name: "Availity", transport: "portal", usage: "production" };
+
+export const OFFICE_NEEDS: ClaimVisitNeeds = {
+  needs_facility: false,
+  needs_admission: false,
+  has_lab: false,
+  drugs: [],
+  facilities: [],
+  suggested_facility: null,
+  clia_number: null,
+};
 
 export function claimRow(id: string, claim: ClaimColumn | null): BillingRow {
   return {
