@@ -59,6 +59,7 @@ from app.api.routes.drive import router as drive_router
 from app.api.routes.ehr_connection import router as ehr_connection_router
 from app.api.routes.email_intake import router as email_intake_router
 from app.api.routes.expenditure import router as expenditure_router
+from app.api.routes.facilities import router as facilities_router
 from app.api.routes.hq_organizations import router as hq_organizations_router
 from app.api.routes.intake import router as intake_router
 from app.api.routes.organizations import router as organizations_router
@@ -167,6 +168,7 @@ app.include_router(email_intake_router, prefix="/api")
 app.include_router(ehr_connection_router, prefix="/api")
 app.include_router(query_governance_router, prefix="/api")
 app.include_router(claims_router, prefix="/api")
+app.include_router(facilities_router, prefix="/api")
 app.include_router(clearinghouse_router, prefix="/api")
 app.include_router(expenditure_router, prefix="/api")
 app.include_router(review_records_router, prefix="/api")

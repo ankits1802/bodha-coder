@@ -23,6 +23,7 @@ __all__ = [
     "has_active_payer",
     "is_active_payer",
     "listed_payer",
+    "locked_practice",
     "payer_changed",
     "payer_list",
     "remove_payer",
@@ -81,7 +82,7 @@ def payer_changed(practice: Practice | None, note: Note, analysis: Analysis | No
 
 
 async def add_payer(db: AsyncSession, actor: Actor, values: Mapping[str, Any]) -> dict[str, Any]:
-    practice = await _locked_practice(db, actor)
+    practice = await locked_practice(db, actor)
     payers = payer_list(practice)
     if len(payers) >= MAX_PAYERS:
         raise Conflict(f"a practice can list at most {MAX_PAYERS} payors")
@@ -93,7 +94,7 @@ async def add_payer(db: AsyncSession, actor: Actor, values: Mapping[str, Any]) -
 
 
 async def change_payer(db: AsyncSession, actor: Actor, payer_key: str, values: Mapping[str, Any]) -> dict[str, Any]:
-    practice = await _locked_practice(db, actor)
+    practice = await locked_practice(db, actor)
     payers = payer_list(practice)
     _find(payers, payer_key)
     others = [payer for payer in payers if payer["id"] != payer_key]
@@ -107,7 +108,7 @@ async def change_payer(db: AsyncSession, actor: Actor, payer_key: str, values: M
 
 
 async def remove_payer(db: AsyncSession, actor: Actor, payer_key: str) -> None:
-    practice = await _locked_practice(db, actor)
+    practice = await locked_practice(db, actor)
     payers = payer_list(practice)
     removed = _find(payers, payer_key)
     _store(practice, [payer for payer in payers if payer["id"] != payer_key])
@@ -116,7 +117,7 @@ async def remove_payer(db: AsyncSession, actor: Actor, payer_key: str) -> None:
     await db.commit()
 
 
-async def _locked_practice(db: AsyncSession, actor: Actor) -> Practice:
+async def locked_practice(db: AsyncSession, actor: Actor) -> Practice:
     practice = await db.get(Practice, actor.practice_id, with_for_update=True, populate_existing=True)
     if practice is None:
         raise NotFound("practice not found")

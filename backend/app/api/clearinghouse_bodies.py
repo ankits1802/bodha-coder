@@ -6,10 +6,20 @@ from typing import Literal
 from pydantic import Field
 
 from app.api.bodies import Body
+from app.codes.claim_fields import NDC_UNITS
 from app.models import AUTH_KINDS, ID_QUALIFIERS, PATIENT_SEXES, RELATIONSHIPS, TRANSPORTS, USAGES
 from app.services.charge_schedule import MAX_CHARGE_CENTS
 
-__all__ = ["ChargeBody", "ClaimDetailsBody", "ClaimSendBody", "ConnectionBody", "HostKeyBody"]
+__all__ = [
+    "ChargeBody",
+    "ClaimDetailsBody",
+    "ClaimSendBody",
+    "CliaBody",
+    "ConnectionBody",
+    "DrugBody",
+    "FacilityBody",
+    "HostKeyBody",
+]
 
 INTERCHANGE_ID = r"^[A-Za-z0-9-]{1,15}$"
 FINGERPRINT = r"^SHA256:[A-Za-z0-9+/]{43}$"
@@ -45,6 +55,28 @@ class ChargeBody(Body):
     cents: int = Field(ge=1, le=MAX_CHARGE_CENTS)
 
 
+class FacilityBody(Body):
+    name: str = Field(min_length=1, max_length=60)
+    place_code: str = Field(min_length=2, max_length=2)
+    npi: str | None = Field(default=None, max_length=10)
+    street: str = Field(min_length=1, max_length=55)
+    street_2: str | None = Field(default=None, max_length=55)
+    city: str = Field(min_length=1, max_length=30)
+    state: str = Field(min_length=2, max_length=2)
+    zip_code: str = Field(min_length=5, max_length=10)
+
+
+class CliaBody(Body):
+    clia_number: str | None = Field(default=None, max_length=20)
+
+
+class DrugBody(Body):
+    code: str = Field(min_length=5, max_length=5)
+    ndc: str = Field(min_length=1, max_length=20)
+    quantity: str = Field(min_length=1, max_length=11)
+    unit: Literal[NDC_UNITS]
+
+
 class ClaimDetailsBody(Body):
     patient_last: str = Field(min_length=1, max_length=60)
     patient_first: str = Field(min_length=1, max_length=35)
@@ -60,6 +92,13 @@ class ClaimDetailsBody(Body):
     group_number: str | None = Field(default=None, max_length=50)
     subscriber_last: str | None = Field(default=None, max_length=60)
     subscriber_first: str | None = Field(default=None, max_length=35)
+    facility_id: str | None = Field(default=None, max_length=36)
+    admission_date: date | None = None
+    referring_last: str | None = Field(default=None, max_length=60)
+    referring_first: str | None = Field(default=None, max_length=35)
+    referring_npi: str | None = Field(default=None, max_length=10)
+    clia_number: str | None = Field(default=None, max_length=20)
+    drugs: list[DrugBody] = Field(default_factory=list, max_length=50)
 
 
 class ClaimSendBody(Body):

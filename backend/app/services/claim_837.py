@@ -12,6 +12,7 @@ __all__ = [
     "MAX_LINES",
     "SELF",
     "Address",
+    "BilledDrug",
     "BillingProvider",
     "ClaimFile",
     "Patient",
@@ -20,6 +21,7 @@ __all__ = [
     "ProfessionalClaim",
     "Receiver",
     "Rendering",
+    "ServiceFacility",
     "ServiceLine",
     "Submitter",
     "Subscriber",
@@ -93,6 +95,20 @@ class Payer:
 
 
 @dataclass(frozen=True)
+class ServiceFacility:
+    name: str
+    npi: str | None
+    address: Address
+
+
+@dataclass(frozen=True)
+class BilledDrug:
+    ndc: str
+    quantity: str
+    unit: str
+
+
+@dataclass(frozen=True)
 class ServiceLine:
     code: str
     modifiers: tuple[str, ...]
@@ -100,6 +116,7 @@ class ServiceLine:
     units: int
     pointers: tuple[int, ...]
     service_date: date
+    drug: BilledDrug | None = None
 
 
 @dataclass(frozen=True)
@@ -113,6 +130,10 @@ class ProfessionalClaim:
     patient: Patient
     payer: Payer
     lines: tuple[ServiceLine, ...]
+    facility: ServiceFacility | None = None
+    referring: Rendering | None = None
+    admission_date: date | None = None
+    clia_number: str | None = None
     frequency: str = FREQUENCY_ORIGINAL
 
     @property
@@ -235,6 +256,7 @@ def _claim_loop(claim: ProfessionalClaim) -> list[str]:
             "Y",
             "Y",
         ),
+        *_claim_facts(claim),
         segment(
             "HI",
             *(
@@ -243,13 +265,31 @@ def _claim_loop(claim: ProfessionalClaim) -> list[str]:
             ),
         ),
     ]
+    if claim.referring is not None:
+        found.append(_individual("DN", claim.referring.person, "XX", claim.referring.npi))
     if claim.rendering is not None:
         found.append(_individual("82", claim.rendering.person, "XX", claim.rendering.npi))
         if claim.rendering.taxonomy:
             found.append(segment("PRV", "PE", "PXC", claim.rendering.taxonomy))
+    if claim.facility is not None:
+        found += _facility_loop(claim.facility)
     for number, line in enumerate(claim.lines, start=1):
         found += _service_line(number, line)
     return found
+
+
+def _claim_facts(claim: ProfessionalClaim) -> list[str]:
+    found = []
+    if claim.admission_date is not None:
+        found.append(segment("DTP", "435", "D8", claim.admission_date.strftime(DATE_FORMAT)))
+    if claim.clia_number:
+        found.append(segment("REF", "X4", claim.clia_number))
+    return found
+
+
+def _facility_loop(facility: ServiceFacility) -> list[str]:
+    qualifier = "XX" if facility.npi else ""
+    return [_organization("77", facility.name, qualifier, facility.npi or ""), *_address(facility.address)]
 
 
 def _service_line(number: int, line: ServiceLine) -> list[str]:
@@ -266,7 +306,12 @@ def _service_line(number: int, line: ServiceLine) -> list[str]:
             composite(*(str(pointer) for pointer in line.pointers)),
         ),
         segment("DTP", "472", "D8", line.service_date.strftime(DATE_FORMAT)),
+        *(_drug(line.drug) if line.drug is not None else ()),
     ]
+
+
+def _drug(drug: BilledDrug) -> tuple[str, str]:
+    return segment("LIN", "", "N4", drug.ndc), segment("CTP", "", "", "", drug.quantity, drug.unit)
 
 
 def _organization(entity: str, name: str, qualifier: str, identifier: str) -> str:

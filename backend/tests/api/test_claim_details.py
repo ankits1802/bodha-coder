@@ -35,6 +35,14 @@ async def test_details_start_from_what_the_note_read_and_are_confirmed_by_a_pers
             "patient_birth_date": None,
             "patient_sex": "F",
         },
+        "visit": {
+            "needs_facility": False,
+            "needs_admission": False,
+            "has_lab": False,
+            "drugs": [],
+            "facilities": [],
+            "clia_number": None,
+        },
     }
     saved = ok(await harness.client.put(_path(note_id), headers=practice.admin, json=DETAILS))
     record = saved["details"]

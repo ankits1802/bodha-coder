@@ -8,7 +8,17 @@ from app.codes.ncci import ncci_tables
 from app.core.errors import Invalid
 from app.models import ApprovedClaim, ClaimDetail, ClearinghouseConnection, Note, Provider
 from app.services.billing_profile import billing_profile
-from app.services.claim_837 import Address, BillingProvider, Payer, Person, Rendering, ServiceLine, Subscriber
+from app.services.claim_837 import (
+    Address,
+    BilledDrug,
+    BillingProvider,
+    Payer,
+    Person,
+    Rendering,
+    ServiceFacility,
+    ServiceLine,
+    Subscriber,
+)
 from app.services.claim_assembly import claim_ref, professional_claim
 from app.services.claim_inputs import ClaimContext, ClaimSource
 from app.services.claim_readiness import missing_items
@@ -189,6 +199,61 @@ def test_a_dependent_claim_names_the_subscriber():
 
     assert claim.subscriber == Subscriber(Person("Reyes", "Jose"), "1EG4TE5MK72", "GRP9", "01")
     assert claim.patient.person == Person("Reyes", "Marisol")
+
+
+FACILITY = {
+    "id": "facility-1",
+    "name": "Cedar Grove",
+    "place_code": "32",
+    "npi": None,
+    "street": "410 Orchard Rd",
+    "street_2": None,
+    "city": "Naperville",
+    "state": "IL",
+    "zip_code": "60540",
+}
+
+
+def _visit(place_code: str, *codes: dict[str, Any], **details: Any) -> ClaimSource:
+    source = _source(detail=_detail(**details))
+    note = Note(id=NOTE_ID, payer="payer-1", service_date=SERVICE_DAY, place_code=place_code)
+    return replace(source, note=note, snapshot=ApprovedClaim(id="s", revision=1, content={"codes": [*codes, *CODES]}))
+
+
+def test_a_visit_away_from_the_office_needs_a_listed_facility():
+    context = _context(facilities={"facility-1": FACILITY})
+    assert missing_items(context, _visit("32")) == ("facility",)
+    assert missing_items(context, _visit("32", facility_id="removed")) == ("facility",)
+    chosen = _visit("32", facility_id="facility-1")
+    assert missing_items(context, chosen) == ()
+    sent = professional_claim(context, chosen).facility
+    assert sent == ServiceFacility("Cedar Grove", None, Address("410 Orchard Rd", None, "Naperville", "IL", "60540"))
+
+
+def test_an_inpatient_visit_also_needs_its_admission_date():
+    context = _context(facilities={"facility-1": FACILITY})
+    assert missing_items(context, _visit("21")) == ("facility", "admission_date")
+    admitted = _visit("21", facility_id="facility-1", admission_date=date(2026, 11, 23))
+    assert missing_items(context, admitted) == ()
+    assert professional_claim(context, admitted).admission_date == date(2026, 11, 23)
+
+
+def test_a_waived_test_needs_the_clia_number():
+    context = _context(charges={"99214": 15000, "96127": 1000, "83036": 2000})
+    test = {"code": "83036", "type": "CPT", "modifiers": ["QW"], "units": 1}
+    assert missing_items(context, _visit("11", test)) == ("clia",)
+    assert missing_items(context, _visit("11", test, clia_number="05D1234567")) == ()
+
+
+def test_a_drug_needs_its_ndc_for_medicaid_only():
+    charges = {"99214": 15000, "96127": 1000, "J1100": 100}
+    drug = {"code": "J1100", "type": "CPT", "modifiers": [], "units": 4}
+    medicaid = _context(charges=charges, payers={"payer-1": {**MEDICARE, "plan_type": "medicaid"}})
+    assert missing_items(_context(charges=charges), _visit("11", drug)) == ()
+    assert missing_items(medicaid, _visit("11", drug)) == ("ndc:J1100",)
+    named = [{"code": "J1100", "ndc": "00641036725", "quantity": "1", "unit": "ML"}]
+    lines = professional_claim(medicaid, _visit("11", drug, drugs=named)).lines
+    assert [line.drug for line in lines if line.code == "J1100"] == [BilledDrug("00641036725", "1", "ML")]
 
 
 def test_the_claim_reference_is_the_note_id_prefix_in_upper_case():

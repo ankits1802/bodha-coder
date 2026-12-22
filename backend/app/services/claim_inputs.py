@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +18,7 @@ from app.services.claim_details import latest_details
 from app.services.claim_lines import INDIVIDUAL, Claim, add_on_primaries, billing_npi, build_claim, claim_party
 from app.services.claim_snapshots import latest_snapshots, snapshot_codes
 from app.services.clearinghouse_settings import current_connection
+from app.services.facilities import facility_list
 from app.services.payers import payer_list
 
 __all__ = [
@@ -28,6 +29,7 @@ __all__ = [
     "claim_context",
     "claim_of",
     "claim_sources",
+    "facility_of",
     "filing_code",
     "payer_of",
     "provider_person",
@@ -41,6 +43,7 @@ class ClaimContext:
     charges: Mapping[str, int]
     payers: Mapping[str, Mapping[str, Any]]
     tables: NcciTables
+    facilities: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -65,6 +68,7 @@ async def claim_context(db: AsyncSession, practice: Practice) -> ClaimContext:
         charges=charge_schedule(practice),
         payers={payer["id"]: payer for payer in payer_list(practice) if payer.get("active")},
         tables=await asyncio.to_thread(ncci_tables),
+        facilities={facility["id"]: facility for facility in facility_list(practice)},
     )
 
 
@@ -88,6 +92,10 @@ def billing_party(context: ClaimContext, provider: Provider) -> BillingParty:
         return BillingParty(_valid_npi(provider.npi), True, details.get("taxonomy_code") or None)
     group = billing_npi(provider.npi, details) or context.profile.group_npi
     return BillingParty(_valid_npi(group), False, context.profile.taxonomy)
+
+
+def facility_of(context: ClaimContext, detail: ClaimDetail | None) -> Mapping[str, Any] | None:
+    return context.facilities.get(detail.facility_id) if detail is not None and detail.facility_id else None
 
 
 def payer_of(context: ClaimContext, note: Note) -> Mapping[str, Any] | None:

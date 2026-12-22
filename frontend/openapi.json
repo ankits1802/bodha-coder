@@ -3907,11 +3907,55 @@
       "ClaimDetailsBody": {
         "additionalProperties": false,
         "properties": {
+          "admission_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission Date"
+          },
           "city": {
             "maxLength": 30,
             "minLength": 1,
             "title": "City",
             "type": "string"
+          },
+          "clia_number": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clia Number"
+          },
+          "drugs": {
+            "items": {
+              "$ref": "#/components/schemas/DrugBody"
+            },
+            "maxItems": 50,
+            "title": "Drugs",
+            "type": "array"
+          },
+          "facility_id": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facility Id"
           },
           "group_number": {
             "anyOf": [
@@ -3956,6 +4000,42 @@
             ],
             "title": "Patient Sex",
             "type": "string"
+          },
+          "referring_first": {
+            "anyOf": [
+              {
+                "maxLength": 35,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referring First"
+          },
+          "referring_last": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referring Last"
+          },
+          "referring_npi": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referring Npi"
           },
           "relationship": {
             "enum": [
@@ -4040,9 +4120,31 @@
       "ClaimDetailsRecord": {
         "additionalProperties": false,
         "properties": {
+          "admission_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission Date"
+          },
           "city": {
             "title": "City",
             "type": "string"
+          },
+          "clia_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clia Number"
           },
           "confirmed_at": {
             "title": "Confirmed At",
@@ -4051,6 +4153,24 @@
           "confirmed_by": {
             "title": "Confirmed By",
             "type": "string"
+          },
+          "drugs": {
+            "items": {
+              "$ref": "#/components/schemas/ClaimDrug"
+            },
+            "title": "Drugs",
+            "type": "array"
+          },
+          "facility_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facility Id"
           },
           "group_number": {
             "anyOf": [
@@ -4087,6 +4207,39 @@
             ],
             "title": "Patient Sex",
             "type": "string"
+          },
+          "referring_first": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referring First"
+          },
+          "referring_last": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referring Last"
+          },
+          "referring_npi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referring Npi"
           },
           "relationship": {
             "enum": [
@@ -4163,6 +4316,13 @@
           "group_number",
           "subscriber_last",
           "subscriber_first",
+          "facility_id",
+          "admission_date",
+          "referring_last",
+          "referring_first",
+          "referring_npi",
+          "clia_number",
+          "drugs",
           "revision",
           "confirmed_at",
           "confirmed_by"
@@ -4183,6 +4343,17 @@
               }
             ],
             "title": "City"
+          },
+          "facility_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facility Id"
           },
           "group_number": {
             "anyOf": [
@@ -4386,11 +4557,15 @@
                 "type": "null"
               }
             ]
+          },
+          "visit": {
+            "$ref": "#/components/schemas/ClaimVisitNeeds"
           }
         },
         "required": [
           "details",
-          "suggested"
+          "suggested",
+          "visit"
         ],
         "title": "ClaimDetailsView",
         "type": "object"
@@ -4419,6 +4594,42 @@
           "letter"
         ],
         "title": "ClaimDiagnosis",
+        "type": "object"
+      },
+      "ClaimDrug": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "ndc": {
+            "title": "Ndc",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "ML",
+              "UN",
+              "GR",
+              "ME",
+              "F2"
+            ],
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "ndc",
+          "quantity",
+          "unit"
+        ],
+        "title": "ClaimDrug",
         "type": "object"
       },
       "ClaimElements": {
@@ -4845,6 +5056,58 @@
         "title": "ClaimSent",
         "type": "object"
       },
+      "ClaimVisitNeeds": {
+        "additionalProperties": false,
+        "properties": {
+          "clia_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clia Number"
+          },
+          "drugs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Drugs",
+            "type": "array"
+          },
+          "facilities": {
+            "items": {
+              "$ref": "#/components/schemas/FacilityOption"
+            },
+            "title": "Facilities",
+            "type": "array"
+          },
+          "has_lab": {
+            "title": "Has Lab",
+            "type": "boolean"
+          },
+          "needs_admission": {
+            "title": "Needs Admission",
+            "type": "boolean"
+          },
+          "needs_facility": {
+            "title": "Needs Facility",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "needs_facility",
+          "needs_admission",
+          "has_lab",
+          "drugs",
+          "facilities",
+          "clia_number"
+        ],
+        "title": "ClaimVisitNeeds",
+        "type": "object"
+      },
       "ClearinghouseConnectionView": {
         "additionalProperties": false,
         "properties": {
@@ -5106,6 +5369,25 @@
           "encryption_ready"
         ],
         "title": "ClearinghouseView",
+        "type": "object"
+      },
+      "CliaBody": {
+        "additionalProperties": false,
+        "properties": {
+          "clia_number": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clia Number"
+          }
+        },
+        "title": "CliaBody",
         "type": "object"
       },
       "ClosedRequest": {
@@ -7595,6 +7877,48 @@
         "title": "DriveConnectionView",
         "type": "object"
       },
+      "DrugBody": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 5,
+            "minLength": 5,
+            "title": "Code",
+            "type": "string"
+          },
+          "ndc": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Ndc",
+            "type": "string"
+          },
+          "quantity": {
+            "maxLength": 11,
+            "minLength": 1,
+            "title": "Quantity",
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "ML",
+              "UN",
+              "GR",
+              "ME",
+              "F2"
+            ],
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "ndc",
+          "quantity",
+          "unit"
+        ],
+        "title": "DrugBody",
+        "type": "object"
+      },
       "EhrCheckStepView": {
         "additionalProperties": false,
         "properties": {
@@ -9680,6 +10004,202 @@
           "pointers"
         ],
         "title": "ExportedLine",
+        "type": "object"
+      },
+      "FacilitiesView": {
+        "additionalProperties": false,
+        "properties": {
+          "clia_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clia Number"
+          },
+          "facilities": {
+            "items": {
+              "$ref": "#/components/schemas/Facility"
+            },
+            "title": "Facilities",
+            "type": "array"
+          }
+        },
+        "required": [
+          "facilities",
+          "clia_number"
+        ],
+        "title": "FacilitiesView",
+        "type": "object"
+      },
+      "Facility": {
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "npi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Npi"
+          },
+          "place_code": {
+            "title": "Place Code",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "street": {
+            "title": "Street",
+            "type": "string"
+          },
+          "street_2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Street 2"
+          },
+          "zip_code": {
+            "title": "Zip Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "place_code",
+          "npi",
+          "street",
+          "street_2",
+          "city",
+          "state",
+          "zip_code"
+        ],
+        "title": "Facility",
+        "type": "object"
+      },
+      "FacilityBody": {
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "City",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "npi": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Npi"
+          },
+          "place_code": {
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Place Code",
+            "type": "string"
+          },
+          "state": {
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "State",
+            "type": "string"
+          },
+          "street": {
+            "maxLength": 55,
+            "minLength": 1,
+            "title": "Street",
+            "type": "string"
+          },
+          "street_2": {
+            "anyOf": [
+              {
+                "maxLength": 55,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Street 2"
+          },
+          "zip_code": {
+            "maxLength": 10,
+            "minLength": 5,
+            "title": "Zip Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "place_code",
+          "street",
+          "city",
+          "state",
+          "zip_code"
+        ],
+        "title": "FacilityBody",
+        "type": "object"
+      },
+      "FacilityOption": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "place_code": {
+            "title": "Place Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "place_code"
+        ],
+        "title": "FacilityOption",
         "type": "object"
       },
       "FilePreview": {
@@ -48528,6 +49048,88 @@
         ]
       }
     },
+    "/api/practice/clia": {
+      "put": {
+        "operationId": "save_clia_api_practice_clia_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CliaBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Save Clia",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
     "/api/practice/domains": {
       "get": {
         "operationId": "practice_domains_api_practice_domains_get",
@@ -50290,6 +50892,332 @@
         "summary": "Intake Test",
         "tags": [
           "email intake"
+        ]
+      }
+    },
+    "/api/practice/facilities": {
+      "get": {
+        "operationId": "listed_api_practice_facilities_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacilitiesView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Listed",
+        "tags": [
+          "practice"
+        ]
+      },
+      "post": {
+        "operationId": "add_api_practice_facilities_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FacilityBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Add",
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/practice/facilities/{facility_id}": {
+      "delete": {
+        "operationId": "remove_api_practice_facilities__facility_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "facility_id",
+            "required": true,
+            "schema": {
+              "title": "Facility Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Remove",
+        "tags": [
+          "practice"
+        ]
+      },
+      "put": {
+        "operationId": "change_api_practice_facilities__facility_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "facility_id",
+            "required": true,
+            "schema": {
+              "title": "Facility Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FacilityBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Change",
+        "tags": [
+          "practice"
         ]
       }
     },
