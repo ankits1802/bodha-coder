@@ -22,12 +22,12 @@ export interface ClaimActionsProps {
 }
 
 const WORDS = REVIEW_TEXT.actions;
-const WIDE_ONLY = "max-sm:hidden";
+const WIDE_ONLY = "max-sm:hidden short:hidden";
 const MAIN = "max-sm:h-auto max-sm:min-h-11 max-sm:w-full max-sm:rounded-full max-sm:px-3 max-sm:py-1.5 max-sm:whitespace-normal max-sm:leading-tight";
 
 function WideHint({ shortcut, onPrimary }: { shortcut: ShortcutId; onPrimary: boolean }) {
   return (
-    <span className={WIDE_ONLY}>
+    <span className={`${WIDE_ONLY} pointer-coarse:hidden`}>
       <KeyHint shortcut={shortcut} onPrimary={onPrimary} />
     </span>
   );
@@ -108,7 +108,7 @@ export function ClaimMinorActions(props: ClaimActionsProps) {
     <>
       {heldByCompliance(props) ? <span className="text-subhead text-secondary">{WORDS.withCompliance}</span> : null}
       {more.length > 0 ? (
-        <span className="sm:hidden">
+        <span className="sm:hidden short:inline!">
           <MenuButton label={WORDS.more} items={more} align="auto" />
         </span>
       ) : null}

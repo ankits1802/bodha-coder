@@ -23,6 +23,10 @@ export function smallerStep(percent: number): number | null {
   return ZOOM_STEPS.findLast((step) => step < percent - STEP_TOLERANCE) ?? null;
 }
 
+export function clampPercent(percent: number): number {
+  return Math.min(Math.max(percent, ZOOM_STEPS[0] ?? percent), ZOOM_STEPS.at(-1) ?? percent);
+}
+
 export function pageSize(frame: { width: number; height: number }, scale: number): { width: number; height: number } {
   return { width: Math.round(frame.width * scale), height: Math.round(frame.height * scale) };
 }

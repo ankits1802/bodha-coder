@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { isWideScreen } from "@/lib/media";
+import { isLowTablet, isWideScreen } from "@/lib/media";
 
 export const COMPACT_AFTER = 24;
 export const PANE = { "data-review-pane": "" } as const;
@@ -31,7 +31,7 @@ function controlFocusedIn(header: HTMLElement | null): boolean {
 }
 
 export function useCompactHeader(panes: RefObject<HTMLElement | null>, header: RefObject<HTMLElement | null>) {
-  const [compact, setCompact] = useState(false);
+  const [compact, setCompact] = useState(isLowTablet);
   const focusHeading = useRef(false);
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export function useCompactHeader(panes: RefObject<HTMLElement | null>, header: R
     if (!root) return;
     const scrolled = (event: Event) => {
       const pane = event.target;
-      if (!(pane instanceof HTMLElement) || !pane.matches(PANE_SCROLLERS) || !isWideScreen() || controlFocusedIn(header.current)) return;
+      if (!(pane instanceof HTMLElement) || !pane.matches(PANE_SCROLLERS) || !isWideScreen() || isLowTablet() || controlFocusedIn(header.current)) return;
       const now = panesNow(root, header.current);
       setCompact((was) => compactAfterScroll(pane, was, now));
     };

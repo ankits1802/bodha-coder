@@ -60,6 +60,7 @@ function NoteReview({ noteId, scope }: { noteId: string; scope: ReviewScope }) {
       <ReviewTopBar
         backHref={nav.backHref}
         title={title}
+        patient={detail?.note.patient_name ?? null}
         neighbours={nav.neighbours}
         onGo={nav.go}
         onOpenPdf={detail ? actions.openPdf : null}

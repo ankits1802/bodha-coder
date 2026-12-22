@@ -44,4 +44,24 @@ describe("ReviewTopBar", () => {
     expect(screen.getByText("Note 2 of 2")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Review queue" })).toHaveAttribute("href", "/queue");
   });
+
+  it("puts the file actions behind a menu for a phone, and the patient's name in the bar", () => {
+    const onOpenPdf = vi.fn();
+    render(
+      <ReviewTopBar
+        backHref="/queue"
+        title="Dr Example · Office"
+        patient="Elena Varga"
+        neighbours={{ previous: null, next: null, index: null, total: 0 }}
+        onGo={vi.fn()}
+        onOpenPdf={onOpenPdf}
+        pdfPending={false}
+      />,
+    );
+    expect(screen.getByText("Elena Varga")).toHaveClass("lg:hidden");
+    expect(screen.getByText("Dr Example · Office")).toHaveClass("max-lg:hidden");
+    fireEvent.click(screen.getByRole("button", { name: "More note actions" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Original PDF" }));
+    expect(onOpenPdf).toHaveBeenCalledOnce();
+  });
 });

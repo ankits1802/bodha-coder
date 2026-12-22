@@ -11,6 +11,8 @@
   }
 }
 
+@custom-variant short (@media (max-height: 31.25rem) and (max-width: 63.99rem));
+
 @custom-variant motion-reduce {
   :where(:root[data-motion="reduce"]) & {
     @slot;
@@ -313,6 +315,12 @@
 
   html {
     background: var(--color-page);
+  }
+
+  @media (max-width: 63.99rem) {
+    html:has([data-pane-switch]) {
+      scroll-padding-top: 3.75rem;
+    }
   }
 
   body {

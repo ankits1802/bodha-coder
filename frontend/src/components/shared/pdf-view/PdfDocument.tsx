@@ -7,6 +7,7 @@ import { PAGES_ATTRIBUTE } from "./PdfMarkLayer";
 import { PdfPage } from "./PdfPage";
 import type { LoadedPage } from "./usePdfDocument";
 import { useCurrentPage, useFocusedMark, useNearPages } from "./usePageTracking";
+import { usePinchZoom, type TouchZoom } from "./usePinchZoom";
 import type { Zoom } from "./useZoom";
 
 export const PAGE_GUTTER = 32;
@@ -14,7 +15,7 @@ export const PAGE_GUTTER = 32;
 interface PdfDocumentProps {
   pages: readonly LoadedPage[];
   boxes: readonly (readonly MarkBox[])[];
-  zoom: Pick<Zoom, "scale" | "measure">;
+  zoom: Pick<Zoom, "scale" | "measure"> & TouchZoom;
   label: string;
   focusTurn: number;
   onPage: (page: number) => void;
@@ -37,6 +38,7 @@ export function PdfDocument({ pages, boxes, zoom, label, focusTurn, onPage, onMa
     [measure],
   );
   useCurrentPage(scroller, onPage);
+  usePinchZoom(scroller, zoom);
   useFocusedMark(scroller, focusTurn, boxes.some((page) => page.some((box) => box.focused)));
 
   return (
@@ -46,7 +48,7 @@ export function PdfDocument({ pages, boxes, zoom, label, focusTurn, onPage, onMa
       aria-label={label}
       tabIndex={0}
       {...{ [PAGES_ATTRIBUTE]: "" }}
-      className="max-h-[calc(100dvh-13rem)] min-h-80 overflow-auto bg-page px-4 py-4 [scrollbar-gutter:stable] focus-visible:outline-offset-[-2px]"
+      className="max-h-[calc(100dvh-13rem)] min-h-80 touch-pan-x touch-pan-y overflow-auto max-lg:max-h-[calc(100dvh-19rem)] short:max-h-[calc(100dvh-6.5rem)] short:min-h-0 bg-page px-4 py-4 [scrollbar-gutter:stable] focus-visible:outline-offset-[-2px]"
     >
       <div className="flex w-max min-w-full flex-col items-center gap-4">
         {pages.map((page, index) => (

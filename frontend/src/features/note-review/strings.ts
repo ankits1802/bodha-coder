@@ -36,6 +36,8 @@ export const REVIEW_TEXT = {
   undo: "Undo",
   patientUnknown: "Patient not read yet",
   showHeader: "Show note details",
+  panes: { label: "Show", note: "Note", findings: "Findings", back: "Back to Finding" },
+  moreActions: "More note actions",
   seen: (day: string) => `Seen ${day}`,
   due: (left: string) => `Due in ${left}`,
   overdue: "Overdue",

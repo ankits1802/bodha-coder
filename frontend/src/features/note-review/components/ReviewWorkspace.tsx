@@ -20,8 +20,10 @@ import { QuoteFocusContext, useFocusedQuote } from "../quoteFocus";
 import { useNoteEntries } from "../useNoteEntries";
 import { useReviewShortcuts } from "../useReviewShortcuts";
 import { useCompactHeader } from "../useCompactHeader";
+import { useReviewPane } from "../useReviewPane";
 import { ClaimBar } from "./ClaimBar";
 import { NotePanel } from "./NotePanel";
+import { PaneSlot, PaneSwitch } from "./PaneSwitch";
 import { ReviewDialogs, type OpenDialog } from "./ReviewDialogs";
 import { ReviewHeader } from "./ReviewHeader";
 import { ReviewPanel } from "./ReviewPanel";
@@ -50,6 +52,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
   const prompt = useOverridePrompt(decisions);
   const comments = useNoteComments(detail.note.id, permissions.seeRemovedComments);
   const quotes = useFocusedQuote();
+  const pane = useReviewPane(quotes.api);
   const sections = useOpenSections(detail);
   const entries = useNoteEntries(detail, view.tab, sections);
   const actions = afterDecisions(props.actions, decisions);
@@ -77,7 +80,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
 
   return (
     <CommentsContext value={comments}>
-      <QuoteFocusContext value={quotes.api}>
+      <QuoteFocusContext value={pane.quotes}>
         <SectionsContext value={sections}>
           <div ref={top} className="contents">
             <ReviewHeader
@@ -90,27 +93,35 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
               onReload={onReload}
             />
           </div>
-          <div ref={panes} className="flex flex-col border-t border-separator lg:min-h-0 lg:flex-1 lg:flex-row">
-            <NotePanel
-              texts={detail.texts}
-              findings={detail.findings}
-              pdf={{ noteId: detail.note.id, openPending: actions.pdfPending, onOpen: actions.openPdf }}
-              focused={quotes.focused}
-              shown={entries.shown}
-              onShow={entries.show}
-            />
-            <ReviewPanel
-              detail={detail}
-              permissions={permissions}
-              actions={actions}
-              decisions={decisions}
-              prompt={prompt}
-              onReplace={onReplace}
-              view={view}
-              onView={query.update}
-              entries={entries}
-              fixes={fixes}
-            />
+          <PaneSwitch panes={pane} />
+          <div ref={panes} className="flex flex-col border-separator lg:min-h-0 lg:border-t lg:flex-1 lg:flex-row">
+            <PaneSlot pane="note" shown={pane.pane}>
+              <NotePanel
+                texts={detail.texts}
+                findings={detail.findings}
+                pdf={{ noteId: detail.note.id, openPending: actions.pdfPending, onOpen: actions.openPdf }}
+                focused={quotes.focused}
+                shown={entries.shown}
+                onShow={(entry) => {
+                  pane.toFindings();
+                  entries.show(entry);
+                }}
+              />
+            </PaneSlot>
+            <PaneSlot pane="findings" shown={pane.pane}>
+              <ReviewPanel
+                detail={detail}
+                permissions={permissions}
+                actions={actions}
+                decisions={decisions}
+                prompt={prompt}
+                onReplace={onReplace}
+                view={view}
+                onView={query.update}
+                entries={entries}
+                fixes={fixes}
+              />
+            </PaneSlot>
           </div>
           <ClaimBar
             detail={detail}

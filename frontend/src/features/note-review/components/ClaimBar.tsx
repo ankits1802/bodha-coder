@@ -37,7 +37,7 @@ function ClaimToggle({ open, controls, onToggle }: { open: boolean; controls: st
       aria-expanded={open}
       aria-controls={controls}
       onClick={onToggle}
-      className="mr-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-transparent px-2 text-subhead font-medium text-label hover:bg-fill-plain-hover sm:hidden"
+      className="mr-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-transparent px-2 text-subhead font-medium text-label hover:bg-fill-plain-hover pointer-coarse:min-h-11 sm:hidden short:mr-0 short:inline-flex!"
     >
       {REVIEW_TEXT.claim}
       <FoldChevron open={!open} />
@@ -51,11 +51,11 @@ export function ClaimBar(props: ClaimActionsProps) {
   const detailsId = useId();
   return (
     <div data-usage-step="claim" className="sticky bottom-0 z-10 flex-none border-t border-separator bg-surface/95 pb-home backdrop-blur-xl">
-      <div className="flex flex-col gap-2.5 px-4 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-3.5 sm:gap-y-3.5 sm:px-8 sm:py-3">
-        <div id={detailsId} className={`min-w-0 flex-col gap-1 sm:flex ${open ? "flex" : "hidden"}`}>
+      <div className="flex flex-col gap-2.5 px-4 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-3.5 sm:gap-y-3.5 sm:px-8 sm:py-3 short:px-4 short:py-1">
+        <div id={detailsId} className={`min-w-0 flex-col gap-1 sm:flex ${open ? "flex" : "hidden short:hidden!"}`}>
           <ClaimDetails detail={detail} permissions={permissions} />
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center short:flex-1 short:flex-nowrap">
           {actions.error ? (
             <span role="alert" className="text-footnote text-bad-text">
               {actions.error}
@@ -65,7 +65,7 @@ export function ClaimBar(props: ClaimActionsProps) {
             <ClaimToggle open={open} controls={detailsId} onToggle={() => setOpen(!open)} />
             <ClaimMinorActions {...props} />
           </div>
-          <div className="grid auto-cols-fr grid-flow-col gap-2 empty:hidden sm:flex sm:items-center">
+          <div className="grid auto-cols-fr grid-flow-col gap-2 empty:hidden sm:flex sm:items-center short:ml-auto">
             <ClaimMainActions {...props} />
           </div>
         </div>

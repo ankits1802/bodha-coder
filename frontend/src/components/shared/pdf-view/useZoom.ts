@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { fitPercent, largerStep, scaleAt, smallerStep, type ZoomChoice } from "./zoom";
+import { clampPercent, fitPercent, largerStep, scaleAt, smallerStep, type ZoomChoice } from "./zoom";
 
 export interface Zoom {
   percent: number;
@@ -10,6 +10,7 @@ export interface Zoom {
   zoomIn: (() => void) | null;
   zoomOut: (() => void) | null;
   fitWidth: () => void;
+  zoomTo: (percent: number) => void;
   measure: (node: HTMLElement) => (() => void) | undefined;
 }
 
@@ -18,7 +19,9 @@ export function useZoom(pageWidth: number, gutter: number): Zoom {
   const [available, setAvailable] = useState(0);
   const measure = useCallback(
     (node: HTMLElement) => {
-      const update = () => setAvailable(node.clientWidth - gutter);
+      const update = () => {
+        if (node.clientWidth > 0) setAvailable(node.clientWidth - gutter);
+      };
       update();
       if (typeof ResizeObserver === "undefined") return undefined;
       const observer = new ResizeObserver(update);
@@ -37,6 +40,7 @@ export function useZoom(pageWidth: number, gutter: number): Zoom {
     zoomIn: larger === null ? null : () => setChoice({ kind: "percent", percent: larger }),
     zoomOut: smaller === null ? null : () => setChoice({ kind: "percent", percent: smaller }),
     fitWidth: () => setChoice({ kind: "fit" }),
+    zoomTo: (next) => setChoice({ kind: "percent", percent: clampPercent(next) }),
     measure,
   };
 }
