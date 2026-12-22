@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.message_errors import MessageNotSent
 from app.adapters.messenger import Messenger
 from app.core.deps import Actor
 from app.core.errors import Conflict, NotFound
@@ -17,6 +19,7 @@ from app.services.team import PROVIDER_SIGN_IN_FOR_HQ, Member, Newcomer, bring_i
 
 __all__ = ["APPOINTED", "OUTCOMES", "Appointment", "appoint_admin"]
 
+logger = logging.getLogger("bodha.hq")
 APPOINTED = "admin appointed by HQ"
 INVITED_OUTCOME = "invited"
 ADDED_OUTCOME = "added"
@@ -53,9 +56,10 @@ async def appoint_admin(
     detail = f"{person.name}: {appointment.reason}"
     record_activity(db, actor, APPOINTED, practice_id=practice.id, detail=detail)
     record_practice_access(db, practice.id, actor.user, APPOINTED, detail=detail, client=actor.client)
-    await db.flush()
-    await _tell_admins(db, messenger, practice, person)
+    others = active_members(practice.id, User.email, roles=ADMINS).where(User.id != person.id).order_by(User.email)
+    told = list((await db.scalars(others)).all())
     await db.commit()
+    await _tell_admins(messenger, told, practice.name, person.name)
     return outcome
 
 
@@ -74,11 +78,13 @@ async def _promote(db: AsyncSession, actor: Actor, practice: Practice, found: Me
     return PROMOTED_OUTCOME
 
 
-async def _tell_admins(db: AsyncSession, messenger: Messenger, practice: Practice, person: User) -> None:
-    others = active_members(practice.id, User.email, roles=ADMINS).where(User.id != person.id).order_by(User.email)
-    for email in (await db.scalars(others)).all():
-        await messenger.email(
-            email,
-            subject=f"New admin at {practice.name}",
-            body=f"Bodha HQ added {person.name} as an admin of {practice.name} on Bodha Assure.",
-        )
+async def _tell_admins(messenger: Messenger, emails: list[str], practice: str, person: str) -> None:
+    for email in emails:
+        try:
+            await messenger.email(
+                email,
+                subject=f"New admin at {practice}",
+                body=f"Bodha HQ added {person} as an admin of {practice} on Bodha Assure.",
+            )
+        except MessageNotSent:
+            logger.warning("an admin was not told of the admin HQ added")
