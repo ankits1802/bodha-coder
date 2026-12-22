@@ -295,7 +295,7 @@ export const LANDING_TEXT = {
       },
       {
         question: "Does Bodha submit claims?",
-        answer: "No. Bodha prepares them: a claims CSV and 837P-ready claim lines for your billing system. Nothing is sent to a payor by Bodha.",
+        answer: "Your people do, from Bodha. Once your practice connects its clearinghouse, they send approved claims to it as 837P files. Or they download a claims CSV or an 837P file for your billing system. Bodha sends nothing on its own and nothing straight to a payor.",
       },
       {
         question: "How do providers answer questions?",

@@ -70,10 +70,17 @@ describe("legal content", () => {
 
   it("prices Complete at 50 cents per chart and Enterprise at a rate arranged in an Order, with no number", () => {
     const terms = documentTexts(LEGAL_DOCUMENTS.terms).join(" ");
-    expect(LEGAL_DOCUMENTS.terms.version).toBe("1.4");
+    expect(LEGAL_DOCUMENTS.terms.version).toBe("1.5");
     expect(terms).toContain("Complete, which includes every feature, is 50 cents per chart");
     expect(terms).toContain("Enterprise includes the same features at a rate per chart arranged with us and stated in your Order");
     expect(terms).not.toMatch(/Coding and feedback|75 cents/);
+  });
+
+  it("says who can sign in after a subscription, how Google Drive is reached and which approvals carry no signature", () => {
+    const textOf = (slug: LegalSlug) => documentTexts(LEGAL_DOCUMENTS[slug]).join(" ");
+    expect(textOf("terms")).toContain("your administrators can still sign in to manage billing");
+    expect(textOf("privacy")).toContain("You grant access only to the files and folders you pick");
+    expect(textOf("security")).toContain("carries no person’s signature");
   });
 
   it("never claims a certification the service does not hold", () => {

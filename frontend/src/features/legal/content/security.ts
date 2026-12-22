@@ -10,8 +10,8 @@ export const SECURITY: LegalDocumentData = {
   slug: "security",
   title: LEGAL_TITLES.security,
   summary: `The safeguards built into ${product}.`,
-  version: "1.5",
-  updated: "2026-12-16",
+  version: "1.6",
+  updated: "2026-12-22",
   numbered: false,
   sections: [
     section(
@@ -70,7 +70,7 @@ export const SECURITY: LegalDocumentData = {
       SECURITY_HEADINGS,
       bullets(
         "Each person who approves claims or decides on compliance adopts a signature once: drawn, typed as their full name, or a photo. Providers sign on the secure link and may keep their signature for the next request at the same practice. Replacing a signature keeps the earlier one as a record.",
-        "Every approval, compliance decision, provider addendum, visit level statement and agreement accepted at sign-up records the signature, the typed name, the role or credential, the time, the IP address and the device.",
+        "Every approval by a person, compliance decision, provider addendum, visit level statement and agreement accepted at sign-up records the signature, the typed name, the role or credential, the time, the IP address and the device. Where a practice has switched on automatic approval, an approval made by Bodha is recorded as Bodha’s and carries no person’s signature.",
         "Each of these is written as a signed record holding the SHA-256 fingerprint of the document and of the approved content, sealed with a key held in AWS Key Management Service that cannot be exported. The database refuses to change or delete these records.",
         "Every audit defense packet and audit package carries a certificate for each signature, with a verification code anyone can check on the verification page. The page shows the practice, the signer, the time and the fingerprints, and no patient details.",
       ),

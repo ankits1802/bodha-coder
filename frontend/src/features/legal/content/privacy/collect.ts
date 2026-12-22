@@ -36,7 +36,10 @@ export const PRIVACY_COLLECT = [
     ),
     subheading("Information from sign-in services"),
     paragraph(
-      "If you choose to sign in with Google, Microsoft or Yahoo, that service sends us your name, email address, whether the email address is verified, and an identifier for your account with it, using the OpenID Connect scopes “openid”, “email” and “profile”. We use these only to sign you in and to link the sign-in service to your account. We never receive your password for that service, and we do not access your contacts, files, calendar or mail.",
+      "If you choose to sign in with Google, Microsoft or Yahoo, that service sends us your name, email address, whether the email address is verified, and an identifier for your account with it, using the OpenID Connect scopes “openid”, “email” and “profile”. We use these only to sign you in and to link the sign-in service to your account. We never receive your password for that service, and signing in does not give us access to your contacts, files, calendar or mail.",
+    ),
+    paragraph(
+      "If you choose to connect Google Drive to add notes from it, Google asks you separately. You grant access only to the files and folders you pick. We store Google’s lasting grant encrypted on our server, never send it to the browser, and use it only to read what you picked. Disconnecting revokes it at Google.",
     ),
     subheading("Information collected automatically"),
     clauses(
