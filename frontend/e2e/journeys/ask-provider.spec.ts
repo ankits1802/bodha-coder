@@ -34,25 +34,26 @@ test("the coder asks the provider, who signs an addendum on a phone that the not
 
   await page.goto(`/notes/${day.note.id}?lane=provider&reason=questions&tab=fix`);
   await expect(heading(page, day.note.patient)).toBeVisible();
-  const specificity = page.getByRole("region", { name: REVIEW_TEXT.fix.groups.specificity, exact: true });
-  const findings = page.getByRole("region", { name: REVIEW_TEXT.fix.groups.finding, exact: true });
-  await expect(specificity).toBeVisible();
-  await findings.scrollIntoViewIfNeeded();
-  await expect(findings.getByRole("button", { name: new RegExp(`^${REVIEW_TEXT.fix.groups.finding}`) })).toHaveAttribute("aria-expanded", "true");
-  await expect(findings).toBeVisible();
-  await expect(specificity.getByText(GAP_LEAD, { exact: true })).toBeVisible();
-  await expect(findings.getByText(FINDING_LEAD, { exact: true })).toBeVisible();
-  await expect(findings.getByRole("heading", { level: 4, name: new RegExp(`^${FINDING_TITLE}`) })).toBeVisible();
-  const leaveGap = page.getByRole("button", { name: new RegExp(`^${REVIEW_TEXT.fix.leaveOutLabel(GAP_WORDS)}`) });
-  await leaveGap.click();
-  await expect(leaveGap).toHaveAttribute("aria-pressed", "true");
+  const missing = page.getByRole("region", { name: REVIEW_TEXT.fix.title, exact: true });
+  await expect(missing).toBeVisible();
+  await expect(missing.getByRole("checkbox")).toHaveCount(3);
+  await expect(missing.getByText(REVIEW_TEXT.fix.kinds.specificity, { exact: true })).toBeVisible();
+  await expect(missing.getByRole("heading", { level: 3, name: new RegExp(`^${FINDING_TITLE}`) })).toBeVisible();
+  const gapCheck = missing.getByRole("listitem").filter({ hasText: REVIEW_TEXT.fix.kinds.specificity }).getByRole("checkbox");
+  await gapCheck.click();
+  await expect(gapCheck).not.toBeChecked();
   await expect(page.getByText(REVIEW_TEXT.fix.included(2, 3))).toBeVisible();
   await page.reload();
-  await expect(leaveGap).toHaveAttribute("aria-pressed", "true");
+  await expect(gapCheck).not.toBeChecked();
   await expect(page).not.toHaveURL(/[?&]leave=/);
-  await leaveGap.click();
-  await expect(leaveGap).toHaveAttribute("aria-pressed", "false");
+  await gapCheck.click();
+  await expect(gapCheck).toBeChecked();
   await expect(page.getByText(REVIEW_TEXT.fix.included(3, 3))).toBeVisible();
+  await missing.getByRole("radio", { name: REVIEW_TEXT.fix.message }).click();
+  await expect(missing.getByRole("listitem")).toHaveCount(3);
+  await expect(missing.getByText(day.provider.name)).toBeVisible();
+  await expectAccessible(page);
+  await missing.getByRole("radio", { name: REVIEW_TEXT.fix.items }).click();
 
   const screen = page.viewportSize();
   await page.setViewportSize(SHORT_SCREEN);
@@ -72,9 +73,7 @@ test("the coder asks the provider, who signs an addendum on a phone that the not
 
   await page.goto(`/notes/${day.note.id}?lane=provider&reason=questions&tab=fix`);
   await expect(page.getByText(REVIEW_TEXT.questions.requestStatus.sent)).toBeVisible();
-  for (const group of [REVIEW_TEXT.fix.groups.finding, REVIEW_TEXT.fix.groups.specificity]) {
-    await expect(page.getByRole("region", { name: group, exact: true }).getByText(REVIEW_TEXT.fix.asked, { exact: true })).toBeVisible();
-  }
+  await expect(missing.getByText(REVIEW_TEXT.fix.asked, { exact: true })).toHaveCount(2);
 
   const questions = await nextMessage(day.provider.email, asksProvider(day.practice));
   expect(questions.subject).toBe(`1 visit note needs your answers - ${day.practice}`);

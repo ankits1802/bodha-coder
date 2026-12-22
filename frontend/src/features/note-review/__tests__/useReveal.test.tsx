@@ -10,7 +10,7 @@ function RevealHarness({ onOpen }: { onOpen: (section: string) => void }) {
   const reveal = useReveal(tab, onOpen);
   return (
     <>
-      <button type="button" onClick={() => reveal({ key: "cdiq-1", tab: "fix", section: "to-fix:questions" })}>
+      <button type="button" onClick={() => reveal({ key: "cdiq-1", tab: "fix", section: "to-fix:items" })}>
         Reveal
       </button>
       <button type="button" onClick={() => setTab("fix")}>
@@ -39,18 +39,11 @@ describe("revealing an item on another tab", () => {
     expect(screen.getByText("Stage of the kidney disease")).toHaveFocus();
   });
 
-  it("opens every section of To fix before it scrolls, so no section opening above moves the item away", async () => {
+  it("opens the section that holds the item", async () => {
     const user = userEvent.setup();
     const onOpen = vi.fn();
     render(<RevealHarness onOpen={onOpen} />);
     await user.click(screen.getByRole("button", { name: "Reveal" }));
-    expect(onOpen.mock.calls.map(([section]) => section)).toEqual([
-      "to-fix:missing",
-      "to-fix:necessity",
-      "to-fix:specificity",
-      "to-fix:finding",
-      "to-fix:notes",
-      "to-fix:questions",
-    ]);
+    expect(onOpen.mock.calls).toEqual([["to-fix:items"]]);
   });
 });

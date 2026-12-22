@@ -47,10 +47,6 @@ export function fixTally(fixes: FixItem[], questions: { total: number; included:
   };
 }
 
-export function fixesIn(fixes: FixItem[], group: FixGroup): FixItem[] {
-  return fixes.filter((item) => item.group === group);
-}
-
 export type FixSource = FixGroup | "meat";
 
 export function fixSource(item: Pick<FixItem, "key" | "group">): FixSource {

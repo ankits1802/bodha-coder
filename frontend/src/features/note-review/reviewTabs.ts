@@ -4,7 +4,7 @@ import { auditScore, hasAuditChecks } from "./auditView";
 import { cdiScore, meatRows, specificityGaps } from "./cdiView";
 import { COMPLIANCE_SEVERITY } from "./findings";
 import { fixRowKey, noteFixes } from "./fixChoices";
-import { fixSectionId, hasProviderNotes, providerNotes } from "./fixSections";
+import { FIX_SECTIONS, hasProviderNotes, providerNotes } from "./fixSections";
 import { isFixedInBilledCodes, needsDecision, type ReviewCategory, type ReviewGroups, type ReviewRow } from "./reviewList";
 import { REVIEW_TABS, type ReviewTab } from "./reviewView";
 import { REVIEW_TEXT } from "./strings";
@@ -58,7 +58,7 @@ export function tabRows(groups: ReviewGroups, tab: ReviewTab): ReviewRow[] {
 export function sectionOf(row: ReviewRow): string | null {
   if (row.category === "hcc") return SECTIONS.hcc;
   if (row.category === "audit") return row.finding.key;
-  return row.category === "questions" ? fixSectionId("questions") : null;
+  return row.category === "questions" ? FIX_SECTIONS.items : null;
 }
 
 export function decisionSections(groups: ReviewGroups): Set<string> {
@@ -89,7 +89,7 @@ export function tabEntries(detail: TabSource, groups: ReviewGroups, tab: ReviewT
   }
   if (tab === "fix") {
     for (const item of noteFixes(detail)) {
-      if (item.finding_key && !entries.has(item.finding_key)) entries.set(item.finding_key, { row: fixRowKey(item), section: fixSectionId(item.group) });
+      if (item.finding_key && !entries.has(item.finding_key)) entries.set(item.finding_key, { row: fixRowKey(item), section: FIX_SECTIONS.items });
     }
   }
   return entries;
@@ -106,7 +106,7 @@ export function tabCounts(detail: TabSource, groups: ReviewGroups): Record<Revie
 function hasContent(detail: TabSource, groups: ReviewGroups, tab: ReviewTab): boolean {
   if (tab === "audit") return groups.audit.length > 0 || hasAuditChecks(detail.analysis?.audit);
   if (tab !== "fix") return true;
-  return fixCount(detail, groups) > 0 || detail.requests.length > 0 || hasProviderNotes(providerNotes(detail)) || meatRows(detail.findings).length > 0;
+  return fixCount(detail, groups) > 0 || detail.requests.length > 0 || hasProviderNotes(providerNotes(detail));
 }
 
 export function shownTabs(detail: TabSource, groups: ReviewGroups, current: ReviewTab): ReviewTab[] {

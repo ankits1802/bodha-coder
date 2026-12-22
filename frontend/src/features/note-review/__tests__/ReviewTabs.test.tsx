@@ -31,8 +31,7 @@ describe("the To fix tab", () => {
   it("leaves a question out by keyboard and counts what will be sent", async () => {
     const user = renderPanel();
     expect(screen.getByText("1 of 1 included")).toBeInTheDocument();
-    const leave = screen.getByRole("button", { name: "Leave out: Stage of the kidney disease" });
-    expect(leave).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("checkbox", { name: "Include: Stage of the kidney disease" })).toBeChecked();
     expect(currentTitle()).toContain("Stage of the kidney disease");
     await user.keyboard("n");
     expect(saveDecisions).toHaveBeenCalledWith("note-1", { "cdiq-1": "skip" }, {}, null);
@@ -40,47 +39,48 @@ describe("the To fix tab", () => {
     expect(await screen.findByText("0 of 1 included")).toBeInTheDocument();
   });
 
-  it("leaves a question out by its quiet toggle, never by a required choice", async () => {
+  it("leaves a question out by its checkbox", async () => {
     const user = renderPanel();
-    await user.click(screen.getByRole("button", { name: "Leave out: Stage of the kidney disease" }));
+    await user.click(screen.getByRole("checkbox", { name: "Include: Stage of the kidney disease" }));
     expect(saveDecisions).toHaveBeenCalledWith("note-1", { "cdiq-1": "skip" }, {}, null);
   });
 
-  it("groups the other items, marks what was already asked and keeps what is left out on the server, not in the address", async () => {
+  it("lists the other items before the questions, marks what was already asked and keeps what is left out on the server, not in the address", async () => {
     const user = renderPanel(undefined, { fixes: [GAP, SENT] });
-    expect(screen.getByRole("region", { name: "Specificity" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Findings" })).toBeInTheDocument();
+    const boxes = screen.getAllByRole("checkbox").map((box) => box.getAttribute("aria-label"));
+    expect(boxes).toEqual([`Include: ${GAP.text}`, `Include: ${SENT.text}`, "Include: Stage of the kidney disease"]);
     expect(screen.getByText("3 of 3 included")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: `Leave out: ${SENT.text}` })).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: `Include: ${SENT.text}` })).toBeDisabled();
     expect(screen.getByText("Asked")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: `Leave out: ${GAP.text}` }));
+    await user.click(screen.getByRole("checkbox", { name: `Include: ${GAP.text}` }));
     expect(chooseFix).toHaveBeenCalledWith("note-1", "gap-1", true);
     expect(await screen.findByText("2 of 3 included")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: `Leave out: ${GAP.text}` })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("checkbox", { name: `Include: ${GAP.text}` })).not.toBeChecked();
     expect(navigation.replace).not.toHaveBeenCalled();
   });
 
-  it("shows an item the server keeps left out as pressed and leaves it out of the count", () => {
+  it("shows an item the server keeps left out unticked and leaves it out of the count", () => {
     renderPanel(undefined, { fixes: [{ ...GAP, left_out: true }] });
-    expect(screen.getByRole("button", { name: `Leave out: ${GAP.text}` })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("checkbox", { name: `Include: ${GAP.text}` })).not.toBeChecked();
     expect(screen.getByText("1 of 2 included")).toBeInTheDocument();
   });
 
   it("includes a question compliance sent back in one press, recording one decision", async () => {
     const user = renderPanel([{ ...QUERY, choice: "skip", decide_again: true }]);
     expect(screen.getByText("0 of 1 included")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { pressed: true })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Include: Stage of the kidney disease" }));
+    expect(screen.getByRole("button", { name: "Leave out: Stage of the kidney disease" })).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Include: Stage of the kidney disease" }));
     expect(saveDecisions).toHaveBeenCalledTimes(1);
     expect(saveDecisions).toHaveBeenCalledWith("note-1", { "cdiq-1": "ask" }, {}, null);
     expect(await screen.findByText("1 of 1 included")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Leave out: Stage of the kidney disease" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("checkbox", { name: "Include: Stage of the kidney disease" })).toBeChecked();
+    expect(screen.queryByRole("button", { name: "Leave out: Stage of the kidney disease" })).not.toBeInTheDocument();
   });
 
   it("keeps the billed code's name on a billed diagnosis question left out, and moves on to the next question", async () => {
     const user = renderPanel([BILLED_QUESTION, QUERY]);
     expect(currentTitle()).toContain("Type of the diabetes");
-    await user.click(screen.getByRole("button", { name: "Leave out: Type of the diabetes" }));
+    await user.click(screen.getByRole("checkbox", { name: "Include: Type of the diabetes" }));
     expect(saveDecisions).toHaveBeenCalledWith("note-1", { "dx:E11.9": "keep" }, {}, null);
     expect(await screen.findByText("Keep E11.9")).toBeInTheDocument();
     expect(currentTitle()).toContain("Stage of the kidney disease");

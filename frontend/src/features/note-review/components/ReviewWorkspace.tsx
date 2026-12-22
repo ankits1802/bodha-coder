@@ -106,7 +106,6 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
               decisions={decisions}
               prompt={prompt}
               onReplace={onReplace}
-              onAsk={openAsk}
               view={view}
               onView={query.update}
               entries={entries}

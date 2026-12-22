@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { sectionsToOpen } from "./fixSections";
 import type { ReviewTab } from "./reviewView";
 import { revealOnceOpen } from "./useFindingFocus";
 
@@ -24,7 +23,7 @@ export function useReveal(tab: ReviewTab, openSection: (section: string) => void
   }, [target, tab]);
 
   return (next) => {
-    for (const section of sectionsToOpen(next.section)) openSection(section);
+    if (next.section !== null) openSection(next.section);
     setTarget(next);
   };
 }

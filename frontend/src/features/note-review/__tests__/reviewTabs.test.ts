@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { decisionOrder } from "../decisionFlow";
-import { sectionsToOpen } from "../fixSections";
 import { reviewGroups } from "../reviewList";
 import { blockerCounts, blockers, decisionSections, shownTabs, tabCounts, tabEntries, tabItems, tabRows } from "../reviewTabs";
 import { finding, noteDetail } from "./fixtures";
@@ -26,12 +25,6 @@ describe("what each tab holds", () => {
     expect(decisionOrder(tabRows(mismatch, "cdi"))).toEqual(["dx:I10"]);
   });
 
-  it("opens every To fix section at once when a row of To fix is revealed, and only its own row elsewhere", () => {
-    expect(sectionsToOpen("to-fix:questions")).toEqual(["to-fix:missing", "to-fix:necessity", "to-fix:specificity", "to-fix:finding", "to-fix:notes", "to-fix:questions"]);
-    expect(sectionsToOpen("risk-1")).toEqual(["risk-1"]);
-    expect(sectionsToOpen(null)).toEqual([]);
-  });
-
   it("leads every highlight on the overview to its row, the audit findings included", () => {
     const entries = tabEntries(noteDetail(ALL), groups, "overview");
     expect(entries.get("em")).toEqual({ row: "em", section: null });
@@ -47,12 +40,12 @@ describe("what each tab holds", () => {
     expect(entries.has("cdiq-1")).toBe(false);
   });
 
-  it("leads the highlights of To fix to the question and to the item each finding feeds, in the section that holds it", () => {
+  it("leads the highlights of To fix to the question and to the item each finding feeds, in the list of items", () => {
     const fixes = [{ key: "gap-2", group: "specificity", text: "Asthma without its severity", finding_key: "gap-2", asked: false, left_out: false }] as const;
     const detail = noteDetail(ALL, { fixes: [...fixes] });
     const entries = tabEntries(detail, reviewGroups(detail), "fix");
-    expect(entries.get("cdiq-1")).toEqual({ row: "cdiq-1", section: "to-fix:questions" });
-    expect(entries.get("gap-2")).toEqual({ row: "fix:gap-2", section: "to-fix:specificity" });
+    expect(entries.get("cdiq-1")).toEqual({ row: "cdiq-1", section: "to-fix:items" });
+    expect(entries.get("gap-2")).toEqual({ row: "fix:gap-2", section: "to-fix:items" });
     expect(entries.has("em")).toBe(false);
   });
 
@@ -76,7 +69,7 @@ describe("what each tab holds", () => {
     const compliance = reviewGroups(noteDetail(ALL, { note: { lane: "compliance" } as never }));
     expect([...decisionSections(compliance)]).toEqual(["risk-1"]);
     const held = reviewGroups(noteDetail([{ ...QUERY, decide_again: true }, { ...SUSPECTED, decide_again: true }]));
-    expect([...decisionSections(held)]).toEqual(["hcc", "to-fix:questions"]);
+    expect([...decisionSections(held)]).toEqual(["hcc", "to-fix:items"]);
   });
 });
 
@@ -97,8 +90,10 @@ describe("the tab row", () => {
     const detail = noteDetail([LOWER]);
     expect(shownTabs(detail, reviewGroups(detail), "overview")).toEqual(["overview", "cdi"]);
     expect(shownTabs(detail, reviewGroups(detail), "fix")).toEqual(["overview", "cdi", "fix"]);
-    const taught = noteDetail([LOWER, MEAT]);
-    expect(shownTabs(taught, reviewGroups(taught), "overview")).toEqual(["overview", "cdi", "fix"]);
+    const met = noteDetail([LOWER, MEAT]);
+    expect(shownTabs(met, reviewGroups(met), "overview")).toEqual(["overview", "cdi"]);
+    const weak = noteDetail([LOWER, { ...MEAT, detail: { meat: "Listed with no plan.", status: "unsupported" } }]);
+    expect(shownTabs(weak, reviewGroups(weak), "overview")).toEqual(["overview", "cdi", "fix"]);
   });
 });
 
@@ -115,7 +110,7 @@ describe("what needs a decision", () => {
       ["addon:96127", "addon:96127", "documented", "cdi", null],
       ["dx:E11.65", "dx:E11.65", "documented", "cdi", null],
       ["dx:R69", "billed-codes", "billed", "cdi", "billed"],
-      ["cdiq-2", "cdiq-2", "questions", "fix", "to-fix:questions"],
+      ["cdiq-2", "cdiq-2", "questions", "fix", "to-fix:items"],
     ]);
     expect(blockerCounts(blockers(groups))).toEqual({ overview: 3, cdi: 3, audit: 1, fix: 1 });
   });

@@ -2,7 +2,6 @@
 
 import { useMemo } from "react";
 import type { NoteDetail } from "@/lib/api/types";
-import { sectionsToOpen } from "./fixSections";
 import type { OpenSections } from "./openSections";
 import { reviewGroups } from "./reviewList";
 import { tabEntries, type ShownEntry } from "./reviewTabs";
@@ -29,7 +28,7 @@ export function useNoteEntries(detail: NoteDetail, tab: ReviewTab, sections: Ope
     reach,
     open: (section) => sections.setOpen(section, true),
     show: (entry) => {
-      for (const section of sectionsToOpen(entry.section)) sections.setOpen(section, true);
+      if (entry.section !== null) sections.setOpen(entry.section, true);
       window.requestAnimationFrame(() => revealOnceOpen(entry.row));
     },
   };

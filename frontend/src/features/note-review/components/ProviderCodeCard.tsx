@@ -44,7 +44,7 @@ function CodeCard({ em, source }: { em: Finding & { code_before: string }; sourc
   const suggested = isConfirmed(em) ? em.code_after : null;
   const difference = em.amount_change ? REVIEW_TEXT.amountChange(formatMoneyChange(em.amount_change)) : null;
   return (
-    <div role="group" aria-label={WORDS.label} className="flex flex-wrap items-start gap-x-5.5 gap-y-3 rounded-panel bg-muted-panel px-4.5 py-3.5">
+    <div role="group" aria-label={WORDS.label} className="flex w-fit max-w-full flex-wrap items-start gap-x-5.5 gap-y-3 rounded-panel bg-muted-panel px-4.5 py-3.5">
       <CodeColumn label={HERO.codedBy} code={em.code_before} caption={sourceCaption(source)} tone={higher ? "text-bad-text" : "text-label"} />
       {suggested ? <CodeColumn label={HERO.roles.suggested} code={suggested} caption={difference} tone="text-label" /> : null}
     </div>
@@ -55,6 +55,10 @@ function hasBilledCode(em: Finding | undefined): em is Finding & { code_before: 
   return em !== undefined && em.code_before !== null;
 }
 
+function differs(em: Finding): boolean {
+  return isConfirmed(em) && em.code_after !== null && em.code_after !== em.code_before;
+}
+
 type CardDetail = Pick<NoteDetail, "note" | "findings" | "analysis" | "history">;
 
 export function ProviderCodeCard({ detail, onAdd }: { detail: CardDetail; onAdd: (() => void) | null }) {
@@ -62,5 +66,5 @@ export function ProviderCodeCard({ detail, onAdd }: { detail: CardDetail; onAdd:
   const missing = missingVisitCode(detail);
   if (missing) return <MissingCode missing={missing} onAdd={onAdd} />;
   const em = detail.findings.find((finding) => finding.kind === "em");
-  return hasBilledCode(em) ? <CodeCard em={em} source={source} /> : null;
+  return hasBilledCode(em) && differs(em) ? <CodeCard em={em} source={source} /> : null;
 }

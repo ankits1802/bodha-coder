@@ -43,7 +43,6 @@ function Harness({ initial }: { initial: NoteDetail }) {
         decisions={decisions}
         prompt={prompt}
         onReplace={setDetail}
-        onAsk={null}
         view={view}
         onView={query.update}
         entries={entries}

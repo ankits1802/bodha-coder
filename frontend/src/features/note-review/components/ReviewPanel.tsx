@@ -19,7 +19,7 @@ import { useFindingFocus } from "../useFindingFocus";
 import { useFindingKeys } from "../useFindingKeys";
 import type { NoteEntries } from "../useNoteEntries";
 import type { OverridePrompt } from "../useOverridePrompt";
-import { decisionProps, useQuestionControls } from "../usePanelControls";
+import { decisionProps, useRequestControls } from "../usePanelControls";
 import type { ReviewActions } from "../useReviewActions";
 import { useReveal } from "../useReveal";
 import { HistoryDrawer } from "./HistoryDrawer";
@@ -34,7 +34,6 @@ interface ReviewPanelProps {
   decisions: Decisions;
   prompt: OverridePrompt;
   onReplace: (detail: NoteDetail) => void;
-  onAsk: (() => void) | null;
   view: ReviewView;
   onView: (changes: QueryChanges) => void;
   entries: NoteEntries;
@@ -49,7 +48,7 @@ export function ReviewPanel(props: ReviewPanelProps) {
   const groups = useMemo(() => reviewGroups(detail), [detail]);
   const focus = useFindingFocus(decisionOrder(tabRows(groups, view.tab)), entries.reach);
   const toAccept = permissions.decide ? supportedToAccept(groups) : [];
-  const questions = useQuestionControls(props.actions, permissions, props.onAsk);
+  const requests = useRequestControls(props.actions, permissions);
   const reveal = useReveal(view.tab, entries.open);
 
   function openBlocker(item: Blocker): void {
@@ -73,7 +72,7 @@ export function ReviewPanel(props: ReviewPanelProps) {
     detail,
     groups,
     permissions,
-    questions,
+    requests,
     decision: decisionProps(permissions, decisions, prompt, focus),
     billed: { editing: editingCodes, onEditing: setEditingCodes, onSaved: props.onReplace },
     supported: { toAccept, onAcceptAll: toAccept.length > 0 ? () => decisions.acceptAll(toAccept) : null, pending: decisions.savingKey === ALL_KEYS },

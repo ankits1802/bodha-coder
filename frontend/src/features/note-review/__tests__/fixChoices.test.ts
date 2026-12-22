@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FixItem } from "@/lib/api/types";
-import { askCount, fixRowKey, fixSource, fixTally, fixesIn, includedFixes, isLeftOut, noteFixes, prefilledFixes } from "../fixChoices";
+import { askCount, fixRowKey, fixSource, fixTally, includedFixes, isLeftOut, noteFixes, prefilledFixes } from "../fixChoices";
 
 const GAP: FixItem = { key: "gap-1", group: "specificity", text: "Anxiety without its type", finding_key: "gap-1", asked: false, left_out: false };
 const MEAT: FixItem = { key: "meat:dx:R52", group: "necessity", text: "Please document how you treated pain at this visit.", finding_key: "dx:R52", asked: false, left_out: false };
@@ -38,6 +38,5 @@ describe("what goes to the provider", () => {
     expect(fixSource(MEAT)).toBe("meat");
     expect(fixSource(GAP)).toBe("specificity");
     expect(fixRowKey(GAP)).toBe("fix:gap-1");
-    expect(fixesIn([GAP, MEAT, SENT], "necessity")).toEqual([MEAT]);
   });
 });

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { Choice, Finding } from "@/lib/api/types";
 import type { DecisionProps } from "./components/DecidableRow";
-import type { QuestionToolsProps } from "./components/QuestionTools";
+import type { RequestControls } from "./components/RequestList";
 import { departsWith } from "./overrideReasons";
 import type { ReviewPermissions } from "./permissions";
 import { REVIEW_TEXT } from "./strings";
@@ -32,7 +32,7 @@ export function decisionProps(permissions: ReviewPermissions, decisions: Decisio
   };
 }
 
-export function useQuestionControls(actions: ReviewActions, permissions: ReviewPermissions, onAsk: (() => void) | null): QuestionToolsProps {
+export function useRequestControls(actions: ReviewActions, permissions: ReviewPermissions): RequestControls {
   const [reminded, setReminded] = useState(false);
 
   async function remind(requestId: string, extend: boolean): Promise<void> {
@@ -40,17 +40,14 @@ export function useQuestionControls(actions: ReviewActions, permissions: ReviewP
   }
 
   return {
-    onAsk,
-    requests: {
-      canManage: () => permissions.remind,
-      canAskAgain: permissions.askAgain,
-      remind: (requestId: string, extend: boolean) => void remind(requestId, extend),
-      remindPending: actions.remindPending,
-      remindMessage: actions.remindError ?? (reminded ? REVIEW_TEXT.questions.reminded : null),
-      cancel: (requestId: string) => void actions.cancelRequest(requestId),
-      cancelPending: actions.cancelPending,
-      askAgain: (requestId: string) => void actions.askAgain(requestId),
-      askAgainPending: actions.askAgainPending,
-    },
+    canManage: () => permissions.remind,
+    canAskAgain: permissions.askAgain,
+    remind: (requestId: string, extend: boolean) => void remind(requestId, extend),
+    remindPending: actions.remindPending,
+    remindMessage: actions.remindError ?? (reminded ? REVIEW_TEXT.questions.reminded : null),
+    cancel: (requestId: string) => void actions.cancelRequest(requestId),
+    cancelPending: actions.cancelPending,
+    askAgain: (requestId: string) => void actions.askAgain(requestId),
+    askAgainPending: actions.askAgainPending,
   };
 }

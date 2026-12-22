@@ -1,6 +1,7 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { chooseFix } from "@/lib/api/notes";
+import { finding } from "./fixtures";
 import { renderPanel } from "./panelHarness";
 
 const navigation = vi.hoisted(() => ({ search: "", replace: vi.fn() }));
@@ -41,71 +42,49 @@ const FALLS = {
 } as const;
 const NECESSITY = { key: "necessity", group: "necessity", text: NECESSITY_SENTENCE, finding_key: null, asked: false, left_out: false, detail: WEAK, provider_detail: WEAK } as const;
 
-describe("To fix lists a section's items under one sentence", () => {
+const GAP_FINDING = finding({ kind: "cdi_gap", key: "gap-2", code_before: null, title: "Kidney disease stage", reasoning: "No stage is documented.", evidence: ["CKD, stable"] });
+
+describe("the words of an item", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     navigation.search = "tab=fix";
     vi.stubGlobal("requestAnimationFrame", () => 0);
   });
 
-  it("says the specificity sentence once and lists each diagnosis's words under it", () => {
-    renderPanel(undefined, { fixes: [ANXIETY, KIDNEY] });
-    const section = screen.getByRole("region", { name: "Specificity" });
-    expect(within(section).getAllByText(GAP_LEAD)).toHaveLength(1);
-    const rows = within(section).getAllByRole("listitem");
-    expect(rows.map((row) => within(row).getByRole("heading", { level: 4 }).textContent?.trim())).toEqual([
-      "Anxiety with increased agitation CDI · Specificity gaps",
-      "CKD, stable CDI · Specificity gaps",
-    ]);
-    expect(within(section).queryByText(ANXIETY.text)).not.toBeInTheDocument();
+  it("names a gap by its finding with the note's words under it, and shows the question asked when it opens", async () => {
+    const user = renderPanel([GAP_FINDING], { fixes: [KIDNEY] });
+    const row = screen.getByRole("button", { name: /^Kidney disease stage/ });
+    expect(row).toHaveTextContent("“CKD, stable”");
+    expect(row).toHaveTextContent("Specificity");
+    expect(screen.queryByText(KIDNEY.text)).not.toBeInTheDocument();
+    await user.click(row);
+    expect(screen.getByText(KIDNEY.text)).toBeInTheDocument();
+    expect(screen.getByText("No stage is documented.")).toBeInTheDocument();
   });
 
-  it("says the findings sentence once over a single finding too", () => {
-    renderPanel(undefined, { fixes: [FALLS] });
-    const section = screen.getByRole("region", { name: "Findings" });
-    expect(within(section).getByText(FINDING_LEAD)).toBeInTheDocument();
-    expect(within(section).getByRole("heading", { level: 4 })).toHaveTextContent("Falls not addressed");
+  it("falls back to the note's words, or to the whole sentence, when the finding is gone", () => {
+    renderPanel(undefined, { fixes: [ANXIETY, UNNAMED, FALLS] });
+    const names = screen.getAllByRole("checkbox").map((box) => box.getAttribute("aria-label"));
+    expect(names.slice(0, 3)).toEqual(["Include: Anxiety with increased agitation", `Include: ${UNNAMED.text}`, "Include: Falls not addressed"]);
   });
 
-  it("keeps a switch for each listed item, so one can be left out alone", async () => {
+  it("lets one item be left out alone", async () => {
     const user = renderPanel(undefined, { fixes: [ANXIETY, KIDNEY] });
     expect(screen.getByText("3 of 3 included")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: `Leave out: ${KIDNEY.text}` }));
+    await user.click(screen.getByRole("checkbox", { name: "Include: CKD, stable" }));
     expect(chooseFix).toHaveBeenCalledWith("note-1", "gap-2", true);
     expect(await screen.findByText("2 of 3 included")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: `Leave out: ${ANXIETY.text}` })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("checkbox", { name: "Include: Anxiety with increased agitation" })).toBeChecked();
   });
 
-  it("keeps an item that cannot name its diagnosis in its own sentence, apart from the list", () => {
-    renderPanel(undefined, { fixes: [ANXIETY, UNNAMED] });
-    const section = screen.getByRole("region", { name: "Specificity" });
-    const lists = within(section).getAllByRole("list");
-    expect(lists).toHaveLength(2);
-    expect(lists[0]).toHaveTextContent("Anxiety with increased agitation");
-    expect(lists[1]).toHaveTextContent(UNNAMED.text);
-    expect(within(section).getByText(GAP_LEAD).nextElementSibling).toBe(lists[0]);
-    expect(lists[1]?.previousElementSibling?.tagName).not.toBe("P");
-  });
-});
-
-describe("Medical necessity says what is weak under its sentence", () => {
-  beforeEach(() => {
-    vi.resetAllMocks();
-    navigation.search = "tab=fix";
-    vi.stubGlobal("requestAnimationFrame", () => 0);
-  });
-
-  it("shows the weakness under the sentence and keeps the row named by the sentence", () => {
-    renderPanel(undefined, { fixes: [NECESSITY] });
-    const section = screen.getByRole("region", { name: "Medical necessity" });
-    const row = within(section).getByRole("button", { name: `${NECESSITY_SENTENCE} CDI · Medical necessity` });
-    expect(row).toHaveTextContent(`${NECESSITY_SENTENCE} ${WEAK}`);
-    expect(screen.getByRole("button", { name: `Leave out: ${NECESSITY_SENTENCE}` })).toBeInTheDocument();
-  });
-
-  it("still shows the coder a weakness that is not sent to the provider", () => {
+  it("says what is weak about the visit's reason, even when that is not sent to the provider", () => {
     renderPanel(undefined, { fixes: [{ ...NECESSITY, detail: UNDEFENDED, provider_detail: null }] });
-    const section = screen.getByRole("region", { name: "Medical necessity" });
-    expect(within(section).getAllByText(UNDEFENDED).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: /^Reason for Visit/ })).toHaveTextContent(UNDEFENDED);
+  });
+
+  it("sends the weakness to the provider with its sentence when the server allows it", async () => {
+    const user = renderPanel(undefined, { fixes: [NECESSITY] });
+    await user.click(screen.getByRole("radio", { name: "Message" }));
+    expect(screen.getAllByRole("listitem")[0]).toHaveTextContent(`${NECESSITY_SENTENCE}${WEAK}`);
   });
 });

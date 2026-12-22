@@ -1,6 +1,6 @@
 import type { Finding, NoteDetail } from "@/lib/api/types";
 import type { DecisionProps } from "./components/DecidableRow";
-import type { QuestionToolsProps } from "./components/QuestionTools";
+import type { RequestControls } from "./components/RequestList";
 import type { FixChoices } from "./fixChoices";
 import type { ReviewPermissions } from "./permissions";
 import type { ReviewGroups } from "./reviewList";
@@ -24,7 +24,7 @@ export interface ReviewTabProps {
   groups: ReviewGroups;
   permissions: ReviewPermissions;
   decision: DecisionProps;
-  questions: QuestionToolsProps;
+  requests: RequestControls;
   billed: BilledEditing;
   supported: SupportedAccept;
   onFocusFinding: (key: string) => void;

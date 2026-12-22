@@ -21,7 +21,7 @@ function renderCdi(detail: NoteDetail) {
     groups: reviewGroups(detail),
     permissions: reviewPermissions("coder", detail),
     decision: { editable: false, savingKey: null, currentKey: null, onChoose: vi.fn(), onPicked: vi.fn() },
-    questions: { onAsk: null, requests: {} },
+    requests: {},
     billed: { editing: false, onEditing: vi.fn(), onSaved: vi.fn() },
     supported: { toAccept: [], onAcceptAll: null, pending: false },
     onFocusFinding: vi.fn(),
@@ -93,8 +93,8 @@ describe("the CDI tab", () => {
     const read = analysis([NECESSITY_MET]) as { analysis: { cdi: Record<string, unknown> } };
     read.analysis.cdi.refinedAssessmentPlan = "1. Diabetes: [plan].";
     renderCdi(noteDetail([DIABETES, LIPIDS], read as never));
-    expect(screen.queryByRole("button", { name: /^Notes for provider education/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Suggested assessment and plan" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Notes/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Suggested Assessment and Plan" })).not.toBeInTheDocument();
   });
 
   it("lists the diagnoses documented and not billed with their Add or Skip, and how many wait for a decision", () => {
