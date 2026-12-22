@@ -45,7 +45,7 @@ line; their date is the commit that added them.
 | [0035](0035-model-spend-per-provider.md) | Model spend per practice and per provider | 2026-11-28 | amended by [0042](0042-inbox-upload-matching-queue-views-hq-page.md), [0114](0114-note-size-assignment-and-cost-alert.md) |
 | [0036](0036-review-audit-trail.md) | Review audit trail | 2026-11-28 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md) |
 | [0037](0037-multi-practice-membership.md) | One person, several practices | 2026-11-28 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md), [0089](0089-provider-accounts.md), [0140](0140-security-audit-fixes.md) |
-| [0038](0038-seven-year-retention-and-tamper-evidence.md) | Seven-year retention and tamper evidence | 2026-11-28 | amended by [0046](0046-email-intake.md), [0107](0107-batch-void-sample-presets-and-window-rows.md), [0144](0144-frontend-data-layer-review-queue-session-and-search-fixes.md) |
+| [0038](0038-seven-year-retention-and-tamper-evidence.md) | Seven-year retention and tamper evidence | 2026-11-28 | amended by [0046](0046-email-intake.md), [0107](0107-batch-void-sample-presets-and-window-rows.md), [0144](0144-frontend-data-layer-review-queue-session-and-search-fixes.md), [0165](0165-the-audit-chains-are-checked-every-day.md) |
 | [0039](0039-first-sign-in-tour.md) | A tour on first sign-in | 2026-11-28 | amended by [0041](0041-streamlined-navigation-and-first-day.md) |
 | [0040](0040-e-signatures-and-sealed-records.md) | Electronic signatures and sealed records | 2026-11-28 | current |
 | [0041](0041-streamlined-navigation-and-first-day.md) | Fewer sidebar entries and a guided first day | 2026-11-28 | amended by [0064](0064-everyone-uploads.md), [0113](0113-bulk-audit.md) |
@@ -162,6 +162,7 @@ line; their date is the commit that added them.
 | [0162](0162-no-claim-with-a-known-problem-is-approved-unopened.md) | No claim with a known problem is approved unopened | 2026-12-22 | current |
 | [0163](0163-visit-lines-and-timed-units.md) | Every visit line is judged, and timed units follow the visit and the payer | 2026-12-22 | current |
 | [0164](0164-a-test-claim-file-sends-nothing.md) | A test claim file leaves its claims ready to send | 2026-12-22 | current |
+| [0165](0165-the-audit-chains-are-checked-every-day.md) | The audit chains are checked every day against heads kept outside the database | 2026-12-22 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

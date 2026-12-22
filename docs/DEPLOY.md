@@ -809,6 +809,7 @@ Fargate tasks do not have, so it needs a credential supplier the adapter does no
 | Worker down | `RunningTaskCount` of `worker` below 1 for 3 minutes, or `QueuedAnalyses` missing for 5 minutes (missing data is breaching) |
 | Reader down | `RunningTaskCount` of `reader` below its desired count for 3 minutes |
 | Queue age | `QueuedAnalyses` (Maximum) above 0 while `RunningAnalyses` is 0 for 10 minutes, or above 100 for 30 minutes |
+| Audit chains | `BrokenAuditChains` above 0, or no check for two days |
 | Database | `CPUUtilization` above 80%, `FreeStorageSpace` below 20%, `DatabaseConnections` above 80% of the limit |
 
 ### Error tracking (Sentry)

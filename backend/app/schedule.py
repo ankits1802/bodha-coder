@@ -24,6 +24,7 @@ from app.models import utcnow
 from app.services import rule_check_runs
 from app.services.ack_polling import poll_acknowledgments
 from app.services.analysis import AnalysisDeps, recover_stale_reads
+from app.services.audit_heads import check_audit_chains
 from app.services.chart_usage import report_chart_reads
 from app.services.daily_rounds import draw_daily_rounds
 from app.services.digests import send_due_digests
@@ -73,6 +74,7 @@ INTAKE_INTERVAL_SECONDS = 60
 EHR_INTERVAL_SECONDS = 60
 EVALUATION_INTERVAL_SECONDS = 60
 SWEEP_INTERVAL_SECONDS = 86_400
+AUDIT_CHECK_INTERVAL_SECONDS = 3_600
 PASSAGE_PRUNE_INTERVAL_SECONDS = 86_400
 PASSAGE_CATCH_UP_INTERVAL_SECONDS = 300
 PASSAGE_CATCH_UP_BATCH = 200
@@ -134,6 +136,7 @@ def _shared_jobs(deps: AnalysisDeps, settings: Settings) -> list[tuple[float, st
         ),
         (EHR_INTERVAL_SECONDS, "EHR pull", lambda: poll_ehr_once(listing, OutboundHttp())),
         (SWEEP_INTERVAL_SECONDS, "orphan file sweep", lambda: sweep_files_once(listing)),
+        (AUDIT_CHECK_INTERVAL_SECONDS, "audit chain check", lambda: check_audit_chains_once(listing)),
         (PASSAGE_PRUNE_INTERVAL_SECONDS, "passage prune", prune_passages_once),
         (PASSAGE_CATCH_UP_INTERVAL_SECONDS, "passage catch-up", index_missing_passages_once),
         (RULE_RECHECK_INTERVAL_SECONDS, "project rule re-checks", reevaluate_rules_once),
@@ -206,6 +209,11 @@ async def poll_ehr_once(store: S3ListingStore, outbound: OutboundHttp) -> None:
 async def sweep_files_once(store: S3ListingStore) -> None:
     async with SessionFactory() as db:
         await sweep_orphan_files(db, store, utcnow())
+
+
+async def check_audit_chains_once(store: S3ListingStore) -> None:
+    async with SessionFactory() as db:
+        await check_audit_chains(db, store, utcnow())
 
 
 async def prune_passages_once() -> None:
