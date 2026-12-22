@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Sequence
-from dataclasses import dataclass
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,13 +22,14 @@ from app.services.file_reads import (
 )
 from app.services.note_files import page_texts
 from app.services.practice_directory import practice_lists
+from app.services.scanned_text import pages_to_scan
 
 __all__ = [
-    "ReadPages",
     "holds_several",
     "names_several",
     "needs_split",
     "read_single_notes",
+    "read_whole",
     "reads_as_several",
     "settled_digests",
 ]
@@ -37,16 +37,9 @@ __all__ = [
 SPLIT_FIRST = "holds several notes; split it or keep it as one note"
 
 
-@dataclass(frozen=True)
-class ReadPages:
-    texts: Sequence[str]
-
-    @property
-    def seen_whole(self) -> bool:
-        if len(self.texts) == 1:
-            return True
-        readable = all(len(text.strip()) >= MIN_TEXT_LAYER_CHARS for text in self.texts)
-        return readable and sum(len(text) for text in self.texts) <= FILE_TEXT_LIMIT
+def read_whole(texts: Sequence[str]) -> bool:
+    short = {number for number, text in enumerate(texts, start=1) if len(text.strip()) < MIN_TEXT_LAYER_CHARS}
+    return short <= set(pages_to_scan(texts)) and sum(len(text) for text in texts) <= FILE_TEXT_LIMIT
 
 
 def names_several(answer: FileFieldsAnswer | None, texts: Sequence[str]) -> bool:
@@ -58,7 +51,7 @@ def names_several(answer: FileFieldsAnswer | None, texts: Sequence[str]) -> bool
 
 
 def needs_split(answer: FileFieldsAnswer | None, texts: Sequence[str]) -> bool:
-    return names_several(answer, texts) or not ReadPages(texts).seen_whole
+    return names_several(answer, texts) or not read_whole(texts)
 
 
 async def settled_digests(db: AsyncSession, practice_id: str, digests: Collection[str]) -> set[str]:
