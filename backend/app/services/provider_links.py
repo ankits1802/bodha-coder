@@ -25,7 +25,7 @@ from app.models import (
 )
 from app.services.audit_guard import outside_audits, requests_outside_audits
 from app.services.audit_log import record_provider_access
-from app.services.provider_channels import EMAIL, contact_for, usable_channel
+from app.services.provider_channels import EMAIL, contact_for, masked_contact, usable_channel
 from app.services.provider_devices import DEVICE_USED, remember_device, remembered
 from app.services.provider_mail import code_email
 from app.services.rate_limits import PROVIDER_CODE_PER_PROVIDER, hit
@@ -189,7 +189,7 @@ async def send_code(db: AsyncSession, messenger: Messenger, token: str) -> str:
     else:
         await messenger.sms(provider.phone or "", body=body)
     await db.commit()
-    return _masked(contact_for(provider, channel))
+    return masked_contact(contact_for(provider, channel))
 
 
 async def verify_code(db: AsyncSession, token: str, code: str, client: Client, *, remember: bool) -> Verified:
@@ -223,7 +223,9 @@ def _code_refusal(message: ProviderMessage, code: str, now: datetime) -> str | N
 async def _link(db: AsyncSession, token: str, *, locked: bool = False) -> tuple[ProviderMessage, list[AddendumRequest]]:
     query = select(ProviderMessage).where(ProviderMessage.token_hash == digest(token))
     message = await db.scalar(query.with_for_update() if locked else query)
-    if message is None or not await provider_works_at(db, message.provider_id, message.practice_id):
+    if message is None or message.retired_at is not None:
+        raise NotFound(INVALID_LINK)
+    if not await provider_works_at(db, message.provider_id, message.practice_id):
         raise NotFound(INVALID_LINK)
     return message, await link_requests(db, message.id)
 
@@ -259,8 +261,3 @@ def _closed(request: AddendumRequest) -> ClosedRequest:
     if request.status == "cancelled":
         return ClosedRequest("cancelled", request.cancelled_at)
     return ClosedRequest("expired", request.expires_at)
-
-
-def _masked(destination: str | None) -> str:
-    value = destination or ""
-    return value[:2] + "•" * max(len(value) - 4, 3) + value[-2:]

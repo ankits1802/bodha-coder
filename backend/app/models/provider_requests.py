@@ -15,6 +15,7 @@ MESSAGE_ROLES = ("asked", "reminder", "withdrawn")
 MESSAGE_LINK = f"(via = '{VIA_LINK}') = (token_hash IS NOT NULL)"
 ONE_SENDER = "(sent_by IS NULL) = (follows_request_id IS NOT NULL)"
 DEVICE_AGENT_LENGTH = 300
+SENT_TO_LENGTH = 320
 DEVICE_ADDRESS_LENGTH = 64
 
 
@@ -69,6 +70,8 @@ class ProviderMessage(IdMixin, Base):
     code_hash: Mapped[str | None] = mapped_column(String(64))
     code_expires_at: Mapped[datetime | None] = timestamp()
     code_attempts: Mapped[int] = mapped_column(Integer, default=0)
+    sent_to: Mapped[str | None] = mapped_column(String(SENT_TO_LENGTH))
+    retired_at: Mapped[datetime | None] = timestamp()
 
 
 class ProviderMessageRequest(IdMixin, Base):

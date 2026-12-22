@@ -32,7 +32,7 @@ from app.services.audit_log import record_activity
 from app.services.billing_profile import billing_profile
 from app.services.inbox import Notice, notify
 from app.services.provider_accounts import signed_in_account
-from app.services.provider_channels import EMAIL, usable_channel
+from app.services.provider_channels import EMAIL, contact_for, masked_contact, usable_channel
 from app.services.provider_mail import (
     DAILY_SEND,
     Asker,
@@ -172,7 +172,7 @@ async def deliver_plan(db: AsyncSession, messenger: Messenger, provider: Provide
     practice = await db.get_one(Practice, provider.practice_id)
     account = await signed_in_account(db, provider)
     token = None if account is not None else random_token()
-    message = await _new_message(db, provider, plan, token)
+    message = await _new_message(db, (account, provider), plan, token)
     _link_requests(db, message, plan)
     base = get_settings().app_url
     link = f"{base}{MY_NOTES_PATH}?{PRACTICE_PARAM}={practice.id}" if token is None else f"{base}/respond#{token}"
@@ -188,7 +188,10 @@ async def deliver_plan(db: AsyncSession, messenger: Messenger, provider: Provide
     return True
 
 
-async def _new_message(db: AsyncSession, provider: Provider, plan: Plan, token: str | None) -> ProviderMessage:
+async def _new_message(
+    db: AsyncSession, people: tuple[User | None, Provider], plan: Plan, token: str | None
+) -> ProviderMessage:
+    account, provider = people
     channel = usable_channel(plan.mailed[-1].channel, name=provider.name, email=provider.email)
     message = ProviderMessage(
         practice_id=provider.practice_id,
@@ -197,6 +200,7 @@ async def _new_message(db: AsyncSession, provider: Provider, plan: Plan, token: 
         channel=channel,
         via=VIA_LINK if token is not None else VIA_ACCOUNT,
         token_hash=digest(token) if token is not None else None,
+        sent_to=masked_contact(account.email if account and channel == EMAIL else contact_for(provider, channel)),
     )
     db.add(message)
     await db.flush()

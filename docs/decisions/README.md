@@ -159,6 +159,7 @@ line; their date is the commit that added them.
 | [0151](0151-verified-total-time-may-raise-one-level.md) | A verified total time may raise a visit one level | 2026-12-17 | amended by [0152](0152-a-raise-and-the-prolonged-code-beside-it.md) |
 | [0152](0152-a-raise-and-the-prolonged-code-beside-it.md) | A raise and the prolonged code beside it | 2026-12-17 | current |
 | [0156](0156-sign-in-that-does-not-strand-people.md) | Sign-in that does not strand people: password length, new phones, emailed links, people without a practice, and sessions | 2026-12-22 | current |
+| [0157](0157-provider-contact-changes-and-who-sees-what.md) | Provider contact changes and who sees what | 2026-12-22 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

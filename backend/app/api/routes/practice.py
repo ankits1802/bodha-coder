@@ -55,6 +55,8 @@ router = APIRouter(tags=["practice"], route_class=ExactRoute)
 Admin = Annotated[Actor, Depends(require(*ADMINS))]
 Auditor = Annotated[Actor, Depends(require(*COMPLIANCE))]
 Staff = Annotated[Actor, Depends(require(*STAFF_ROLES))]
+ADMIN_ONLY = {"email": None, "phone": None}
+ADMIN_ONLY_DETAILS = {"license_number": None, "license_state": None, "dea_number": None}
 
 
 @router.get("/practice/setup", response_model=PracticeSetup)
@@ -132,7 +134,8 @@ async def providers(db: Db, actor: Staff) -> list[dict[str, Any]]:
     listed = select(Provider).where(Provider.practice_id == actor.practice_id, Provider.removed_at.is_(None))
     rows = list((await db.scalars(listed.order_by(Provider.name))).all())
     sign_ins = await provider_accounts.provider_sign_ins(db, actor.practice_id)
-    emails = await provider_accounts.other_sign_in_emails(db, rows) if actor.role in ADMINS else {}
+    sees_all = actor.role in ADMINS
+    emails = await provider_accounts.other_sign_in_emails(db, rows) if sees_all else {}
     return [
         {
             **{
@@ -154,7 +157,8 @@ async def providers(db: Db, actor: Staff) -> list[dict[str, Any]]:
                     "payer",
                 )
             },
-            "details": details_view(row.details or {}),
+            **({} if sees_all else ADMIN_ONLY),
+            "details": details_view(row.details or {}) | ({} if sees_all else ADMIN_ONLY_DETAILS),
             "sign_in": sign_ins.get(row.id),
             "sign_in_email": emails.get(row.id),
         }
@@ -163,14 +167,14 @@ async def providers(db: Db, actor: Staff) -> list[dict[str, Any]]:
 
 
 @router.post("/providers", response_model=Created)
-async def add_provider(body: ProviderBody, db: Db, actor: Admin) -> dict[str, str]:
-    provider = await practice_setup.save_provider(db, actor, body.model_dump(), provider_id=None)
+async def add_provider(body: ProviderBody, db: Db, mail: Mail, actor: Admin) -> dict[str, str]:
+    provider = await practice_setup.save_provider(db, mail, actor, body.model_dump(), provider_id=None)
     return {"id": provider.id}
 
 
 @router.put("/providers/{provider_id}", status_code=204)
-async def edit_provider(provider_id: str, body: ProviderBody, db: Db, actor: Admin) -> None:
-    await practice_setup.save_provider(db, actor, body.model_dump(), provider_id=provider_id)
+async def edit_provider(provider_id: str, body: ProviderBody, db: Db, mail: Mail, actor: Admin) -> None:
+    await practice_setup.save_provider(db, mail, actor, body.model_dump(), provider_id=provider_id)
 
 
 @router.delete("/providers/{provider_id}", response_model=ProviderRemoval)
