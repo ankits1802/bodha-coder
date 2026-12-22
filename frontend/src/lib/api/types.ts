@@ -169,6 +169,11 @@ export type PayerFlagRule = PayerFlag["rule"];
 export type PayerFlagSeverity = PayerFlag["severity"];
 
 export type FilePreview = Schemas["FilePreview"];
+export type SourceRow = Schemas["SourceRow"];
+export type SourceDetail = Schemas["SourceDetail"];
+export type ProposedNote = Schemas["ProposedNoteView"];
+export type PlacedPart = Schemas["PartBody"];
+export type PlacedParts = Schemas["PlacePartsBody"];
 export type PreviewSameVisit = Schemas["PreviewSameVisit"];
 export type MatchConfidence = Schemas["MatchConfidence"];
 export type UploadResult = Schemas["UploadResult"];

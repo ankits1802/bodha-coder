@@ -25,7 +25,12 @@ function nearAfter(current: ReadonlySet<number>, entries: IntersectionObserverEn
   return next;
 }
 
-export function useNearPages(root: RefObject<HTMLElement | null>, count: number): ReadonlySet<number> {
+interface NearOptions {
+  within?: "container" | "viewport";
+  arranged?: string;
+}
+
+export function useNearPages(root: RefObject<HTMLElement | null>, count: number, { within = "container", arranged = "" }: NearOptions = {}): ReadonlySet<number> {
   const [near, setNear] = useState<ReadonlySet<number>>(() =>
     typeof IntersectionObserver === "undefined" ? everyPage(count) : new Set([1]),
   );
@@ -33,12 +38,12 @@ export function useNearPages(root: RefObject<HTMLElement | null>, count: number)
     const container = root.current;
     if (!container || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver((entries) => setNear((current) => nearAfter(current, entries)), {
-      root: container,
+      root: within === "container" ? container : null,
       rootMargin: NEAR_MARGIN,
     });
     container.querySelectorAll(PAGE_SELECTOR).forEach((page) => observer.observe(page));
     return () => observer.disconnect();
-  }, [root, count]);
+  }, [root, count, within, arranged]);
   return near;
 }
 

@@ -12,17 +12,18 @@ export interface FolderSummary {
   check: number;
   refused: number;
   uploaded: number;
+  several: number;
   sameVisit: number;
   noCodeSet: number;
   outside: number;
 }
 
-type LeftOutKind = "refused" | "uploaded" | "sameVisit" | "noCodeSet" | "outside";
+type LeftOutKind = "refused" | "uploaded" | "several" | "sameVisit" | "noCodeSet" | "outside";
 type RowKind = "reading" | "check" | LeftOutKind | "ready";
 
 export type FolderState = { kind: "reading" } | { kind: "check" | LeftOutKind; count: number } | { kind: "ready" };
 
-const LISTED_LEFT_OUT: readonly RowKind[] = ["refused", "uploaded", "sameVisit", "noCodeSet"];
+const LISTED_LEFT_OUT: readonly RowKind[] = ["several", "refused", "uploaded", "sameVisit", "noCodeSet"];
 
 export function folderOf(file: File): string {
   const path = (file as { webkitRelativePath?: string }).webkitRelativePath ?? "";
@@ -50,6 +51,7 @@ function rowKind(entry: UploadEntry, codes: readonly string[] | null): RowKind {
   const status = entryStatus(entry);
   if (entry.pageOne === "reading") return "reading";
   if (status === "refused") return "refused";
+  if (status === "several") return "several";
   if (!inCodes(entry, codes)) return "outside";
   if (status === "uploaded" || status === "duplicate") return "uploaded";
   if (status === "sameVisit" || status === "noCodeSet") return status;
@@ -65,7 +67,7 @@ export function toCheck(entries: UploadEntry[], codes: readonly string[] | null)
 }
 
 function emptySummary(name: string): FolderSummary {
-  return { name, notes: 0, reading: 0, check: 0, refused: 0, uploaded: 0, sameVisit: 0, noCodeSet: 0, outside: 0 };
+  return { name, notes: 0, reading: 0, check: 0, refused: 0, uploaded: 0, several: 0, sameVisit: 0, noCodeSet: 0, outside: 0 };
 }
 
 function counted(summary: FolderSummary, entry: UploadEntry, codes: readonly string[] | null): FolderSummary {
@@ -90,6 +92,7 @@ export function folderSummaries(entries: UploadEntry[], codes: readonly string[]
 export function folderState(summary: FolderSummary): FolderState {
   if (summary.reading > 0) return { kind: "reading" };
   if (summary.check > 0) return { kind: "check", count: summary.check };
+  if (summary.several > 0) return { kind: "several", count: summary.several };
   if (summary.refused > 0) return { kind: "refused", count: summary.refused };
   if (summary.uploaded > 0) return { kind: "uploaded", count: summary.uploaded };
   if (summary.sameVisit > 0) return { kind: "sameVisit", count: summary.sameVisit };
@@ -103,6 +106,7 @@ export const FOLDER_TONES: Record<FolderState["kind"], StatusTone> = {
   check: "warn",
   refused: "bad",
   uploaded: "warn",
+  several: "warn",
   sameVisit: "warn",
   noCodeSet: "bad",
   outside: "neutral",
@@ -118,10 +122,11 @@ export function leftOutTotals(summaries: readonly FolderSummary[]): Omit<FolderS
     (total, summary) => ({
       refused: total.refused + summary.refused,
       uploaded: total.uploaded + summary.uploaded,
+      several: total.several + summary.several,
       sameVisit: total.sameVisit + summary.sameVisit,
       noCodeSet: total.noCodeSet + summary.noCodeSet,
       outside: total.outside + summary.outside,
     }),
-    { refused: 0, uploaded: 0, sameVisit: 0, noCodeSet: 0, outside: 0 },
+    { refused: 0, uploaded: 0, several: 0, sameVisit: 0, noCodeSet: 0, outside: 0 },
   );
 }

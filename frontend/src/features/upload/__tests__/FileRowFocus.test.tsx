@@ -37,6 +37,7 @@ function Acting({ initial, listed = () => true }: { initial: UploadEntry[]; list
       onPlace={vi.fn()}
       onPayer={vi.fn()}
       onConfirm={(id) => edit(id, confirmed)}
+      onSplit={vi.fn()}
       onConfirmAll={vi.fn()}
       onRemove={(id) => setEntries((all) => all.filter((entry) => entry.id !== id))}
     />

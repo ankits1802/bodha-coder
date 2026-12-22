@@ -101,6 +101,7 @@ export const EHR_TEXT = {
     accepted: "Accepted",
     duplicate: "Already uploaded",
     refused: "Refused",
+    held: "Held to split",
   } satisfies Record<EhrDocument["outcome"], string>,
   documentReasons: {
     not_final: "Not final in the EHR",

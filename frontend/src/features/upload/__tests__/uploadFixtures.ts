@@ -15,6 +15,7 @@ export function filePreview(change: Partial<FilePreview> = {}): FilePreview {
     code_set_gap: null,
     place_code: null,
     place_read: false,
+    needs_split: false,
     patient_name: null,
     confidence: { provider: 0, service_date: 0, place: 0, patient: 0 },
     overall: 0,

@@ -20,6 +20,7 @@ export function runSummary(run: EhrPullRun): string {
 
 export function documentTone(document: EhrDocument): StatusTone {
   if (document.outcome === "refused") return "bad";
+  if (document.outcome === "held") return "warn";
   return document.outcome === "duplicate" ? "neutral" : "ok";
 }
 

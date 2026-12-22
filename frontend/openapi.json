@@ -16690,6 +16690,7 @@
             "anyOf": [
               {
                 "enum": [
+                  "already_uploaded",
                   "same_visit",
                   "not_this_provider",
                   "outside_codes",

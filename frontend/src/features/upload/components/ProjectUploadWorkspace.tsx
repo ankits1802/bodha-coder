@@ -5,8 +5,12 @@ import { flushSync } from "react-dom";
 import { useLeaveGuard } from "@/components/shared/leave-guard/useLeaveGuard";
 import { useDroppedFiles } from "@/components/shared/upload-drop/droppedFiles";
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import type { PickerConfig } from "@/lib/api/types";
 import { PROJECT_UPLOAD_TEXT } from "../projectStrings";
+import { FilesToSplit } from "../split/FilesToSplit";
+import { SplitView } from "../split/SplitView";
+import { useFileSplit } from "../split/useFileSplit";
 import { UPLOAD_TEXT } from "../strings";
 import type { References, UploadEntry } from "../uploadEntries";
 import { useGoogleDrive } from "../useGoogleDrive";
@@ -59,6 +63,11 @@ export function ProjectUploadWorkspace({ references, maxFileMb, picker, scope, c
     return scope.id ?? (await prepare?.()) ?? null;
   }
 
+  const splitting = useFileSplit(files, scope.id, async () => {
+    const id = await projectOf();
+    return id ? { id } : null;
+  });
+
   async function start(): Promise<void> {
     const projectId = await upload.start(projectOf);
     if (projectId) onDone(projectId);
@@ -70,9 +79,12 @@ export function ProjectUploadWorkspace({ references, maxFileMb, picker, scope, c
 
   if (upload.done) return <ProjectDone done={upload.done} onOpen={onDone} />;
   if (sending.progress) return <UploadProgress progress={sending.progress} />;
+  if (splitting.open) return <SplitView key={splitting.open} sourceId={splitting.open} onReady={splitting.ready} onClose={splitting.close} />;
   return (
     <>
       {children}
+      {scope.id ? <FilesToSplit files={splitting.waiting} onOpen={splitting.show} /> : null}
+      {splitting.error ? <InlineAlert tone="bad">{splitting.error}</InlineAlert> : null}
       <ProjectFiles entries={files.entries} codes={codes} onFiles={addFiles} drive={drive} />
       <SkippedFiles names={files.skipped} />
       <DriveStatus drive={drive} />
@@ -89,6 +101,7 @@ export function ProjectUploadWorkspace({ references, maxFileMb, picker, scope, c
             onPlace={files.place}
             onPayer={files.choosePayer}
             onConfirm={files.confirm}
+            onSplit={splitting.split}
             onConfirmAll={files.confirmAll}
             onRemove={files.remove}
           />

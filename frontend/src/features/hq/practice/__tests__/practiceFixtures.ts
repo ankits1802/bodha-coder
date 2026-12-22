@@ -94,6 +94,7 @@ export const QUIET_SPEND: HqExpenditure = {
   other_calls: {
     rule_drafts: { calls: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0, unpriced_calls: 0 },
     evaluations: { calls: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0, unpriced_calls: 0 },
+    file_splits: { calls: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0, unpriced_calls: 0 },
   },
   costly: { threshold_usd: 0.2, total: 0, items: [] },
 };

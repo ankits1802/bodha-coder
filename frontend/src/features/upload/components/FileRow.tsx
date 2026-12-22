@@ -3,6 +3,8 @@ import { Td, Tr } from "@/components/ui/Table";
 import { notePath } from "@/lib/paths";
 import { canReach } from "@/lib/roles";
 import { useSession } from "@/lib/session/useSession";
+import { pageRuns } from "../split/splitPages";
+import { SPLIT_TEXT } from "../split/strings";
 import { UPLOAD_TEXT } from "../strings";
 import { entryStatus, isLeftOut, sameVisitOf, type EntryEdit, type EntryStatus, type Placement, type References, type UploadEntry } from "../uploadEntries";
 import { FilePayerSelect } from "./FilePayerSelect";
@@ -15,6 +17,7 @@ export interface FileRowActions {
   onPlace: (id: string, change: Partial<Placement>) => void;
   onPayer: (id: string, payerId: string) => void;
   onConfirm: (id: string) => void;
+  onSplit: (id: string) => void;
   onRemove: (id: string) => void;
 }
 
@@ -74,8 +77,13 @@ function PlacedCells({ entry, status, references, onPlace, onPayer, onUpdate }: 
   );
 }
 
+function captionOf(entry: UploadEntry): string {
+  const { part } = entry;
+  return part ? SPLIT_TEXT.row.partOf(pageRuns(part.pages), part.pages.length, part.original) : entry.file.name;
+}
+
 export function FileRow(props: FileRowProps) {
-  const { entry, onUpdate, onConfirm, onRemove } = props;
+  const { entry, onUpdate, onConfirm, onSplit, onRemove } = props;
   const words = UPLOAD_TEXT.row;
   const status = entryStatus(entry);
   return (
@@ -84,7 +92,7 @@ export function FileRow(props: FileRowProps) {
         <span className={`block font-medium break-words ${entry.patientName ? "" : "text-secondary"}`}>
           {entry.patientName ?? words.readFromNote}
         </span>
-        <span className="mt-0.5 block text-caption wrap-anywhere text-tertiary">{entry.file.name}</span>
+        <span className="mt-0.5 block text-caption wrap-anywhere text-tertiary">{captionOf(entry)}</span>
       </Td>
       {isLeftOut(status) && !EDITABLE_LEFT_OUT.includes(status) ? <LeftOutCell entry={entry} status={status} /> : <PlacedCells {...props} status={status} />}
       <FileStatusCell
@@ -92,6 +100,7 @@ export function FileRow(props: FileRowProps) {
         onKeep={(id) => onUpdate(id, { keep: true })}
         onUploadAnyway={(id) => onUpdate(id, { uploadAnyway: true })}
         onConfirm={onConfirm}
+        onSplit={onSplit}
         onRemove={onRemove}
       />
     </Tr>

@@ -57,7 +57,7 @@ describe("useUploadSending", () => {
     let outcome: SendOutcome = { complete: true, sent: null, refused: [] };
 
     await act(async () => {
-      outcome = await result.current.send(VISIT, DAY, "project-1");
+      outcome = await result.current.send(VISIT, DAY, { projectId: "project-1" });
     });
 
     expect([outcome.complete, outcome.sent?.accepted.length, result.current.closed]).toEqual([false, 25, true]);

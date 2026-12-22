@@ -6,9 +6,18 @@ import type { PayerSource } from "./uploadPayers";
 
 export type PageOne = "reading" | "read" | "unread" | "refused";
 
+export interface SplitPart {
+  id: string;
+  sourceId: string;
+  original: string;
+  pages: readonly number[];
+}
+
 export interface UploadEntry {
   id: string;
   file: File;
+  part: SplitPart | null;
+  needsSplit: boolean;
   patientName: string | null;
   billed: string | null;
   noteCode: string | null;
@@ -47,7 +56,7 @@ export type Placement = Pick<UploadEntry, "providerId" | "serviceDate" | "placeC
 export type PlacementField = keyof Placement;
 export type EntryField = PlacementField | "billed";
 export type EntryEdit = Partial<Pick<UploadEntry, "billed" | "visitType" | "keep" | "uploadAnyway">>;
-export type EntryStatus = "ready" | "check" | "fix" | "duplicate" | "uploaded" | "sameVisit" | "refused" | "noCodeSet" | "noCodes";
+export type EntryStatus = "ready" | "check" | "fix" | "duplicate" | "uploaded" | "several" | "sameVisit" | "refused" | "noCodeSet" | "noCodes";
 
 export interface References {
   providers: Provider[];
@@ -64,12 +73,14 @@ export interface Blockers {
 
 export const PLACEMENT_FIELDS: readonly PlacementField[] = ["providerId", "serviceDate", "placeCode"];
 
-const LEFT_OUT: readonly EntryStatus[] = ["duplicate", "uploaded", "sameVisit", "refused", "noCodeSet"];
+const LEFT_OUT: readonly EntryStatus[] = ["duplicate", "uploaded", "several", "sameVisit", "refused", "noCodeSet"];
 
 export function newEntry(file: File, id: string): UploadEntry {
   return {
     id,
     file,
+    part: null,
+    needsSplit: false,
     patientName: null,
     billed: null,
     noteCode: null,
@@ -109,7 +120,7 @@ export function isStated(entry: UploadEntry, field: PlacementField): boolean {
 export function withDuplicates(entries: UploadEntry[]): UploadEntry[] {
   const seen = new Set<string>();
   return entries.map((entry) => {
-    const signature = `${entry.file.name}|${entry.file.size}`;
+    const signature = entry.part?.id ?? `${entry.file.name}|${entry.file.size}`;
     const duplicate = seen.has(signature);
     seen.add(signature);
     return duplicate === entry.duplicate ? entry : { ...entry, duplicate, keep: duplicate && entry.keep };
@@ -165,6 +176,7 @@ export function sameVisitOf(entry: UploadEntry): PreviewSameVisit | null {
 
 export function entryStatus(entry: UploadEntry): EntryStatus {
   if (entry.pageOne === "refused") return "refused";
+  if (entry.needsSplit) return entry.serverDuplicate ? "uploaded" : "several";
   if (entry.codeSetGap?.serviceDate === entry.serviceDate) return "noCodeSet";
   if (entry.duplicate && !entry.keep) return "duplicate";
   if (entry.serverDuplicate) return "uploaded";
@@ -201,8 +213,8 @@ export function canStartUpload(entries: UploadEntry[]): boolean {
   return included.length > 0 && included.every(isReady);
 }
 
-export function uploadDetails(entries: UploadEntry[]): FileDetail[] {
-  return includedEntries(entries).map((entry) => ({
+export function uploadDetail(entry: UploadEntry): FileDetail {
+  return {
     billed: entry.billed === null ? null : entry.billed.trim(),
     visit_type: entry.visitType,
     provider_id: entry.providerId,
@@ -210,7 +222,11 @@ export function uploadDetails(entries: UploadEntry[]): FileDetail[] {
     place_code: entry.placeCode,
     payer: entry.payerId || null,
     upload_anyway: entry.uploadAnyway,
-  }));
+  };
+}
+
+export function uploadDetails(entries: UploadEntry[]): FileDetail[] {
+  return includedEntries(entries).map(uploadDetail);
 }
 
 export function makeUploadForm(visitType: string, entries: UploadEntry[], run: string | null = null, projectId: string | null = null): FormData {
@@ -219,7 +235,7 @@ export function makeUploadForm(visitType: string, entries: UploadEntry[], run: s
 }
 
 export function countByStatus(entries: UploadEntry[]): Record<EntryStatus, number> {
-  const counts: Record<EntryStatus, number> = { ready: 0, check: 0, fix: 0, duplicate: 0, uploaded: 0, sameVisit: 0, refused: 0, noCodeSet: 0, noCodes: 0 };
+  const counts: Record<EntryStatus, number> = { ready: 0, check: 0, fix: 0, duplicate: 0, uploaded: 0, several: 0, sameVisit: 0, refused: 0, noCodeSet: 0, noCodes: 0 };
   for (const entry of entries) counts[entryStatus(entry)] += 1;
   return counts;
 }

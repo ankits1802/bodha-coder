@@ -26,6 +26,7 @@ export function FileSummary({ entries, reading, onConfirmAll }: FileSummaryProps
       {counts.fix > 0 ? <StatusDot tone="bad">{words.fix(counts.fix)}</StatusDot> : null}
       {counts.duplicate > 0 ? <StatusDot tone="warn">{words.duplicate(counts.duplicate)}</StatusDot> : null}
       {counts.uploaded > 0 ? <StatusDot tone="warn">{words.uploaded(counts.uploaded)}</StatusDot> : null}
+      {counts.several > 0 ? <StatusDot tone="warn">{words.several(counts.several)}</StatusDot> : null}
       {counts.sameVisit > 0 ? <StatusDot tone="warn">{words.sameVisit(counts.sameVisit)}</StatusDot> : null}
       {counts.refused > 0 ? <StatusDot tone="bad">{words.refused(counts.refused)}</StatusDot> : null}
       {counts.noCodeSet > 0 ? <StatusDot tone="bad">{words.noCodeSet(counts.noCodeSet)}</StatusDot> : null}

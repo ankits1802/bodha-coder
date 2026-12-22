@@ -22,7 +22,7 @@ function row(index: number, billed = "99213"): UploadEntry {
   return { ...newEntry(file, `file-${index}`), providerId: "prov-1", serviceDate: "2026-11-25", placeCode: "11", billed, pageOne: "read" };
 }
 
-const ACTIONS = { onUpdate: vi.fn(), onPlace: vi.fn(), onPayer: vi.fn(), onConfirm: vi.fn(), onRemove: vi.fn(), onConfirmAll: vi.fn() };
+const ACTIONS = { onUpdate: vi.fn(), onPlace: vi.fn(), onPayer: vi.fn(), onConfirm: vi.fn(), onSplit: vi.fn(), onRemove: vi.fn(), onConfirmAll: vi.fn() };
 
 function Paged({ entries }: { entries: UploadEntry[] }) {
   const [page, setPage] = useState(0);

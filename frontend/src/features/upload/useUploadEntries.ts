@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { previewParts } from "@/lib/api/sources";
+import type { SourceDetail } from "@/lib/api/types";
 import { previewFiles } from "@/lib/api/uploads";
 import { isNoteFile } from "@/lib/noteFiles";
 import { reportWorking } from "@/lib/session/idle";
 import { previewInChunks, type PageOneOutcome, type ReadPageOne } from "./previewChunks";
+import { openParts } from "./split/partEntries";
 import { withCodeSetGap } from "./uploadCodeSets";
 import { startingEntry, withBatchDefaults } from "./uploadDefaults";
 import { afterPageOne, confirmed, edited, pinnedProvider, placed } from "./uploadEdits";
@@ -27,6 +30,7 @@ export interface UploadEntries {
   reading: number;
   unread: number;
   addFiles: (files: File[]) => Promise<void>;
+  addParts: (source: SourceDetail) => Promise<void>;
   update: (id: string, change: EntryEdit) => void;
   place: (id: string, change: Partial<Placement>) => void;
   placeAll: (change: Partial<Placement>) => void;
@@ -115,13 +119,29 @@ export function useUploadEntries(references: References, maxFileMb: number, proj
       sequence.current += 1;
       return refusedForSize(startingEntry(file, `file-${sequence.current}`, references), maxFileMb);
     });
+    await readAdded(added, pageOneOf(project));
+  }
+
+  async function addParts(source: SourceDetail): Promise<void> {
+    const listed = new Set(entries.map((entry) => entry.part?.id));
+    const fresh = openParts(source).filter(({ part }) => !listed.has(part.id));
+    if (fresh.length === 0) return;
+    const partIds = new Map(fresh.map(({ file, part }) => [file, part.id]));
+    const added = fresh.map(({ file, part }) => {
+      sequence.current += 1;
+      return { ...startingEntry(file, `file-${sequence.current}`, references), part };
+    });
+    await readAdded(added, (files, signal) => previewParts(source.id, files.map((file) => partIds.get(file) ?? ""), signal));
+  }
+
+  async function readAdded(added: UploadEntry[], read: ReadPageOne): Promise<void> {
     const ids = new Map(added.map((entry) => [entry.file, entry.id]));
     const sendable = added.filter((entry) => entry.pageOne !== "refused").map((entry) => entry.file);
     setEntries((current) => withDuplicates([...current, ...added]));
     if (sendable.length === 0) return;
     reads.current ??= new AbortController();
     const keeps = (file: File) => !removed.current.has(ids.get(file) ?? "");
-    await previewInChunks(sendable, pageOneOf(project), (chunk, outcome) => pageOneRead(ids, chunk, outcome), { signal: reads.current.signal, keeps });
+    await previewInChunks(sendable, read, (chunk, outcome) => pageOneRead(ids, chunk, outcome), { signal: reads.current.signal, keeps });
   }
 
   function edit(id: string, change: (entry: UploadEntry) => UploadEntry): void {
@@ -146,6 +166,7 @@ export function useUploadEntries(references: References, maxFileMb: number, proj
     reading: countOnPageOne(entries, "reading"),
     unread: countOnPageOne(entries, "unread"),
     addFiles,
+    addParts,
     update: (id, change) => edit(id, (entry) => edited(entry, change)),
     place: (id, change) => edit(id, (entry) => placed(entry, change, references)),
     placeAll: (change) => setEntries((current) => current.map((entry) => placed(entry, change, references))),

@@ -487,8 +487,8 @@ export const HQ_TEXT = {
       `${count} without a price${models.length > 0 ? ` · ${models.join(", ")}` : ""}`,
     fileReads: (cost: string, reads: number) =>
       `${cost} more reading ${reads === 1 ? "1 uploaded file" : `${formatCount(reads)} uploaded files`}`,
-    otherCalls: (cost: string, drafts: number, cases: number) =>
-      `${cost} more on ${[counted(drafts, "rule draft"), counted(cases, "evaluation case")].filter(Boolean).join(" and ")}`,
+    otherCalls: (cost: string, drafts: number, cases: number, splits: number) =>
+      `${cost} more on ${[counted(drafts, "rule draft"), counted(cases, "evaluation case"), counted(splits, "file split")].filter(Boolean).join(", ")}`,
     tableLabel: "Spend by practice and provider",
     work: {
       label: "Spend by work",

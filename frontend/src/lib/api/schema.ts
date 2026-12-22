@@ -7762,7 +7762,7 @@ export interface components {
         };
         PartBody: {
             billed?: string | null;
-            leave_out?: ("same_visit" | "not_this_provider" | "outside_codes" | "removed") | null;
+            leave_out?: ("already_uploaded" | "same_visit" | "not_this_provider" | "outside_codes" | "removed") | null;
             part_id: string;
             payer?: string | null;
             place_code?: string | null;

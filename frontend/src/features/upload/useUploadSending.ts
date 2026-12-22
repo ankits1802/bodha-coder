@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ApiError, messageOf } from "@/lib/api/errors";
+import { placeParts } from "@/lib/api/sources";
 import type { UploadResult } from "@/lib/api/types";
 import { uploadNotes } from "@/lib/api/uploads";
 import { practiceDay } from "@/lib/dates";
 import { reportWorking } from "@/lib/session/idle";
 import { useSession } from "@/lib/session/useSession";
-import type { UploadEntry } from "./uploadEntries";
+import { leftOutParts } from "./split/partEntries";
+import { includedEntries, type UploadEntry } from "./uploadEntries";
 import type { RefusedFile } from "./uploadLimits";
 import { mergedResult, runOn, sendInChunks, sendingTotal, type SendRun } from "./uploadSending";
 
@@ -24,12 +26,17 @@ export interface SendOutcome {
   refused: RefusedFile[];
 }
 
+export interface SendOptions {
+  projectId?: string | null;
+  listed?: UploadEntry[];
+}
+
 export interface UploadSending {
   progress: SendProgress | null;
   sent: UploadResult | null;
   error: string | null;
   closed: boolean;
-  send: (visitType: string, entries: UploadEntry[], projectId?: string | null) => Promise<SendOutcome>;
+  send: (visitType: string, entries: UploadEntry[], options?: SendOptions) => Promise<SendOutcome>;
   clear: () => void;
 }
 
@@ -55,7 +62,7 @@ export function useUploadSending(onSent: (ids: Set<string>) => void, onRefused: 
     onSent(new Set(chunk.map((entry) => entry.id)));
   }
 
-  async function send(visitType: string, entries: UploadEntry[], projectId: string | null = null): Promise<SendOutcome> {
+  async function send(visitType: string, entries: UploadEntry[], { projectId = null, listed = entries }: SendOptions = {}): Promise<SendOutcome> {
     const current = runOn(run.current, practiceDay(new Date(), zone), () => crypto.randomUUID());
     if (current !== run.current) {
       total.current = null;
@@ -75,8 +82,9 @@ export function useUploadSending(onSent: (ids: Set<string>) => void, onRefused: 
       onRefused(entry.id, reason);
     };
     try {
-      const sender = { upload: uploadNotes, run: current.id, projectId, signal: controller.signal, onSent: onChunk, onRefused: onLeftOut };
+      const sender = { upload: uploadNotes, place: placeParts, run: current.id, projectId, signal: controller.signal, onSent: onChunk, onRefused: onLeftOut };
       await sendInChunks(visitType, entries, sender);
+      for (const { sourceId, parts } of leftOutParts(listed, includedEntries(entries))) await placeParts(sourceId, { parts, visit_type: visitType });
       run.current = null;
       return { complete: true, sent: total.current, refused: refusals.current };
     } catch (caught) {

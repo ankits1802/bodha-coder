@@ -28,7 +28,7 @@ const GUESSED = row("b.pdf", { placeCode: "31", guessed: ["placeCode"], toCheck:
 const BAD_CODE = row("c.pdf", { billed: "9921" });
 
 function renderScreen(entries: UploadEntry[]) {
-  const actions = { onUpdate: vi.fn(), onPlace: vi.fn(), onPayer: vi.fn(), onConfirm: vi.fn(), onRemove: vi.fn(), onConfirmAll: vi.fn() };
+  const actions = { onUpdate: vi.fn(), onPlace: vi.fn(), onPayer: vi.fn(), onConfirm: vi.fn(), onSplit: vi.fn(), onRemove: vi.fn(), onConfirmAll: vi.fn() };
   render(
     <>
       <FileTable entries={entries} references={REFERENCES} reading={0} page={0} onPage={vi.fn()} {...actions} />

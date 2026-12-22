@@ -1,6 +1,7 @@
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot";
 import { Td } from "@/components/ui/Table";
 import { TextButton } from "@/components/ui/TextButton";
+import { SPLIT_TEXT } from "../split/strings";
 import { UPLOAD_TEXT } from "../strings";
 import { entryStatus, needsConfirm, type EntryStatus, type UploadEntry } from "../uploadEntries";
 
@@ -10,6 +11,7 @@ const TONES: Record<EntryStatus, StatusTone> = {
   fix: "bad",
   duplicate: "warn",
   uploaded: "warn",
+  several: "warn",
   sameVisit: "warn",
   refused: "bad",
   noCodeSet: "bad",
@@ -19,12 +21,13 @@ const TONES: Record<EntryStatus, StatusTone> = {
 interface FileStatusCellProps {
   entry: UploadEntry;
   onKeep: (id: string) => void;
+  onSplit: (id: string) => void;
   onUploadAnyway: (id: string) => void;
   onConfirm: (id: string) => void;
   onRemove: (id: string) => void;
 }
 
-export function FileStatusCell({ entry, onKeep, onUploadAnyway, onConfirm, onRemove }: FileStatusCellProps) {
+export function FileStatusCell({ entry, onKeep, onSplit, onUploadAnyway, onConfirm, onRemove }: FileStatusCellProps) {
   const words = UPLOAD_TEXT.row;
   const status = entryStatus(entry);
   const confirmable = (status === "check" || status === "fix") && needsConfirm(entry);
@@ -37,6 +40,11 @@ export function FileStatusCell({ entry, onKeep, onUploadAnyway, onConfirm, onRem
           {status === "duplicate" ? (
             <TextButton className="text-subhead" data-row-action="" aria-label={words.keepLabel(entry.file.name)} onClick={() => onKeep(entry.id)}>
               {words.keep}
+            </TextButton>
+          ) : null}
+          {status === "several" ? (
+            <TextButton className="text-subhead" data-row-action="" aria-label={SPLIT_TEXT.row.splitLabel(entry.file.name)} onClick={() => onSplit(entry.id)}>
+              {SPLIT_TEXT.row.split}
             </TextButton>
           ) : null}
           {status === "sameVisit" ? (

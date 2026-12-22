@@ -7,6 +7,9 @@ import { useDroppedFiles } from "@/components/shared/upload-drop/droppedFiles";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import type { PickerConfig, UploadResult } from "@/lib/api/types";
 import { VISIT_TYPES } from "@/lib/labels";
+import { FilesToSplit } from "../split/FilesToSplit";
+import { SplitView } from "../split/SplitView";
+import { useFileSplit } from "../split/useFileSplit";
 import { UPLOAD_TEXT } from "../strings";
 import { canStartUpload, includedEntries, type References, type UploadEntry } from "../uploadEntries";
 import { refusedFiles } from "../uploadLimits";
@@ -35,6 +38,7 @@ export function UploadWorkspace({ references, maxFileMb, picker, onUploaded }: U
   const [page, setPage] = useState(0);
   const files = useUploadEntries(references, maxFileMb);
   const sending = useUploadSending(files.removeSent, files.refuse);
+  const splitting = useFileSplit(files, null);
   const included = includedEntries(files.entries);
 
   function more(): void {
@@ -67,9 +71,12 @@ export function UploadWorkspace({ references, maxFileMb, picker, onUploaded }: U
 
   if (result) return <UploadDone result={result} refused={refusedFiles(files.entries)} onMore={more} />;
   if (sending.progress) return <UploadProgress progress={sending.progress} />;
+  if (splitting.open) return <SplitView key={splitting.open} sourceId={splitting.open} onReady={splitting.ready} onClose={splitting.close} />;
+  const toSplit = <FilesToSplit files={splitting.waiting} onOpen={splitting.show} />;
   if (files.entries.length === 0) {
     return (
       <>
+        {toSplit}
         <SkippedFiles names={files.skipped} />
         <DriveStatus drive={drive} />
         <DropZone onFiles={addFiles} drive={drive} />
@@ -79,6 +86,8 @@ export function UploadWorkspace({ references, maxFileMb, picker, onUploaded }: U
 
   return (
     <>
+      {toSplit}
+      {splitting.error ? <InlineAlert tone="bad">{splitting.error}</InlineAlert> : null}
       <PlanPanel
         entries={files.entries}
         references={references}
@@ -100,6 +109,7 @@ export function UploadWorkspace({ references, maxFileMb, picker, onUploaded }: U
         onPlace={files.place}
         onPayer={files.choosePayer}
         onConfirm={files.confirm}
+        onSplit={splitting.split}
         onConfirmAll={files.confirmAll}
         onRemove={files.remove}
       />

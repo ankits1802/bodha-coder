@@ -66,6 +66,7 @@ export const EMAIL_INTAKE_TEXT = {
   nothingReceived: "Nothing received yet",
   testMessage: "Test",
   accepted: (count: number) => (count === 1 ? "Accepted 1 file" : `Accepted ${count} files`),
+  held: (count: number) => (count === 1 ? "1 file to split" : `${count} files to split`),
   alsoRefused: (count: number) => (count === 1 ? "1 file refused" : `${count} files refused`),
   unknownSender: "Unknown sender",
   openNote: "Open note",

@@ -72,7 +72,7 @@ describe("the same visit in the file table", () => {
 
   it("names the earlier note without a link for a viewer, who cannot open notes", () => {
     setSession({ access_token: "token", user: { ...CODER, role: "viewer" } });
-    const actions = { onUpdate: vi.fn(), onPlace: vi.fn(), onPayer: vi.fn(), onConfirm: vi.fn(), onRemove: vi.fn(), onConfirmAll: vi.fn() };
+    const actions = { onUpdate: vi.fn(), onPlace: vi.fn(), onPayer: vi.fn(), onConfirm: vi.fn(), onSplit: vi.fn(), onRemove: vi.fn(), onConfirmAll: vi.fn() };
     render(<FileTable entries={[rescan()]} references={REFERENCES} reading={0} page={0} onPage={vi.fn()} {...actions} />);
 
     expect(screen.getByText("visit.pdf")).toBeInTheDocument();
@@ -81,7 +81,7 @@ describe("the same visit in the file table", () => {
 
   it("names the earlier note with a link and offers Upload anyway", async () => {
     const onUpdate = vi.fn();
-    const actions = { onUpdate, onPlace: vi.fn(), onPayer: vi.fn(), onConfirm: vi.fn(), onRemove: vi.fn(), onConfirmAll: vi.fn() };
+    const actions = { onUpdate, onPlace: vi.fn(), onPayer: vi.fn(), onConfirm: vi.fn(), onSplit: vi.fn(), onRemove: vi.fn(), onConfirmAll: vi.fn() };
     render(<FileTable entries={[rescan()]} references={REFERENCES} reading={0} page={0} onPage={vi.fn()} {...actions} />);
 
     const line = screen.getByText("rescan.pdf").closest("tr");
@@ -99,7 +99,7 @@ describe("the same visit in the file table", () => {
   });
 
   it("names no note when only a flag says it is the same visit", () => {
-    const actions = { onUpdate: vi.fn(), onPlace: vi.fn(), onPayer: vi.fn(), onConfirm: vi.fn(), onRemove: vi.fn(), onConfirmAll: vi.fn() };
+    const actions = { onUpdate: vi.fn(), onPlace: vi.fn(), onPayer: vi.fn(), onConfirm: vi.fn(), onSplit: vi.fn(), onRemove: vi.fn(), onConfirmAll: vi.fn() };
     render(<FileTable entries={[rescan({ sameVisits: [FLAG_ONLY] })]} references={REFERENCES} reading={0} page={0} onPage={vi.fn()} {...actions} />);
 
     const line = screen.getByText("rescan.pdf").closest("tr");

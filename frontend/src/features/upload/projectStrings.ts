@@ -46,6 +46,7 @@ export const PROJECT_UPLOAD_TEXT = {
       check: (count: number) => `${formatCount(count)} to check`,
       refused: (count: number) => `${formatCount(count)} too large or unreadable`,
       uploaded: (count: number) => `${formatCount(count)} already uploaded`,
+      several: (count: number) => `${formatCount(count)} to split`,
       sameVisit: (count: number) => (count === 1 ? "1 same visit" : `${formatCount(count)} same visits`),
       noCodeSet: (count: number) => `${formatCount(count)} without a code set`,
       outside: (count: number) => `${formatCount(count)} outside the codes`,

@@ -26,8 +26,8 @@ describe("SpendStats", () => {
   it("names what drafting rules and re-reading evaluation cases cost under the model cost", () => {
     const drafts = { ...NO_CALLS, calls: 3, input_tokens: 6_000, output_tokens: 1_500, cost_usd: 0.02 };
     const evaluations = { ...NO_CALLS, calls: 1, input_tokens: 40_000, output_tokens: 4_000, cost_usd: 0.06 };
-    render(<SpendStats report={{ ...PRICED, file_reads: { ...PRICED.file_reads, reads: 0 }, other_calls: { rule_drafts: drafts, evaluations } }} />);
-    expect(within(costCell()).getByText("$0.08 more on 3 rule drafts and 1 evaluation case")).toBeInTheDocument();
+    render(<SpendStats report={{ ...PRICED, file_reads: { ...PRICED.file_reads, reads: 0 }, other_calls: { rule_drafts: drafts, evaluations, file_splits: { ...NO_CALLS, calls: 2, cost_usd: 0.04 } } }} />);
+    expect(within(costCell()).getByText("$0.12 more on 3 rule drafts, 1 evaluation case, 2 file splits")).toBeInTheDocument();
   });
 
   it("adds no note when no file was read and every analysis has a price", () => {

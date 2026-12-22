@@ -22,6 +22,7 @@ const READ: FilePreview = {
   cpt: "99213",
   note_code: null,
   duplicate: false,
+  needs_split: false,
   same_visits: [],
   provider_id: "prov-1",
   service_date: "2026-11-24",

@@ -9,9 +9,9 @@ export function SpendStats({ report }: { report: HqExpenditure }) {
   const { totals, file_reads: reads, other_calls: others } = report;
   const unpriced = totals.unpriced_analyses > 0 ? words.unpriced(totals.unpriced_analyses, report.unpriced_models) : undefined;
   const fileReads = reads.reads > 0 ? words.fileReads(formatMoney(reads.cost_usd), reads.reads) : undefined;
-  const { rule_drafts: drafts, evaluations } = others;
-  const otherCost = formatMoney(drafts.cost_usd + evaluations.cost_usd);
-  const otherCalls = drafts.calls + evaluations.calls > 0 ? words.otherCalls(otherCost, drafts.calls, evaluations.calls) : undefined;
+  const { rule_drafts: drafts, evaluations, file_splits: splits } = others;
+  const otherCost = formatMoney(drafts.cost_usd + evaluations.cost_usd + splits.cost_usd);
+  const otherCalls = drafts.calls + evaluations.calls + splits.calls > 0 ? words.otherCalls(otherCost, drafts.calls, evaluations.calls, splits.calls) : undefined;
   const costNote = [unpriced, fileReads, otherCalls].filter(Boolean).join(" · ") || undefined;
   return (
     <StatGrid label={words.totalsLabel} columns={6}>

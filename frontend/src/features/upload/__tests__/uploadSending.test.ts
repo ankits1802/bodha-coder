@@ -27,7 +27,7 @@ describe("sendInChunks", () => {
   it("sends a day of 60 notes in three requests, each naming the same upload run", async () => {
     const upload = vi.fn(async (form: FormData) => accepted(form, ["batch-1"]));
     const onSent = vi.fn();
-    await sendInChunks("Established patient", DAY, { upload, onSent, onRefused: vi.fn(), run: RUN, wait: noWait });
+    await sendInChunks("Established patient", DAY, { upload, place: vi.fn(), onSent, onRefused: vi.fn(), run: RUN, wait: noWait });
     const forms = upload.mock.calls.map(([form]) => form);
     expect(forms.map((form) => form.getAll("files").length)).toEqual([25, 25, 10]);
     expect(forms.map((form) => form.get("upload_run"))).toEqual([RUN, RUN, RUN]);
@@ -40,7 +40,7 @@ describe("sendInChunks", () => {
       .mockRejectedValueOnce(new ApiError(504, "error", "gateway timeout"))
       .mockImplementation(async (form) => accepted(form, ["batch-1"]));
     const onSent = vi.fn();
-    await sendInChunks("Established patient", DAY.slice(0, 3), { upload, onSent, onRefused: vi.fn(), run: RUN, wait: noWait });
+    await sendInChunks("Established patient", DAY.slice(0, 3), { upload, place: vi.fn(), onSent, onRefused: vi.fn(), run: RUN, wait: noWait });
     const [first, retry] = upload.mock.calls.map(([form]) => form);
     expect(retry).toBe(first);
     expect(first?.get("upload_run")).toBe(RUN);
@@ -55,7 +55,7 @@ describe("sendInChunks", () => {
     });
     const onSent = vi.fn<(chunk: UploadEntry[], result: UploadResult) => void>();
     const onRefused = vi.fn<(entry: UploadEntry, reason: string) => void>();
-    await sendInChunks("Established patient", DAY, { upload, onSent, onRefused, run: RUN, wait: noWait });
+    await sendInChunks("Established patient", DAY, { upload, place: vi.fn(), onSent, onRefused, run: RUN, wait: noWait });
     const sent = onSent.mock.calls.flatMap(([chunk]) => chunk.map((item) => item.file.name));
     expect(sent).toHaveLength(59);
     expect(sent).not.toContain("visit-31.pdf");
@@ -69,7 +69,7 @@ describe("sendInChunks", () => {
       .mockImplementationOnce(async (form) => accepted(form, ["batch-1"]))
       .mockRejectedValueOnce(new ApiError(409, "conflict", "the upload run was closed"));
     const onSent = vi.fn();
-    const sending = sendInChunks("Established patient", DAY, { upload, onSent, onRefused: vi.fn(), run: RUN, wait: noWait });
+    const sending = sendInChunks("Established patient", DAY, { upload, place: vi.fn(), onSent, onRefused: vi.fn(), run: RUN, wait: noWait });
     await expect(sending).rejects.toMatchObject({ status: 409 });
     expect(onSent).toHaveBeenCalledTimes(1);
   });
@@ -80,7 +80,7 @@ describe("sendInChunks", () => {
       return accepted(form, ["batch-1"]);
     });
     const onRefused = vi.fn<(entry: UploadEntry, reason: string) => void>();
-    await sendInChunks("Established patient", [entry(7), entry(8)], { upload, onSent: vi.fn(), onRefused, run: RUN, wait: noWait });
+    await sendInChunks("Established patient", [entry(7), entry(8)], { upload, place: vi.fn(), onSent: vi.fn(), onRefused, run: RUN, wait: noWait });
     expect(onRefused.mock.calls.map(([refused, reason]) => [refused.file.name, reason])).toEqual([
       ["visit-7.pdf", "visit-7.pdf is too large to upload"],
     ]);
@@ -90,7 +90,7 @@ describe("sendInChunks", () => {
     const stop = new AbortController();
     const upload = vi.fn(async (form: FormData) => accepted(form, ["batch-1"]));
     const onSent = vi.fn(() => stop.abort());
-    const sender = { upload, onSent, onRefused: vi.fn(), run: RUN, signal: stop.signal, wait: noWait };
+    const sender = { upload, place: vi.fn(), onSent, onRefused: vi.fn(), run: RUN, signal: stop.signal, wait: noWait };
     await expect(sendInChunks("Established patient", DAY, sender)).rejects.toHaveProperty("name", "AbortError");
     expect(upload).toHaveBeenCalledTimes(1);
   });

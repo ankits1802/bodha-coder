@@ -28,7 +28,7 @@ from app.services.uploads import FilePlacement, UploadFile, create_upload, group
 
 __all__ = ["LEAVE_OUT_REASONS", "PlacedPart", "SourceUpload", "note_parts", "part_files", "part_name", "place_parts"]
 
-LEAVE_OUT_REASONS = ("same_visit", "not_this_provider", "outside_codes", "removed")
+LEAVE_OUT_REASONS = ("already_uploaded", "same_visit", "not_this_provider", "outside_codes", "removed")
 NOT_PLACING = "this file is not split yet"
 NOT_ITS_PART = "note not found in this file"
 TOO_MANY = f"add at most {UPLOAD_REQUEST_FILES} notes at a time"

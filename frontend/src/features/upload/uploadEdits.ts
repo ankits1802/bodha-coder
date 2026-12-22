@@ -58,6 +58,7 @@ export function applyPreview(entries: UploadEntry[], ids: string[], previews: Fi
       pageOne: "read",
       refusal: null,
       serverDuplicate: preview.duplicate,
+      needsSplit: preview.needs_split,
       sameVisits: preview.same_visits,
       codeSetGap: codeSetGapOf(preview),
     };
