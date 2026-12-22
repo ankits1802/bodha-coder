@@ -10,6 +10,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.mail_message import Attachment
 from app.adapters.object_store import ObjectStore
 from app.adapters.ocr import PageReader
 from app.codes.service_dates import service_date_gap
@@ -20,7 +21,6 @@ from app.models import Note, Practice
 from app.services.file_reads import ANSWERED, FieldReader, FileToRead, ReadOutcome, read_files
 from app.services.intake import ALREADY_UPLOADED
 from app.services.intake_inbox import arrival_name
-from app.services.intake_mail import Attachment
 from app.services.intake_settings import IntakeConfig, intake_config
 from app.services.note_files import ONLY_NOTE_FILES, page_texts
 from app.services.payer_matching import PayerRef, confident_payer, payer_of, payer_refs

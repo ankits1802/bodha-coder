@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import logging
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
@@ -9,8 +8,11 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters import documents
+from app.adapters.mail_message import Attachment, MailHead
 from app.adapters.object_listing import ListingStore
 from app.adapters.ocr import PageReader
+from app.adapters.pdf_text import DocumentUnreadable
 from app.core.calendar import zone_named
 from app.core.config import get_settings
 from app.core.db import exclusive_job
@@ -31,16 +33,14 @@ from app.services.intake_mail import (
     INBOUND_PREFIX,
     MESSAGE_TYPE,
     Envelope,
-    Mail,
     envelope_message_id,
     local_part_at,
     probe_reference,
     read_envelope,
-    read_mail,
     sender_allowed,
 )
 
-__all__ = ["EMAIL_INTAKE_LOCK", "MAX_MESSAGE_FILES", "Gate", "poll_email_intake", "refusal_of"]
+__all__ = ["EMAIL_INTAKE_LOCK", "MAX_MESSAGE_FILES", "Gate", "files_refusal", "poll_email_intake", "refusal_of"]
 
 logger = logging.getLogger("bodha.intake")
 EMAIL_INTAKE_LOCK = "email intake"
@@ -64,11 +64,23 @@ class Sources:
     fields: FieldReader | None = None
 
 
+@dataclass
+class Letter:
+    raw: bytes
+    head: MailHead
+    _files: tuple[Attachment, ...] | None = None
+
+    async def files(self) -> tuple[Attachment, ...]:
+        if self._files is None:
+            self._files = await documents.mail_files(self.raw)
+        return self._files
+
+
 @dataclass(frozen=True)
 class Delivery:
     envelope: Envelope
-    mail: Mail
-    address: IntakeAddress | None
+    letter: Letter
+    address: IntakeAddress
     now: datetime
 
 
@@ -92,7 +104,7 @@ async def poll_email_intake(
         return await _poll(db, Sources(inbound or store, store, reader, fields), domain, now)
 
 
-def refusal_of(envelope: Envelope, mail: Mail, gate: Gate) -> str | None:
+def refusal_of(envelope: Envelope, sender: str | None, gate: Gate) -> str | None:
     if not gate.current:
         return "retired_address"
     if not gate.practice_open:
@@ -101,11 +113,15 @@ def refusal_of(envelope: Envelope, mail: Mail, gate: Gate) -> str | None:
         return "failed_scan"
     if not envelope.passed(AUTHENTICATION):
         return "not_authenticated"
-    if not sender_allowed(mail.sender, gate.allowed_senders):
+    if not sender_allowed(sender, gate.allowed_senders):
         return "sender_not_allowed"
-    if not any(attachment.is_note for attachment in mail.attachments):
+    return None
+
+
+def files_refusal(attachments: Sequence[Attachment]) -> str | None:
+    if not any(attachment.is_note for attachment in attachments):
         return "no_pdf"
-    if len(mail.attachments) > MAX_MESSAGE_FILES:
+    if len(attachments) > MAX_MESSAGE_FILES:
         return "too_many_files"
     return None
 
@@ -139,15 +155,24 @@ async def _handle(db: AsyncSession, stores: Sources, key: str, domain: str, now:
     envelope = read_envelope(await stores.inbound.get(key))
     if envelope.envelope_key != key:
         raise ValueError("an intake envelope names another message than its key")
+    addresses = await _addresses(db, envelope, domain)
+    if not addresses:
+        await _record_unknown(db, envelope)
+        await stores.inbound.delete([key, envelope.raw_key])
+        return
     raw = await stores.inbound.get(envelope.raw_key)
     await _retain(stores.documents, envelope.retained_key, raw)
-    mail = await asyncio.to_thread(read_mail, raw)
-    later = [
-        await _record_once(db, stores, Delivery(envelope, mail, address, now))
-        for address in await _addresses(db, envelope, domain)
-    ]
+    letter = Letter(raw, await _head(raw))
+    later = [await _record_once(db, stores, Delivery(envelope, letter, address, now)) for address in addresses]
     if not any(later):
         await stores.inbound.delete([key, envelope.raw_key])
+
+
+async def _head(raw: bytes) -> MailHead:
+    try:
+        return await documents.mail_head(raw)
+    except DocumentUnreadable:
+        return MailHead((), "")
 
 
 async def _retain(documents: ListingStore, key: str, raw: bytes) -> None:
@@ -155,47 +180,52 @@ async def _retain(documents: ListingStore, key: str, raw: bytes) -> None:
         await documents.put(key, raw, content_type=MESSAGE_TYPE)
 
 
-async def _addresses(db: AsyncSession, envelope: Envelope, domain: str) -> Sequence[IntakeAddress | None]:
+async def _addresses(db: AsyncSession, envelope: Envelope, domain: str) -> Sequence[IntakeAddress]:
     local_parts = {part for recipient in envelope.recipients if (part := local_part_at(recipient, domain))}
     if not local_parts:
-        return [None]
+        return []
     query = select(IntakeAddress).where(IntakeAddress.local_part.in_(local_parts)).order_by(IntakeAddress.created_at)
-    found = list((await db.scalars(query)).all())
-    return found or [None]
+    return (await db.scalars(query)).all()
 
 
-async def _record_once(db: AsyncSession, stores: Sources, delivery: Delivery) -> bool:
-    address_id = delivery.address.id if delivery.address else None
-    recorded = await db.scalar(
+async def _recorded(db: AsyncSession, envelope: Envelope, address_id: str | None) -> bool:
+    found = await db.scalar(
         select(IntakeMessage.id).where(
-            IntakeMessage.message_key == delivery.envelope.message_id,
+            IntakeMessage.message_key == envelope.message_id,
             IntakeMessage.address_id.is_not_distinct_from(address_id),
         )
     )
-    if recorded is not None:
+    return found is not None
+
+
+async def _record_unknown(db: AsyncSession, envelope: Envelope) -> None:
+    if not await _recorded(db, envelope, None):
+        db.add(_message(envelope, "refused", "unknown_address"))
+        await db.commit()
+
+
+async def _record_once(db: AsyncSession, stores: Sources, delivery: Delivery) -> bool:
+    if await _recorded(db, delivery.envelope, delivery.address.id):
         return False
-    later = False
-    if delivery.address is None:
-        db.add(_message(delivery, None, "refused", "unknown_address"))
-    else:
-        later = await _deliver(db, stores, delivery, delivery.address)
+    later = await _deliver(db, stores, delivery)
     await db.commit()
     return later
 
 
-async def _deliver(db: AsyncSession, stores: Sources, delivery: Delivery, address: IntakeAddress) -> bool:
-    probe = await _probe(db, address, delivery.mail)
+async def _deliver(db: AsyncSession, stores: Sources, delivery: Delivery) -> bool:
+    address = delivery.address
+    probe = await _probe(db, address, delivery.letter.head)
     if probe is not None:
-        record = _message(delivery, address.practice_id, "test", None)
+        record = _message(delivery.envelope, "test", None, delivery=delivery)
         db.add(record)
         await db.flush()
         probe.arrived_at, probe.message_id = utcnow(), record.id
         return False
     practice = await db.get_one(Practice, address.practice_id)
     gate = Gate(address.retired_at is None, accepts_intake(practice, delivery.now), await _allowed(db, practice.id))
-    refusal = refusal_of(delivery.envelope, delivery.mail, gate)
+    refusal = refusal_of(delivery.envelope, delivery.letter.head.sender, gate)
     if refusal is not None:
-        db.add(_message(delivery, practice.id, "refused", refusal))
+        db.add(_message(delivery.envelope, "refused", refusal, delivery=delivery))
         return False
     return await _deliver_files(
         db, stores, delivery, MessageReads(practice.id, delivery.envelope.message_id, address.id)
@@ -206,12 +236,17 @@ async def _deliver_files(db: AsyncSession, stores: Sources, delivery: Delivery, 
     tries = await read_tries(db, message)
     if tries.waiting(delivery.now):
         return True
+    attachments = await delivery.letter.files()
+    refusal = files_refusal(attachments)
+    if refusal is not None:
+        db.add(_message(delivery.envelope, "refused", refusal, delivery=delivery))
+        return False
     practice = await db.get_one(Practice, message.practice_id)
     delivered = await deliver_attachments(
         db,
         stores.documents,
         practice,
-        delivery.mail.attachments,
+        attachments,
         today=delivery.now.astimezone(zone_named(practice.time_zone)).date(),
         reader=stores.reader,
         fields=stores.fields,
@@ -222,14 +257,17 @@ async def _deliver_files(db: AsyncSession, stores: Sources, delivery: Delivery, 
         return True
     accepted = any(file.outcome == ACCEPTED for file in delivered.files)
     record = _message(
-        delivery, practice.id, "accepted" if accepted else "refused", None if accepted else "files_refused"
+        delivery.envelope,
+        "accepted" if accepted else "refused",
+        None if accepted else "files_refused",
+        delivery=delivery,
     )
     db.add(_with_files(record, delivered.files))
     return False
 
 
-async def _probe(db: AsyncSession, address: IntakeAddress, mail: Mail) -> IntakeTest | None:
-    reference = probe_reference(mail.subject)
+async def _probe(db: AsyncSession, address: IntakeAddress, head: MailHead) -> IntakeTest | None:
+    reference = probe_reference(head.subject)
     if reference is None:
         return None
     probe = await db.get(IntakeTest, reference.test_id, with_for_update=True)
@@ -245,20 +283,22 @@ async def _allowed(db: AsyncSession, practice_id: str) -> frozenset[str]:
     return frozenset((await db.scalars(query)).all())
 
 
-def _message(delivery: Delivery, practice_id: str | None, outcome: str, reason: str | None) -> IntakeMessage:
-    sender = delivery.mail.sender if practice_id else None
+def _message(
+    envelope: Envelope, outcome: str, reason: str | None, *, delivery: Delivery | None = None
+) -> IntakeMessage:
+    sender = delivery.letter.head.sender if delivery else None
     return IntakeMessage(
-        message_key=delivery.envelope.message_id,
-        practice_id=practice_id,
-        address_id=delivery.address.id if delivery.address else None,
-        received_at=delivery.envelope.received_at,
+        message_key=envelope.message_id,
+        practice_id=delivery.address.practice_id if delivery else None,
+        address_id=delivery.address.id if delivery else None,
+        received_at=envelope.received_at,
         sender=sender[:SENDER_LENGTH] if sender else None,
         outcome=outcome,
         reason=reason,
         accepted_files=0,
         refused_files=0,
         files=[],
-        verdicts=dict(delivery.envelope.verdicts),
+        verdicts=dict(envelope.verdicts),
     )
 
 

@@ -5,6 +5,7 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from app.adapters.document_frames import Frame
+from app.adapters.mail_message import read_attachments, read_head
 from app.adapters.note_pdf import html_text, text_note_pdf
 from app.adapters.pdf_pages import page_count, page_pdf, pdf_layer, pdf_pages
 from app.adapters.pdf_text import (
@@ -53,6 +54,21 @@ def _text_pdf(data: bytes, options: Options) -> Answer:
     return Answer(blobs=(text_note_pdf(html_text(text) if options["html"] else text),))
 
 
+def _mail_head(data: bytes, _: Options) -> Answer:
+    try:
+        return Answer(asdict(read_head(data)))
+    except ValueError as error:
+        raise DocumentUnreadable("the message's headers could not be read") from error
+
+
+def _mail_files(data: bytes, _: Options) -> Answer:
+    try:
+        found = read_attachments(data)
+    except ValueError as error:
+        raise DocumentUnreadable("the message could not be read") from error
+    return Answer([[item.name, item.content_type] for item in found], tuple(item.data for item in found))
+
+
 TASKS: dict[str, Task] = {
     "word_pdf": _word_pdf,
     "text_pdf": _text_pdf,
@@ -60,6 +76,8 @@ TASKS: dict[str, Task] = {
     "pdf_layer": lambda data, _: Answer(asdict(pdf_layer(data))),
     "pdf_pages": lambda data, _: Answer(asdict(pdf_pages(data))),
     "page_pdf": lambda data, options: Answer(blobs=(page_pdf(data, options["number"]),)),
+    "mail_head": _mail_head,
+    "mail_files": _mail_files,
     "page_count": lambda data, _: Answer(page_count(data)),
 }
 

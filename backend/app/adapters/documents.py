@@ -4,12 +4,26 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.adapters.document_frames import Frame
-from app.adapters.document_process import Work, document_pool
+from app.adapters.document_process import Work, WorkLimits, document_pool
+from app.adapters.mail_message import Attachment, MailHead
 from app.adapters.pdf_pages import PdfPages
 from app.ai.contracts import PdfLayer
 from app.core.deadlines import Deadline
 
-__all__ = ["page_count", "page_pdf", "page_texts", "pdf_layer", "pdf_pages", "text_pdf", "word_pdf"]
+__all__ = [
+    "mail_files",
+    "mail_head",
+    "page_count",
+    "page_pdf",
+    "page_texts",
+    "pdf_layer",
+    "pdf_pages",
+    "text_pdf",
+    "word_pdf",
+]
+
+HEAD_LIMITS = WorkLimits(cpu_seconds=5, wall_seconds=30)
+MAIL_LIMITS = WorkLimits(memory_mb=640)
 
 
 async def word_pdf(data: bytes, *, until: Deadline | None = None) -> bytes:
@@ -40,6 +54,17 @@ async def page_pdf(pdf: bytes, number: int) -> bytes:
 
 async def page_count(pdf: bytes) -> int:
     return (await _run("page_count", pdf)).message["value"]
+
+
+async def mail_head(raw: bytes) -> MailHead:
+    found = (await document_pool().run(Work("mail_head", raw, limits=HEAD_LIMITS))).message["value"]
+    return MailHead(tuple(found["senders"]), found["subject"])
+
+
+async def mail_files(raw: bytes) -> tuple[Attachment, ...]:
+    answer = await document_pool().run(Work("mail_files", raw, limits=MAIL_LIMITS))
+    named = zip(answer.message["value"], answer.blobs, strict=True)
+    return tuple(Attachment(name, content_type, data) for (name, content_type), data in named)
 
 
 async def _run(
