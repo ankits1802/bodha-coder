@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/api/errors";
 import { discoverSso } from "@/lib/api/sso";
 import { CredentialsForm } from "../CredentialsForm";
 
@@ -65,6 +66,15 @@ describe("CredentialsForm with single sign-on", () => {
 
     expect(screen.getByLabelText("Password")).toBeInTheDocument();
     expect(onSingleSignOn).toHaveBeenCalledWith(START);
+  });
+
+  it("says when single sign-on could not be looked up because of too many attempts", async () => {
+    vi.mocked(discoverSso).mockRejectedValue(new ApiError(429, "rate_limited", "Too many attempts. Try again in 5 minutes."));
+    renderForm();
+    typeEmail("anna@lakeside.example.com");
+
+    expect(await screen.findByText("Too many attempts. Try again in 5 minutes.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).toBeInTheDocument();
   });
 
   it("keeps the password form when the domain has no single sign-on or the address is incomplete", async () => {

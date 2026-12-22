@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAction } from "@/hooks/useAction";
 import { useFragmentToken } from "@/hooks/useFragmentToken";
-import { isSignedIn, login, recoverMfa, startMfaSetup, verifyMfa } from "@/lib/api/auth";
+import { isSignedIn, login, recoverMfa, startMfaSetup, startNewPhone, verifyMfa } from "@/lib/api/auth";
 import { refreshSession } from "@/lib/api/client";
 import { UserFacingError, messageOf } from "@/lib/api/errors";
 import type { MfaEnrolment, MfaVerified, SignedIn } from "@/lib/api/types";
@@ -22,6 +22,11 @@ async function signInStep(email: string, password: string): Promise<Step> {
   if (isSignedIn(result)) return { kind: "credentials" };
   if (result.mfa === "verify") return { kind: "verify", mfaToken: result.mfa_token, email };
   return { kind: "setup", mfaToken: result.mfa_token, enrolment: await startMfaSetup(result.mfa_token) };
+}
+
+async function newPhoneStep(mfaToken: string, recoveryCode: string): Promise<Step> {
+  const challenge = await startNewPhone(mfaToken, recoveryCode);
+  return { kind: "setup", mfaToken: challenge.mfa_token, enrolment: await startMfaSetup(challenge.mfa_token) };
 }
 
 function stepAfterProvider(returned: ProviderReturn | null): Step {
@@ -51,6 +56,7 @@ export function useSignInFlow() {
   const signIn = useAction(signInStep);
   const verify = useAction(verifyMfa);
   const recover = useAction(recoverMfa);
+  const newPhone = useAction(newPhoneStep);
 
   useEffect(() => {
     const pending = providerReturnOf(fragment);
@@ -77,14 +83,23 @@ export function useSignInFlow() {
   }
 
   async function submitRecoveryCode(mfaToken: string, recoveryCode: string): Promise<void> {
+    newPhone.clearError();
     const outcome = await recover.run(mfaToken, recoveryCode);
     if (outcome.ok) setSession(outcome.value);
+  }
+
+  async function setUpNewPhone(mfaToken: string, recoveryCode: string): Promise<void> {
+    recover.clearError();
+    verify.clearError();
+    const outcome = await newPhone.run(mfaToken, recoveryCode);
+    if (outcome.ok) setChosen(outcome.value);
   }
 
   function restart(): void {
     verify.clearError();
     signIn.clearError();
     recover.clearError();
+    newPhone.clearError();
     setFailure(null);
     setChosen({ kind: "credentials" });
   }
@@ -97,10 +112,11 @@ export function useSignInFlow() {
     notice: failure ?? providerError,
     signIn,
     verify,
-    recover,
+    recovery: { pending: recover.pending || newPhone.pending, error: recover.error ?? newPhone.error },
     submitCredentials,
     submitCode,
     submitRecoveryCode,
+    setUpNewPhone,
     keepCodes: (signedIn: SignedIn) => setSession(signedIn),
     restart,
   };

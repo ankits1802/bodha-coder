@@ -30,6 +30,7 @@ from app.models import (
 )
 from app.services.access_log_reports import write_csv
 from app.services.audit_log import record_activity
+from app.services.drive_connections import end_drive_connections
 from app.services.intake_mail import retained_mail_key
 from app.services.level_followups import cancel_open_request
 from app.services.plan_limits import is_live, subscription_for
@@ -107,6 +108,7 @@ async def close_practice(db: AsyncSession, actor: Actor, practice_id: str, *, co
     if practice.combined_billing:
         raise Conflict("take the practice out of combined billing before closing it")
     await _end_memberships(db, actor, practice.id)
+    await end_drive_connections(db, practice.id)
     open_requests = select(AddendumRequest).where(
         AddendumRequest.practice_id == practice.id, AddendumRequest.status == "sent"
     )

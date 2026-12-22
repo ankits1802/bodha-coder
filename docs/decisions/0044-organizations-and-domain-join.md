@@ -2,6 +2,9 @@
 
 Date: 2026-11-28
 
+Amended by [0157](0157-provider-contact-changes-and-who-sees-what.md): removing an organization admin
+ends the access they gave themselves, and a practice that leaves is told who keeps access.
+
 Context: a group with several locations ran each location as a separate practice with its own plan,
 its own admins and no view across them, and a colleague who signed up with the group's work email got a
 new trial practice instead of joining the one their colleagues already used. The owner wants a group

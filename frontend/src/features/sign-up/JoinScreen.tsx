@@ -2,7 +2,7 @@
 
 import { AuthFrame, ExpiredLink } from "@/components/shared/AuthFrame";
 import { LoadingState } from "@/components/ui/LoadingState";
-import { useFragmentToken } from "@/hooks/useFragmentToken";
+import { forgettingRefusedLink, useLinkToken } from "@/hooks/useLinkToken";
 import { useRemote } from "@/hooks/useRemote";
 import { SIGN_UP_PATH } from "@/lib/api/auth";
 import { getJoinPage } from "@/lib/api/signupJoin";
@@ -14,19 +14,19 @@ function Expired() {
 }
 
 function Offer({ token }: { token: string }) {
-  const page = useRemote(`join-page:${token}`, () => getJoinPage(token));
+  const page = useRemote(`join-page:${token}`, () => forgettingRefusedLink(getJoinPage(token)));
   if (page.state.status === "loading") return <LoadingState label={SIGN_UP_TEXT.loading} />;
   if (page.state.status === "error") return <Expired />;
   return <JoinChoices token={token} page={page.state.data} />;
 }
 
 export function JoinScreen() {
-  const token = useFragmentToken();
+  const token = useLinkToken();
   return (
     <AuthFrame>
       {token === undefined ? <LoadingState label={SIGN_UP_TEXT.loading} /> : null}
       {token === null ? <Expired /> : null}
-      {token ? <Offer token={token} /> : null}
+      {token ? <Offer key={token} token={token} /> : null}
     </AuthFrame>
   );
 }

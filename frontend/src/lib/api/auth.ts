@@ -1,5 +1,6 @@
 import { clearSession, setSession } from "@/lib/session/store";
-import { request, requestNothing } from "./client";
+import { sameSitePath } from "@/lib/paths";
+import { request, requestNothing, urlFor } from "./client";
 import type {
   IdentityProviderName,
   LoginResult,
@@ -13,13 +14,11 @@ import type {
 
 export const FORGOT_PASSWORD_PATH = "/forgot-password";
 export const SIGN_UP_PATH = "/sign-up";
-export const NEW_PRACTICE_PATH = "/practices/new";
 
 export type ProviderIntent = "sign_in" | "signup";
 
-export function providerStartPath(provider: IdentityProviderName, intent: ProviderIntent = "sign_in"): string {
-  const path = `/api/auth/${provider}/start`;
-  return intent === "signup" ? `${path}?intent=signup` : path;
+export function providerStartPath(provider: IdentityProviderName, intent: ProviderIntent = "sign_in", next: string | null = null): string {
+  return urlFor(`/api/auth/${provider}/start`, { intent: intent === "signup" ? intent : null, next: sameSitePath(next) });
 }
 
 export function mfaReturnPath(challenge: MfaChallenge): string {
@@ -47,6 +46,13 @@ export function verifyMfa(mfaToken: string, code: string): Promise<MfaVerified> 
 
 export function recoverMfa(mfaToken: string, recoveryCode: string): Promise<SignedIn> {
   return request<SignedIn>("/api/auth/mfa/recover", {
+    body: { mfa_token: mfaToken, recovery_code: recoveryCode },
+    auth: "none",
+  });
+}
+
+export function startNewPhone(mfaToken: string, recoveryCode: string): Promise<MfaChallenge> {
+  return request<MfaChallenge>("/api/auth/mfa/new-phone", {
     body: { mfa_token: mfaToken, recovery_code: recoveryCode },
     auth: "none",
   });

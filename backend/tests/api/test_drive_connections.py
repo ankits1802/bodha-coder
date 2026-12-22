@@ -11,7 +11,16 @@ from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.main import app
 from app.models.drive import DriveConnection
-from tests.api.membership_helpers import RIVERBEND_ADMIN, SAM, access_log, bearer, signed_in, switch, two_practices
+from tests.api.membership_helpers import (
+    REFRESH,
+    RIVERBEND_ADMIN,
+    SAM,
+    access_log,
+    bearer,
+    signed_in,
+    switch,
+    two_practices,
+)
 from tests.builders import practice_with_member, practice_with_provider, sign_in
 from tests.drive_fakes import ACCOUNT, CODE, LIFETIME, MINTED, REFRESH_TOKEN, REFUSED_CODE, FakeDriveAuth
 
@@ -270,6 +279,31 @@ async def test_the_lasting_connection_waits_for_its_key_and_the_client_secret(ha
     answer = await harness.client.post(CONNECTION, headers=practice.admin, json={"code": CODE})
 
     assert (answer.status_code, drive.issued) == (503, [])
+
+
+@pytest.mark.parametrize("ending", ["removed", "leaves"])
+async def test_a_connection_ends_with_the_persons_place_in_that_practice_only(harness, drive, ending):
+    both = await two_practices(harness)
+    sam = await signed_in(harness, SAM)
+    for practice in (both.lakeside, both.riverbend):
+        switched = await switch(harness, sam, practice.id)
+        sam.headers, sam.refresh = bearer(switched.json()), harness.client.cookies.get("bodha_refresh", **REFRESH)
+        connected = await harness.client.post(CONNECTION, headers=sam.headers, json={"code": CODE})
+        assert connected.status_code == 200, connected.text
+
+    if ending == "removed":
+        ended = await harness.client.delete(f"/api/team/{both.sam_id}", headers=both.lakeside.admin)
+    else:
+        ended = await harness.client.post(f"/api/auth/practices/{both.lakeside.id}/leave", headers=sam.headers)
+
+    assert ended.status_code == 204, ended.text
+    rows = {row.practice_id: row for row in await connections()}
+    left, kept = rows[both.lakeside.id], rows[both.riverbend.id]
+    assert (left.sealed_refresh_token, left.revoked_reason) == (None, "disconnected")
+    assert kept.sealed_refresh_token is not None
+    assert ("disconnected Google Drive", ACCOUNT.email) in [
+        (entry["action"], entry["detail"]) for entry in await access_log(harness, both.lakeside.admin)
+    ]
 
 
 async def test_a_purged_practice_takes_its_drive_connections_with_it():

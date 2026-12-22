@@ -14,6 +14,7 @@ from app.core.plurals import counted
 from app.models import Organization, OrganizationMembership, Practice, User, utcnow
 from app.services.audit_log import record_activity
 from app.services.hq_organizations import release_organization_claims
+from app.services.organization_access import PRACTICE_LEFT, record_practice_left
 from app.services.organization_billing import set_combined
 from app.services.plan_limits import is_live, organization_subscription
 
@@ -36,9 +37,10 @@ async def close_organization(db: AsyncSession, actor: Actor, organization_id: st
     practices = await db.scalars(members.with_for_update())
     for practice in practices.all():
         await set_combined(db, actor, organization, practice, combined=False)
+        await record_practice_left(db, organization, practice)
         practice.organization_id = None
         detail = f"{practice.name} out of {organization.name}"
-        record_activity(db, actor, "practice left organization", practice_id=practice.id, detail=detail)
+        record_activity(db, actor, PRACTICE_LEFT, practice_id=practice.id, detail=detail)
     await release_organization_claims(db, actor, organization.id)
     await db.execute(
         update(OrganizationMembership)

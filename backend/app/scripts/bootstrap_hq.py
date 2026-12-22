@@ -9,15 +9,15 @@ from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.core.realms import account_space
 from app.core.roles import HQ_ROLE
-from app.core.security import PASSWORD_MIN_LENGTH, hash_password
+from app.core.security import hash_password, password_problem
 from app.models import HQ_REALM, User
 
 
 async def bootstrap() -> str:
     settings = get_settings()
     email, password = settings.bootstrap_hq_email, settings.bootstrap_hq_password
-    if not email or not password or len(password) < PASSWORD_MIN_LENGTH:
-        raise SystemExit("set BOOTSTRAP_HQ_EMAIL and a BOOTSTRAP_HQ_PASSWORD of at least 10 characters")
+    if not email or not password or password_problem(password) is not None:
+        raise SystemExit("set BOOTSTRAP_HQ_EMAIL and a BOOTSTRAP_HQ_PASSWORD of 10 to 72 characters")
     address = email.strip().lower()
     async with SessionFactory() as db:
         if await db.scalar(select(User.id).where(User.realm == HQ_REALM)):

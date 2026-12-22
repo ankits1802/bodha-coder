@@ -2,6 +2,9 @@
 
 Date: 2026-11-28
 
+Amended by [0156](0156-sign-in-that-does-not-strand-people.md): a person in several practices who loses
+their phone sets up a new one with a recovery code, or support clears two-step with a script.
+
 Context: a user carried one `practice_id` and one `role`, so a coder or consultant working for several
 clients, or a billing company, needed a separate email for each practice. Practice admins had no way to
 add someone who already had an account ("someone already uses that email"), self sign-up refused an

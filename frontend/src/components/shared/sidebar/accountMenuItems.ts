@@ -1,8 +1,7 @@
 import type { MenuItem } from "@/components/ui/MenuButton";
-import { NEW_PRACTICE_PATH } from "@/lib/api/auth";
 import type { PracticeChoice, User } from "@/lib/api/types";
 import { ROLE_LABELS } from "@/lib/labels";
-import { ACCOUNT_PATH, APPEARANCE_PATH, HQ_APPEARANCE_PATH, organizationPath, type OrganizationTab } from "@/lib/paths";
+import { ACCOUNT_PATH, APPEARANCE_PATH, HQ_APPEARANCE_PATH, NEW_PRACTICE_PATH, organizationPath, type OrganizationTab } from "@/lib/paths";
 import { canReach, hasNoPractice, isProvider } from "@/lib/roles";
 import { PRACTICE_TEXT } from "../practices/strings";
 import { SHARED_TEXT } from "../strings";

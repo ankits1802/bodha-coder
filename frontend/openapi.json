@@ -8601,6 +8601,7 @@
               "drive_consent_again",
               "drive_not_connected",
               "estimate_changed",
+              "password_saved",
               "plan_ended",
               "project_closed",
               "sign_in_again",
@@ -30250,6 +30251,57 @@
         ]
       }
     },
+    "/api/auth/mfa/new-phone": {
+      "post": {
+        "operationId": "mfa_new_phone_api_auth_mfa_new_phone_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoveryBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaChallenge"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Mfa New Phone",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/auth/mfa/recover": {
       "post": {
         "operationId": "mfa_recover_api_auth_mfa_recover_post",
@@ -31701,6 +31753,22 @@
               ],
               "title": "Intent",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "next",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Next"
             }
           }
         ],

@@ -22,7 +22,7 @@ from app.services.account_lookup import account_by_email, email_in_use, hold_ema
 from app.services.audit_log import record_activity
 from app.services.auth import MfaChallenge, Tokens, sign_in_user
 from app.services.domain_join import JoinTicket, join_offer_for, send_join_offer
-from app.services.identity_sign_in import admit, bind_identity
+from app.services.identity_sign_in import admit, bind_identity, tell_first_link
 from app.services.practice_accounts import (
     AdminDraft,
     NewPractice,
@@ -167,7 +167,13 @@ async def has_account(db: AsyncSession, email: str) -> bool:
 
 
 async def complete_identity_signup(
-    db: AsyncSession, signer: RecordSigner, token: str | None, form: IdentitySignup, client: Client
+    db: AsyncSession,
+    signer: RecordSigner,
+    token: str | None,
+    form: IdentitySignup,
+    *,
+    client: Client,
+    messenger: Messenger,
 ) -> Tokens | MfaChallenge:
     pending = pending_signup(token)
     identity = pending.identity
@@ -176,17 +182,19 @@ async def complete_identity_signup(
     await hit(db, SIGNUP_PER_IP, client.ip)
     await ensure_service_allowed(db, identity.email)
     address = await hold_email(db, identity.email)
-    person = await account_by_email(db, address, (PRACTICE_REALM,))
+    person, linked = await account_by_email(db, address, (PRACTICE_REALM,)), False
     if person is None:
         created = await _identity_practice(db, identity, form)
     else:
         await _refuse_used(db, person, pending)
-        await admit(db, person, identity)
+        linked = await admit(db, person, identity)
         created = await _trial_practice_for(db, person, form.practice_name, form.time_zone)
     created.practice.signup = _signup_record(created, identity.provider, client.ip)
     await _seal_agreement(db, signer, created, client)
     _record_signup(db, created, identity.provider, client)
     await db.commit()
+    if linked:
+        await tell_first_link(messenger, created.admin, identity.provider)
     label = provider_label(identity.provider)
     return await sign_in_user(db, created.admin, method=label, client=client, practice_id=created.practice.id)
 

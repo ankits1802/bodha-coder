@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -47,8 +47,8 @@ async def signed_in_devices(db: AsyncSession, user: User, refresh: str | None) -
         )
         .order_by(Session.last_used_at.desc())
     )
-    current = digest(refresh) if refresh else None
-    return [SignedInDevice(row, row.refresh_hash == current) for row in rows]
+    current = digest(refresh) if refresh else ""
+    return [SignedInDevice(row, current in (row.refresh_hash, row.previous_hash)) for row in rows]
 
 
 async def end_device_session(db: AsyncSession, user: User, session_id: str, *, client: Client) -> None:
@@ -64,7 +64,10 @@ async def end_device_session(db: AsyncSession, user: User, session_id: str, *, c
 async def end_other_sessions(db: AsyncSession, user: User, refresh: str | None, *, client: Client) -> None:
     others = update(Session).where(Session.user_id == user.id, Session.revoked_at.is_(None))
     if refresh:
-        others = others.where(Session.refresh_hash != digest(refresh))
+        current = digest(refresh)
+        others = others.where(
+            Session.refresh_hash != current, or_(Session.previous_hash.is_(None), Session.previous_hash != current)
+        )
     ended = await db.execute(others.values(revoked_at=utcnow()))
     user.token_version += 1
     if ended.rowcount:

@@ -40,7 +40,8 @@ async def test_hq_invites_a_new_person_who_then_signs_in_to_the_organization_alo
     token = harness.messenger.last_fragment()
     first = await harness.client.post("/api/auth/password", json={"token": token, "password": PASSWORD})
     assert (first.status_code, first.json().get("mfa")) == (200, "setup")
-    headers = await sign_in(harness.client, NEW_ADMIN)
+    secrets: dict[str, str] = {}
+    headers = await sign_in(harness.client, NEW_ADMIN, secret_box=secrets)
 
     me = (await harness.client.get("/api/auth/me", headers=headers)).json()
     assert (me["role"], me["practice"], me["practices"], me["billing_only"]) == ("organization", None, [], False)
@@ -57,8 +58,9 @@ async def test_hq_invites_a_new_person_who_then_signs_in_to_the_organization_alo
     removed = await harness.client.delete(f"/api/hq/organizations/{group.id}/admins/{admin_id}", headers=group.hq)
     assert removed.status_code == 204
     assert (await harness.client.get("/api/auth/me", headers=headers)).status_code == 401
-    again = await harness.client.post("/api/auth/login", json={"email": NEW_ADMIN, "password": PASSWORD})
-    assert again.status_code == 401
+    again = await sign_in(harness.client, NEW_ADMIN, secret_box=secrets)
+    assert (await harness.client.get("/api/auth/me", headers=again)).json()["role"] == "invitee"
+    assert (await harness.client.get(organization_path(group), headers=again)).status_code in (403, 404)
 
 
 async def test_an_organization_admin_whose_only_practice_has_ended_still_reaches_the_organization(harness):

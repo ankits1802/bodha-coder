@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import hmac
-import re
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlencode
@@ -12,9 +11,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.saml_request import authn_request, new_request_id, redirect_url
 from app.adapters.saml_response import ResponseRules, SamlIdentity, SamlRefused, read_response
-from app.core.deps import ACTIVE_PRACTICE_STATUSES, Client, PlanEnded, plan_ended_on
+from app.core.deps import (
+    ACTIVE_PRACTICE_STATUSES,
+    INVITEE_ACCESS,
+    Client,
+    PlanEnded,
+    has_invitation,
+    plan_ended_on,
+)
 from app.core.errors import Conflict, Forbidden, NotFound, Unauthorized
-from app.core.realms import Site
+from app.core.realms import Site, same_site_path
 from app.core.roles import ROLE_TITLES
 from app.core.security import TokenError, digest, issue_token, random_token, read_token
 from app.models import PRACTICE_REALM, DomainClaim, Practice, SsoAssertion, SsoConnection, SsoVersion, User, utcnow
@@ -24,7 +30,7 @@ from app.services.auth import MfaChallenge, Tokens, sign_in_user, start_session
 from app.services.auth_events import SIGN_IN_FAILED, AuthEventFacts, record_auth_event
 from app.services.memberships import ACTIVE, BLOCKED, accept_linked_invitation, enrol, landing_access
 from app.services.plan_limits import ensure_user_room
-from app.services.rate_limits import SSO_LOOKUPS_PER_IP, SSO_PER_IP, hit
+from app.services.rate_limits import SSO_LOOKUPS_PER_IP, SSO_PER_IP, forgive, hit
 from app.services.sso_policy import current_version, owner_practice_ids, route_for_email, service_provider
 from app.services.sso_trial import TrialOutcome, failed_trial, record_trial, tester_of, trial_summary
 
@@ -38,15 +44,12 @@ __all__ = [
     "SsoSignedIn",
     "discover",
     "finish",
-    "same_site_path",
     "start",
 ]
 
 START_TOKEN = "saml_start"
 START_MINUTES = 10
 RELAY_LENGTH = 16
-NEXT_LENGTH = 512
-SAME_SITE_PATH = re.compile(r"^/(?![/\\])[A-Za-z0-9\-._~!$&'()*+,;=:@%/?]*$")
 START_PATH = "/api/auth/saml/{connection_id}/start"
 SSO_METHOD = "single sign-on"
 SSO_TWO_STEP_METHOD = "single sign-on with the identity provider's two-step"
@@ -112,14 +115,6 @@ class SsoRefusal:
 
 
 SsoOutcome = SsoSignedIn | SsoBounce | SsoRefusal | TrialOutcome
-
-
-def same_site_path(value: object) -> str | None:
-    if not isinstance(value, str) or not value or len(value) > NEXT_LENGTH:
-        return None
-    if not SAME_SITE_PATH.fullmatch(value) or value.startswith("/api/"):
-        return None
-    return value
 
 
 def start_path(connection_id: str, next_path: str | None) -> str:
@@ -247,7 +242,7 @@ async def _sign_in(
     if user is None:
         user = await _new_person(db, version, claim, identity)
     await _admit(db, user, identity, claim.practice_id, client)
-    await db.commit()
+    await forgive(db, SSO_PER_IP, client.ip)
     return SsoSignedIn(await _session(db, user, version, identity, client), started.next_path)
 
 
@@ -286,8 +281,10 @@ async def _session(
     db: AsyncSession, user: User, version: SsoVersion, identity: SamlIdentity, client: Client
 ) -> Tokens | MfaChallenge:
     try:
+        standing = await landing_access(db, user)
+        if standing is INVITEE_ACCESS and not await has_invitation(db, user):
+            raise SsoStopped("no_practice", user=user, email=identity.email)
         if version.mfa_context and identity.context_class == version.mfa_context:
-            standing = await landing_access(db, user)
             method = SSO_TWO_STEP_METHOD
             return await start_session(db, user, standing, method=method, client=client, idp_two_step=True)
         return await sign_in_user(db, user, method=SSO_METHOD, client=client)

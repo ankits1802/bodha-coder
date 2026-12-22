@@ -11,6 +11,7 @@ from app.services.rate_limits import FORGOT_PER_EMAIL, FORGOT_PER_IP, hit
 from app.services.sso_policy import signs_in_with_sso
 
 RESETTABLE_STATUSES = ("active", "invited")
+SINGLE_SIGN_ON_SUBJECT = "Sign in to Bodha Assure with single sign-on"
 
 
 async def count_reset_request(db: AsyncSession, email: str, *, ip: str | None) -> None:
@@ -20,7 +21,10 @@ async def count_reset_request(db: AsyncSession, email: str, *, ip: str | None) -
 
 async def send_reset_for_email(db: AsyncSession, messenger: Messenger, email: str, realms: tuple[str, ...]) -> None:
     user = await account_by_email(db, email, realms)
-    if user is None or user.status not in RESETTABLE_STATUSES or await signs_in_with_sso(db, user):
+    if user is None or user.status not in RESETTABLE_STATUSES:
+        return
+    if await signs_in_with_sso(db, user):
+        await messenger.email(user.email, subject=SINGLE_SIGN_ON_SUBJECT, body=_single_sign_on_body(user))
         return
     await send_reset_email(db, messenger, user)
 
@@ -37,4 +41,12 @@ async def send_reset_email(db: AsyncSession, messenger: Messenger, user: User) -
             f"{user.name}, a password reset was asked for your Bodha Assure account. "
             f"The link works once, for {hours} hour{'s' if hours != 1 else ''}. Reset your password: {link}"
         ),
+    )
+
+
+def _single_sign_on_body(user: User) -> str:
+    return (
+        f"{user.name}, a password reset was asked for your Bodha Assure account. Your organization signs in "
+        f"with single sign-on, so there is no password to reset: {realm_url(user.realm)}/sign-in. "
+        "If this was not you, you can ignore this email."
     )

@@ -272,9 +272,10 @@ async def back_from_google(harness: Harness, code: str):
     return await back_from(harness, "google", code)
 
 
-async def back_from(harness: Harness, provider: str, code: str, *, site: str = "", intent: str | None = None):
-    query = {"intent": intent} if intent else None
-    start = await harness.client.get(f"{site}/api/auth/{provider}/start", params=query)
+async def back_from(harness: Harness, provider: str, code: str, *, site: str = "", **query: str | None):
+    start = await harness.client.get(
+        f"{site}/api/auth/{provider}/start", params={key: value for key, value in query.items() if value}
+    )
     assert start.status_code == 302, start.text
     state = parse_qs(urlsplit(start.headers["location"]).query)["state"][0]
     return await harness.client.get(f"{site}/api/auth/{provider}/callback", params={"code": code, "state": state})

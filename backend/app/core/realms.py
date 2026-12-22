@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ipaddress
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Annotated
@@ -18,11 +19,14 @@ __all__ = [
     "public_host",
     "realm_url",
     "request_site",
+    "same_site_path",
     "site_for",
 ]
 
 ANY_PROXY = "*"
 FORWARDED_HOST = "x-forwarded-host"
+NEXT_LENGTH = 512
+SAME_SITE_PATH = re.compile(r"^/(?![/\\])[A-Za-z0-9\-._~!$&'()*+,;=:@%/?]*$")
 Network = ipaddress.IPv4Network | ipaddress.IPv6Network
 
 
@@ -34,6 +38,14 @@ class Site:
     @property
     def takes_signups(self) -> bool:
         return PRACTICE_REALM in self.realms
+
+
+def same_site_path(value: object) -> str | None:
+    if not isinstance(value, str) or not value or len(value) > NEXT_LENGTH:
+        return None
+    if not SAME_SITE_PATH.fullmatch(value) or value.startswith("/api/"):
+        return None
+    return value
 
 
 def site_for(host: str, settings: Settings) -> Site:

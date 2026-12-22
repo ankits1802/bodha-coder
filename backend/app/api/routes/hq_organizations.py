@@ -89,8 +89,8 @@ async def add_admin(
 
 
 @router.delete(f"{ORGANIZATION}/admins/{{user_id}}", status_code=204)
-async def remove_admin(organization_id: str, user_id: str, db: Db, actor: HqActor) -> None:
-    await organization_admins.remove_organization_admin(db, actor, organization_id, user_id)
+async def remove_admin(organization_id: str, user_id: str, db: Db, mail: Mail, actor: HqActor) -> None:
+    await organization_admins.remove_organization_admin(db, mail, actor, organization_id, user_id)
 
 
 @router.post(f"{ORGANIZATION}/admins/{{user_id}}/resend-invite", status_code=204)

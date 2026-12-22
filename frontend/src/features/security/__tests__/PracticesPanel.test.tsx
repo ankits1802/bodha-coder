@@ -17,7 +17,7 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-vi.mock("@/lib/api/auth", () => ({ leavePractice: vi.fn(), NEW_PRACTICE_PATH: "/practices/new" }));
+vi.mock("@/lib/api/auth", () => ({ leavePractice: vi.fn() }));
 vi.mock("@/lib/api/client", () => ({ refreshSession: vi.fn() }));
 vi.mock("@/lib/session/signOut", () => ({ signOut: vi.fn() }));
 
@@ -50,6 +50,12 @@ describe("PracticesPanel", () => {
       "Lakeside Primary CareCoder · This practiceLeave",
       "Riverbend ClinicAdminLeave",
     ]);
+    expect(screen.getByRole("link", { name: "New practice" })).toHaveAttribute("href", "/practices/new");
+  });
+
+  it("offers a new practice to a person who has none", () => {
+    render(<PracticesPanel user={{ ...PERSON, role: "invitee", practice: null, practices: [] }} />);
+    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "New practice" })).toHaveAttribute("href", "/practices/new");
   });
 

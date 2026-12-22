@@ -54,6 +54,17 @@ async def test_a_round_samples_at_least_five_and_one_click_approves_the_rest(har
     assert (await group_view(harness, practice))["round"] is None
 
 
+async def test_opening_a_rounds_sample_is_in_the_access_log(harness, icd_catalog):
+    practice, _ = await green_notes(harness, icd_catalog, 6)
+    await group_view(harness, practice)
+    round_ = await draw(harness, practice, GREEN)
+    await group_view(harness, practice)
+
+    listed = [row["detail"] for row in await access_rows(harness, practice) if row["action"] == "listed notes"]
+
+    assert listed == [f"level correct round, {len(round_['samples'])} rows"]
+
+
 async def test_a_note_marked_not_right_stays_out_of_the_round_when_the_sample_still_passes(harness, icd_catalog):
     practice, ids = await green_notes(harness, icd_catalog, 7)
     assert (

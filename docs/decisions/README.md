@@ -15,7 +15,7 @@ line; their date is the commit that added them.
 | [0005](0005-provider-addenda.md) | Provider questions | 2026-11-26 | amended by [0082](0082-provider-requests-that-respect-the-provider.md) |
 | [0006](0006-frozen-initial-migration.md) | The first migration runs frozen SQL | 2026-11-26 | current |
 | [0007](0007-frontend-toolchain.md) | Frontend toolchain versions | 2026-11-26 | current |
-| [0008](0008-google-sign-in-and-recovery-codes.md) | Google sign-in, recovery codes and account security | 2026-11-26 | amended by [0026](0026-self-serve-sign-up.md), [0028](0028-subscription-billing.md) |
+| [0008](0008-google-sign-in-and-recovery-codes.md) | Google sign-in, recovery codes and account security | 2026-11-26 | amended by [0026](0026-self-serve-sign-up.md), [0028](0028-subscription-billing.md), [0156](0156-sign-in-that-does-not-strand-people.md) |
 | [0009](0009-email-and-texts-through-aws.md) | Email through SES, texts through SNS or Twilio | 2026-11-26 | amended by [0030](0030-texts-only-when-set-up.md) |
 | [0010](0010-modifiers-add-ons-and-hcc.md) | Modifiers, add-on codes, CPT-only claims, critical care and risk adjustment | 2026-11-26 | amended by [0014](0014-units-and-medicare-national-estimates.md), [0054](0054-prolonged-service-99417.md) |
 | [0011](0011-practice-deletion-and-retention.md) | Replaced PDFs, access-log retention and deleting a practice | 2026-11-27 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md) |
@@ -44,14 +44,14 @@ line; their date is the commit that added them.
 | [0034](0034-sample-review-and-pricing-teaser.md) | Sample review and pricing teaser on the landing page | 2026-11-28 | current |
 | [0035](0035-model-spend-per-provider.md) | Model spend per practice and per provider | 2026-11-28 | amended by [0042](0042-inbox-upload-matching-queue-views-hq-page.md), [0114](0114-note-size-assignment-and-cost-alert.md) |
 | [0036](0036-review-audit-trail.md) | Review audit trail | 2026-11-28 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md) |
-| [0037](0037-multi-practice-membership.md) | One person, several practices | 2026-11-28 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md), [0089](0089-provider-accounts.md), [0140](0140-security-audit-fixes.md) |
+| [0037](0037-multi-practice-membership.md) | One person, several practices | 2026-11-28 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md), [0089](0089-provider-accounts.md), [0140](0140-security-audit-fixes.md), [0156](0156-sign-in-that-does-not-strand-people.md) |
 | [0038](0038-seven-year-retention-and-tamper-evidence.md) | Seven-year retention and tamper evidence | 2026-11-28 | amended by [0046](0046-email-intake.md), [0107](0107-batch-void-sample-presets-and-window-rows.md), [0144](0144-frontend-data-layer-review-queue-session-and-search-fixes.md), [0165](0165-the-audit-chains-are-checked-every-day.md) |
 | [0039](0039-first-sign-in-tour.md) | A tour on first sign-in | 2026-11-28 | amended by [0041](0041-streamlined-navigation-and-first-day.md) |
 | [0040](0040-e-signatures-and-sealed-records.md) | Electronic signatures and sealed records | 2026-11-28 | current |
 | [0041](0041-streamlined-navigation-and-first-day.md) | Fewer sidebar entries and a guided first day | 2026-11-28 | amended by [0064](0064-everyone-uploads.md), [0113](0113-bulk-audit.md) |
 | [0042](0042-inbox-upload-matching-queue-views-hq-page.md) | Inbox, upload matching, queue views and the HQ practice page | 2026-11-28 | amended by [0043](0043-one-findings-list-and-returns.md), [0144](0144-frontend-data-layer-review-queue-session-and-search-fixes.md) |
 | [0043](0043-one-findings-list-and-returns.md) | One findings list, and returns to the coder that keep their reason | 2026-11-28 | amended by [0066](0066-ask-for-addendum-and-questions-first.md), [0102](0102-engineering-leftovers-of-6-december.md), [0104](0104-note-review-in-four-tabs.md) |
-| [0044](0044-organizations-and-domain-join.md) | Organizations, combined billing and joining by email domain | 2026-11-28 | amended by [0057](0057-organization-admins-keep-billing-access.md), [0074](0074-per-chart-billing.md), [0086](0086-organization-only-sign-in.md), [0089](0089-provider-accounts.md), [0140](0140-security-audit-fixes.md), [0150](0150-leaving-combined-billing-and-engine-guards.md) |
+| [0044](0044-organizations-and-domain-join.md) | Organizations, combined billing and joining by email domain | 2026-11-28 | amended by [0057](0057-organization-admins-keep-billing-access.md), [0074](0074-per-chart-billing.md), [0086](0086-organization-only-sign-in.md), [0089](0089-provider-accounts.md), [0140](0140-security-audit-fixes.md), [0150](0150-leaving-combined-billing-and-engine-guards.md), [0157](0157-provider-contact-changes-and-who-sees-what.md) |
 | [0045](0045-practice-measures-and-usage-timing.md) | Practice-defined quality measures and privacy-safe usage timing | 2026-11-28 | current |
 | [0046](0046-email-intake.md) | Email intake: an address per practice, checked by the worker | 2026-11-28 | amended by [0137](0137-intake-mail-kept-once-and-failures-bounded.md) |
 | [0047](0047-error-tracking-off-until-configured.md) | Error tracking with Sentry, off until configured | 2026-11-28 | current |
@@ -68,9 +68,9 @@ line; their date is the commit that added them.
 | [0058](0058-figures-open-their-records.md) | A dashboard figure opens the records it counts | 2026-11-28 | current |
 | [0059](0059-payer-known-when-the-note-is-read.md) | The payer is known when the note is read | 2026-11-28 | amended by [0080](0080-coding-rule-fixes.md) |
 | [0060](0060-ehr-connection-over-fhir.md) | EHR connection: signed visit notes pulled over FHIR | 2026-11-28 | amended by [0110](0110-visit-level-fixes-of-12-december.md), [0114](0114-note-size-assignment-and-cost-alert.md) |
-| [0061](0061-saml-single-sign-on.md) | SAML 2.0 single sign-on for practices and organizations | 2026-11-28 | amended by [0140](0140-security-audit-fixes.md) |
+| [0061](0061-saml-single-sign-on.md) | SAML 2.0 single sign-on for practices and organizations | 2026-11-28 | amended by [0140](0140-security-audit-fixes.md), [0156](0156-sign-in-that-does-not-strand-people.md) |
 | [0062](0062-accessibility-sweep-of-every-screen.md) | A WCAG 2.2 AA sweep of every screen in CI | 2026-11-28 | current |
-| [0063](0063-longer-sign-in.md) | People stay signed in for days, not minutes | 2026-11-28 | current |
+| [0063](0063-longer-sign-in.md) | People stay signed in for days, not minutes | 2026-11-28 | amended by [0156](0156-sign-in-that-does-not-strand-people.md) |
 | [0064](0064-everyone-uploads.md) | Everyone in a practice can upload, and the drop area is always in view | 2026-11-28 | amended by [0089](0089-provider-accounts.md) |
 | [0065](0065-appearance.md) | Appearance: theme, text size and reduce motion for each person | 2026-11-28 | amended by [0087](0087-wider-screens-and-quicker-setup.md), [0103](0103-small-items-of-6-december.md) |
 | [0066](0066-ask-for-addendum-and-questions-first.md) | Ask for addendum replaces Return to coder, and questions come first in the review | 2026-11-30 | amended by [0070](0070-written-questions-and-the-summary.md), [0102](0102-engineering-leftovers-of-6-december.md), [0104](0104-note-review-in-four-tabs.md), [0112](0112-note-review-after-12-december.md), [0161](0161-choices-approvals-and-clearances-follow-the-reading.md) |
@@ -139,13 +139,13 @@ line; their date is the commit that added them.
 | [0129](0129-visit-month-and-week-folders.md) | Visit month and visit week folders in the queue and in a bulk audit project | 2026-12-16 | amended by [0144](0144-frontend-data-layer-review-queue-session-and-search-fixes.md) |
 | [0130](0130-practice-rules.md) | Practice rules, copied into each bulk audit and unchecked per audit | 2026-12-16 | current |
 | [0131](0131-system-wise-checks-and-note-rules.md) | Project rules as questions Gemini answers, and a note's rules on its Overview | 2026-12-16 | amended by [0134](0134-rules-answered-by-the-model.md), [0143](0143-migration-lock-and-foreign-key-indexes.md) |
-| [0132](0132-lasting-drive-connection-and-folders.md) | A lasting Google Drive connection held on the server, and folders | 2026-12-16 | current |
+| [0132](0132-lasting-drive-connection-and-folders.md) | A lasting Google Drive connection held on the server, and folders | 2026-12-16 | amended by [0157](0157-provider-contact-changes-and-who-sees-what.md) |
 | [0133](0133-ten-thousand-notes-and-idle-cost.md) | 10,000 notes smoke-tested in CI, a copied-text count that no longer grows with the project, and reading on Spot with a reader that follows the queue | 2026-12-16 | amended by [0136](0136-a-stop-hands-back-every-read-and-check.md) |
 | [0134](0134-rules-answered-by-the-model.md) | Rules answered by the model, notes already read checked on request, and the review of systems and exam judged by the model | 2026-12-16 | amended by [0149](0149-model-fixes-after-the-december-audit.md) |
 | [0135](0135-gemini-reads-upload-fields.md) | Gemini reads each uploaded file's provider, date, place, patient, payor and billed code, and judges the outside-AI flag | 2026-12-16 | amended by [0141](0141-code-sets-and-claim-lines.md) |
 | [0136](0136-a-stop-hands-back-every-read-and-check.md) | A stopped worker or reader hands back every read and rule check in flight, with its spend | 2026-12-17 | current |
 | [0137](0137-intake-mail-kept-once-and-failures-bounded.md) | Email intake keeps each message once and stops trying a message that keeps failing | 2026-12-17 | current |
-| [0140](0140-security-audit-fixes.md) | Rules from the 17 December security review | 2026-12-17 | current |
+| [0140](0140-security-audit-fixes.md) | Rules from the 17 December security review | 2026-12-17 | amended by [0156](0156-sign-in-that-does-not-strand-people.md) |
 | [0141](0141-code-sets-and-claim-lines.md) | CMS code sets and rules by date of service, and the lines a claim keeps | 2026-12-17 | current |
 | [0142](0142-claims-responses-remittances-and-stripe-order.md) | Claim files, clearinghouse responses, remittances and Stripe events stay right under late events, races and bad files | 2026-12-17 | amended by [0159](0159-frontend-robustness-and-data-behaviour.md) |
 | [0143](0143-migration-lock-and-foreign-key-indexes.md) | One migration run at a time, a transaction for each migration, an index for every foreign key, and 0056 questions within 300 characters | 2026-12-17 | current |
@@ -158,6 +158,8 @@ line; their date is the commit that added them.
 | [0150](0150-leaving-combined-billing-and-engine-guards.md) | Leaving combined billing bills the organization's period, and four engine guards | 2026-12-17 | amended by [0160](0160-subscriptions-charges-and-figures.md) |
 | [0151](0151-verified-total-time-may-raise-one-level.md) | A verified total time may raise a visit one level | 2026-12-17 | amended by [0152](0152-a-raise-and-the-prolonged-code-beside-it.md) |
 | [0152](0152-a-raise-and-the-prolonged-code-beside-it.md) | A raise and the prolonged code beside it | 2026-12-17 | amended by [0163](0163-visit-lines-and-timed-units.md) |
+| [0156](0156-sign-in-that-does-not-strand-people.md) | Sign-in that does not strand people: password length, new phones, emailed links, people without a practice, and sessions | 2026-12-22 | current |
+| [0157](0157-provider-contact-changes-and-who-sees-what.md) | Provider contact changes and who sees what | 2026-12-22 | current |
 | [0159](0159-frontend-robustness-and-data-behaviour.md) | What a person typed is kept, times follow the practice, and data steps stay right under failures | 2026-12-22 | current |
 | [0160](0160-subscriptions-charges-and-figures.md) | One subscription for each owner, charts never charged twice, and one definition for each figure | 2026-12-22 | current |
 | [0161](0161-choices-approvals-and-clearances-follow-the-reading.md) | Choices, approvals and clearances follow the reading they were made on | 2026-12-22 | current |

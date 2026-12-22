@@ -2,6 +2,9 @@
 
 Date: 2026-12-16
 
+Amended by [0157](0157-provider-contact-changes-and-who-sees-what.md): a connection ends when the person
+leaves the practice or the practice closes.
+
 Context: a Google Drive token from the browser's token client lasts one hour, so a pick of thousands of notes stopped
 part way, and each pick asked Google again. The owner asked for a connection made once per practice that lasts, for
 the Picker and the downloads to take short tokens from the server and renew them before they expire, and for whole

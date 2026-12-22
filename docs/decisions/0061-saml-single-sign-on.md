@@ -2,6 +2,10 @@
 
 Date: 2026-11-28
 
+Amended by [0156](0156-sign-in-that-does-not-strand-people.md): "Forgot password" for someone who must
+use single sign-on sends an email saying so, not nothing; turning "required" on ends password sessions
+of the people it covers.
+
 Context: larger groups want their people to sign in through their own identity provider (Okta, Entra ID,
 Google Workspace, ADFS and others), and to stop password and social sign-in for their staff. Bodha
 already proves who owns an email domain (0044: DNS TXT or an admin mailbox, one verified claim per

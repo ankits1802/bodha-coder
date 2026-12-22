@@ -22,6 +22,7 @@ from app.core.roles import ADMINS, ROLE_TITLES
 from app.models import HQ_REALM, Practice, PracticeMembership, User, utcnow
 from app.models.accounts import PROVIDER_ROLE
 from app.services.audit_log import SystemActor, record_practice_access, record_system_access
+from app.services.drive_connections import end_drive_connections
 from app.services.user_sessions import end_practice_sessions
 
 __all__ = [
@@ -57,7 +58,6 @@ INVITED = "invited"
 BLOCKED = "blocked"
 SEAT_STATUSES = (INVITED, ACTIVE)
 LAST_ADMIN = "a practice needs at least one active admin"
-NO_PRACTICE = "you have no active practice"
 NOT_FOUND = "member not found"
 INVITE_ACCEPTED = "invite accepted"
 INVITE_DECLINED = "invite declined"
@@ -163,7 +163,7 @@ async def landing_access(db: AsyncSession, user: User) -> PracticeAccess:
         return INVITEE_ACCESS
     if rows:
         await ensure_practice_open(db, user, rows[0][0].role, rows[0][1])
-    raise Unauthorized(NO_PRACTICE)
+    return INVITEE_ACCESS
 
 
 async def _session_allowed(db: AsyncSession, user: User, role: str, practice: Practice) -> bool:
@@ -202,6 +202,7 @@ async def pending_invitations(db: AsyncSession, user: User) -> list[Invitation]:
 
 async def accept_invitation(db: AsyncSession, user: User, practice_id: str, *, client: Client) -> None:
     membership = await _invitation(db, user, practice_id)
+    await ensure_practice_open(db, user, membership.role, await db.get(Practice, practice_id))
     membership.status = ACTIVE
     record_practice_access(db, practice_id, user, INVITE_ACCEPTED, detail=membership.role, client=client)
     await db.commit()
@@ -321,6 +322,7 @@ async def leave_practice(db: AsyncSession, user: User, practice_id: str, *, clie
     membership.ended_at = utcnow()
     retire_legacy_link(user)
     await end_practice_sessions(db, user, practice_id, reason=MEMBER_LEFT, client=client)
+    await end_drive_connections(db, practice_id, user_id=user.id)
     record_practice_access(db, practice_id, user, MEMBER_LEFT, detail=membership.role, client=client)
     await db.commit()
 

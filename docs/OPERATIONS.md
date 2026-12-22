@@ -337,9 +337,23 @@ rotates without an outage.
 1. Generate a key: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
 2. Store `<new key>,<old key>` as a new version of `bodha/staging/mfa-encryption-key` and redeploy `api`.
 3. Wait until everyone with two-step has signed in once (the access log shows sign-ins); anyone who has
-   not can have two-step reset by their admin.
+   not can have two-step reset by their admin, or by support for HQ people, people in several practices
+   and organization admins ([Clear two-step for one person](#clear-two-step-for-one-person)).
 4. Store `<new key>` alone and redeploy. If the old key may have been exposed, skip the wait: store the
-   new key alone at once and have admins reset two-step for everyone.
+   new key alone at once and have two-step reset for everyone, by admins and by support as in step 3.
+
+## Clear two-step for one person
+
+First ask the person to sign in, choose **Use a recovery code** and then **Set up a new phone**. A practice's admin
+can reset someone who works only there. Only when neither works, and only after identifying the person by a call to
+a number already on file, run from the API task:
+
+`python -m app.scripts.clear_two_step <email> <practice or hq> "<how identified, ticket>"`
+
+`practice` and `hq` name the kind of account, because one email can have both. It turns two-step off, stops their
+recovery codes and ends their sessions; they set two-step up again at the next sign-in when their role needs it. It
+is recorded as Bodha support in the access log of their practices and in HQ activity. Keep patient details out of
+the reason.
 
 ## Rotate CLEARINGHOUSE_ENCRYPTION_KEY
 
@@ -1082,6 +1096,15 @@ A practice that left combined billing before this release has no `organization_p
 period it kept is not billed to its organization unless HQ sets that day. Such a practice still belongs to an
 organization whose subscription is live, is not combined, renews today or later and has no live subscription of
 its own.
+
+## Migrations 0072 and 0073: message destinations and session tokens
+
+0072 adds `provider_messages.sent_to` and `retired_at`
+([0157](decisions/0157-provider-contact-changes-and-who-sees-what.md)); 0073 adds `sessions.previous_hash`, with an
+index, and `rotated_at` ([0156](decisions/0156-sign-in-that-does-not-strand-people.md)). All four are nullable, nothing
+is filled in and no grant changes, so the release before them keeps working. Sessions begun before the release go on;
+the token a session held before its first renewal on the new release is the first one the 60 seconds apply to. Each
+downgrade drops its columns.
 
 ## Load the synthetic gold set and report its accuracy
 

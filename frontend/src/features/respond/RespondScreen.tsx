@@ -3,7 +3,7 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
-import { useFragmentToken } from "@/hooks/useFragmentToken";
+import { useLinkToken } from "@/hooks/useLinkToken";
 import { LinkGate } from "./LinkGate";
 import { SessionView } from "./SessionView";
 import { RESPOND_TEXT } from "./strings";
@@ -50,7 +50,7 @@ function LinkSession({ token }: { token: string }) {
 }
 
 export function RespondScreen() {
-  const token = useFragmentToken();
+  const token = useLinkToken();
 
   if (token === undefined) {
     return (

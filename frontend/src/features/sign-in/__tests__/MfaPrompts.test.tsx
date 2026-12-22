@@ -19,7 +19,7 @@ describe("two-step prompts", () => {
   });
 
   it("shows the account being verified without a sentence telling what to type", () => {
-    render(<MfaVerify email="ada.okafor@clinic.example.com" code={SUBMISSION} recovery={SUBMISSION} onCancel={vi.fn()} />);
+    render(<MfaVerify email="ada.okafor@clinic.example.com" code={SUBMISSION} recovery={{ ...SUBMISSION, onNewPhone: vi.fn() }} onCancel={vi.fn()} />);
 
     expect(screen.getByText("ada.okafor@clinic.example.com")).toBeInTheDocument();
     expect(screen.queryByText(/Enter the 6-digit code/)).not.toBeInTheDocument();

@@ -12,6 +12,7 @@ from app.services.account_lookup import account_by_email, email_in_use, hold_ema
 from app.services.audit_log import record_activity
 from app.services.hq_organizations import hq_organization
 from app.services.memberships import BLOCKED, INVITED
+from app.services.organization_access import end_self_given_access, tell_practice_admins
 from app.services.team import EMAIL_TAKEN, send_invite
 
 __all__ = [
@@ -82,14 +83,18 @@ async def _send_appointed(messenger: Messenger, person: User, organization: Orga
     )
 
 
-async def remove_organization_admin(db: AsyncSession, actor: Actor, organization_id: str, user_id: str) -> None:
+async def remove_organization_admin(
+    db: AsyncSession, messenger: Messenger, actor: Actor, organization_id: str, user_id: str
+) -> None:
     organization = await hq_organization(db, organization_id)
     membership, person = await _live_admin(db, organization, user_id)
     membership.ended_at = utcnow()
+    left = await end_self_given_access(db, actor, organization, person)
     record_activity(
         db, actor, ORGANIZATION_ADMIN_REMOVED, practice_id=None, detail=f"{person.name} from {organization.name}"
     )
     await db.commit()
+    await tell_practice_admins(db, messenger, left, person, organization)
 
 
 async def resend_organization_invite(

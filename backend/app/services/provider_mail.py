@@ -27,6 +27,7 @@ __all__ = [
     "bundle_subject",
     "bundle_text",
     "code_email",
+    "contact_changed_notice",
     "minutes_needed",
     "next_daily_send",
     "nudge_email",
@@ -156,6 +157,14 @@ def code_email(code: str, minutes: int) -> tuple[str, str]:
     return (
         "Your verification code",
         f"Your Bodha Assure verification code is {code}. It expires in {minutes} minutes.",
+    )
+
+
+def contact_changed_notice(practice_name: str) -> tuple[str, str]:
+    return (
+        "Your contact details changed",
+        f"{practice_name} no longer uses this address for provider requests in Bodha Assure. "
+        f"If you did not expect this, contact {practice_name}.",
     )
 
 

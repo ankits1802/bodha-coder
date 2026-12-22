@@ -2,7 +2,7 @@
 
 import { PageHeader } from "@/components/ui/PageHeader";
 import { InvitationsPanel } from "@/features/invitations/InvitationsPanel";
-import { hasNoPractice } from "@/lib/roles";
+import { isOrganizationOnly } from "@/lib/roles";
 import { useSession } from "@/lib/session/useSession";
 import { AppearancePanel } from "./AppearancePanel";
 import { DevicesPanel } from "./DevicesPanel";
@@ -19,7 +19,7 @@ export function SecurityScreen() {
       <PageHeader title={SECURITY_TEXT.accountTitle} />
       <InvitationsPanel />
       <AppearancePanel />
-      {user && !hasNoPractice(user) ? <PracticesPanel user={user} /> : null}
+      {user && !isOrganizationOnly(user) ? <PracticesPanel user={user} /> : null}
       <SignaturePanel />
       <DevicesPanel />
       <RecoveryCodesPanel />

@@ -8,6 +8,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.messenger import Messenger
 from app.codes.npi import is_valid_npi
 from app.core.deps import Actor
 from app.core.errors import Invalid, NotFound
@@ -22,7 +23,7 @@ from app.models import (
     Provider,
 )
 from app.models.tables import FIRST_NAME_LENGTH, LAST_NAME_LENGTH, NAME_SUFFIX_LENGTH
-from app.services.audit_log import record_activity
+from app.services.audit_log import record_access, record_activity
 from app.services.auto_assignment import SETUP_KEY as AUTO_ASSIGN_KEY
 from app.services.auto_assignment import (
     auto_assign_detail,
@@ -41,10 +42,13 @@ from app.services.first_run import CHECKS_REVIEWED, SECURITY_REVIEWED, first_run
 from app.services.payers import has_active_payer, payer_list, require_active_payer
 from app.services.plan_limits import ensure_provider_room
 from app.services.provider_channels import CHANNELS, CONTACT_FIELDS, EMAIL, TEXT, usable_channel
+from app.services.provider_contacts import ContactChange, apply_contact_change, contact_change, tell_old_contacts
 from app.services.provider_details import DETAIL_FIELDS, validated_details
+from app.services.provider_messages import lock_provider
 from app.services.provider_removal import end_provider_access
 from app.services.service_tiers import refuse_out_of_tier
 
+SECURITY_CHANGED = "security changed"
 SETUP_SECTIONS: dict[str, tuple[str, ...]] = {
     PRACTICE_DETAILS: PRACTICE_DETAIL_FIELDS,
     "payers": ("clearinghouse", "eft_era_status"),
@@ -164,16 +168,12 @@ async def save_security(
     practice.mfa_roles, practice.idle_minutes = sorted(set(mfa_roles)), idle_minutes
     practice.access_log_years = access_log_years or practice.access_log_years
     mark_first_run(practice, SECURITY_REVIEWED)
-    record_activity(
-        db,
-        actor,
-        "security changed",
-        practice_id=practice.id,
-        detail=(
-            f"two-step: {', '.join(practice.mfa_roles) or 'none'}; sign-out {idle_minutes} min; "
-            f"access log kept {practice.access_log_years} years"
-        ),
+    detail = (
+        f"two-step: {', '.join(practice.mfa_roles) or 'none'}; sign-out {idle_minutes} min; "
+        f"access log kept {practice.access_log_years} years"
     )
+    record_activity(db, actor, SECURITY_CHANGED, practice_id=practice.id, detail=detail)
+    record_access(db, actor, SECURITY_CHANGED, detail=detail)
     await db.commit()
 
 
@@ -253,22 +253,32 @@ def _name_parts(values: dict[str, Any]) -> dict[str, str | None]:
     return given
 
 
-async def save_provider(db: AsyncSession, actor: Actor, values: dict[str, Any], *, provider_id: str | None) -> Provider:
+async def save_provider(
+    db: AsyncSession, messenger: Messenger, actor: Actor, values: dict[str, Any], *, provider_id: str | None
+) -> Provider:
     clean = {**await validated_provider(db, values), **_name_parts(values), "active": bool(values.get("active", True))}
     clean["payer"] = _usual_payer(actor.own_practice, values.get("payer"))
     if values.get("details") is not None:
         clean["details"] = validated_details(values["details"])
     provider = await _provider_to_save(db, actor, provider_id)
+    change = _contact_change(provider, clean) if provider_id is not None else ContactChange()
     if clean["active"] and not provider.active:
         await ensure_provider_room(db, actor.own_practice, 1)
     if provider.active and not clean["active"]:
         await end_provider_access(db, actor, provider)
+    await apply_contact_change(db, actor, provider, change)
     for field, value in clean.items():
         setattr(provider, field, value)
     db.add(provider)
     record_activity(db, actor, "provider saved", practice_id=actor.practice_id, detail=clean["name"] or "")
+    practice_name = actor.own_practice.name
     await db.commit()
+    await tell_old_contacts(db, messenger, practice_id=actor.practice_id, practice_name=practice_name, change=change)
     return provider
+
+
+def _contact_change(provider: Provider, clean: dict[str, Any]) -> ContactChange:
+    return contact_change(provider, clean["email"], clean["phone"], clean["channel"])
 
 
 def _usual_payer(practice: Practice, chosen: Any) -> str | None:
@@ -281,6 +291,7 @@ def _usual_payer(practice: Practice, chosen: Any) -> str | None:
 async def _provider_to_save(db: AsyncSession, actor: Actor, provider_id: str | None) -> Provider:
     if provider_id is None:
         return Provider(practice_id=actor.practice_id, details={}, active=False)
+    await lock_provider(db, provider_id)
     provider = await db.get(Provider, provider_id, with_for_update=True)
     if provider is None or provider.practice_id != actor.practice_id or provider.removed_at is not None:
         raise NotFound("provider not found")

@@ -135,6 +135,8 @@ class Session(IdMixin, Base):
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
     practice_id: Mapped[str | None] = mapped_column(ForeignKey("practices.id"), index=True)
     refresh_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    previous_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+    rotated_at: Mapped[datetime | None] = timestamp()
     expires_at: Mapped[datetime] = timestamp(nullable=False)
     last_used_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     revoked_at: Mapped[datetime | None] = timestamp()

@@ -11,6 +11,7 @@ __all__ = [
     "TEXT",
     "TEXTS_UNAVAILABLE",
     "contact_for",
+    "masked_contact",
     "reachable_channel",
     "require_channel",
     "usable_channel",
@@ -25,6 +26,11 @@ TEXTS_UNAVAILABLE = "text messages are not available; send by email"
 
 def contact_for(provider: Provider, channel: str) -> str | None:
     return getattr(provider, CONTACT_FIELDS[channel])
+
+
+def masked_contact(destination: str | None) -> str:
+    value = destination or ""
+    return value[:2] + "•" * max(len(value) - 4, 3) + value[-2:]
 
 
 def require_channel(provider: Provider, channel: str) -> None:

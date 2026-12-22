@@ -6,9 +6,10 @@ from sqlalchemy.exc import DBAPIError
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.models import SsoVersion
-from tests.api.membership_helpers import access_log, auth_events, membership_of
+from tests.api.membership_helpers import RIVERBEND_ADMIN, access_log, auth_events, membership_of
 from tests.api.organization_helpers import organization_of_two, organization_path, verified_domain
 from tests.api.sso_helpers import (
+    ANNA,
     PRACTICE_SSO,
     assertion_for,
     connection_for,
@@ -233,6 +234,36 @@ async def _result(harness, practice, location: str) -> dict:
     answer = await harness.client.post(f"{PRACTICE_SSO}/test-result", headers=practice.admin, json={"token": token})
     assert answer.status_code == 200, answer.text
     return answer.json()
+
+
+async def test_a_test_sign_in_says_nothing_about_accounts_outside_the_practices_domains(harness, idp):
+    practice = await practice_with_provider(harness)
+    await practice_with_provider(harness, name="Riverbend", admin_email=RIVERBEND_ADMIN)
+    setup = await sso_ready(harness, practice, idp)
+
+    back = await _trial(harness, practice, setup.connection_id, idp, {"email": RIVERBEND_ADMIN, "name": "Riverbend"})
+    result = await _result(harness, practice, back.headers["location"])
+
+    assert (result["domain"], result["in_domains"], result["account"]) == ("riverbend.example.com", False, False)
+
+
+async def test_requiring_single_sign_on_signs_out_the_people_it_covers_but_not_the_break_glass_admin(harness, idp):
+    practice = await practice_with_provider(harness)
+    await invite_member(harness, practice, name="Anna Reyes", email=ANNA, role="coder")
+    await invite_member(harness, practice, name="Kim Lowe", email="kim@agency.example.com", role="coder")
+    setup = await sso_ready(harness, practice, idp)
+    anna, kim = [await sign_in(harness.client, email) for email in (ANNA, "kim@agency.example.com")]
+    admin_id = (await harness.client.get("/api/auth/me", headers=practice.admin)).json()["id"]
+    optional = settings_body((idp,), claim_ids=[setup.claim_id])
+    required = settings_body((idp,), claim_ids=[setup.claim_id], required=True, break_glass=[admin_id])
+
+    assert (await save_settings(harness, practice.admin, optional)).status_code == 200
+    before = await harness.client.get("/api/auth/me", headers=anna)
+    assert (await save_settings(harness, practice.admin, required)).status_code == 200
+
+    assert before.status_code == 200
+    answers = [await harness.client.get("/api/auth/me", headers=headers) for headers in (anna, kim, practice.admin)]
+    assert [answer.status_code for answer in answers] == [401, 200, 200]
 
 
 async def test_testing_needs_saved_settings(harness):

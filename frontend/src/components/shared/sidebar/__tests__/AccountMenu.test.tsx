@@ -12,7 +12,7 @@ import { AccountMenu } from "../AccountMenu";
 
 const navigation = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navigation }));
-vi.mock("@/lib/api/auth", () => ({ leavePractice: vi.fn(), switchPractice: vi.fn(), NEW_PRACTICE_PATH: "/practices/new" }));
+vi.mock("@/lib/api/auth", () => ({ leavePractice: vi.fn(), switchPractice: vi.fn() }));
 vi.mock("@/lib/api/client", () => ({ refreshSession: vi.fn() }));
 vi.mock("@/lib/session/signOut", () => ({ signOut: vi.fn() }));
 vi.mock("@/lib/session/practiceEntry", () => ({ enterPractice: vi.fn() }));

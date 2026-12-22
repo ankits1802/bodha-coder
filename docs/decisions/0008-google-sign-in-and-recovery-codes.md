@@ -1,5 +1,7 @@
 # 0008 Google sign-in, recovery codes and account security
 
+Amended by [0156](0156-sign-in-that-does-not-strand-people.md): a successful sign-in does not count towards the limit per address.
+
 Context: the owner asked for password reset, Sign in with Google, recovery codes for two-step
 verification, rate limits that hold across API processes, a list of signed-in devices, and, from the
 legacy review, admin-sent password resets, an ended-plan check, TOTP replay protection and encrypted

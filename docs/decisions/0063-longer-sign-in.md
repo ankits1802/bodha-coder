@@ -2,6 +2,9 @@
 
 Date: 2026-11-28
 
+Amended by [0156](0156-sign-in-that-does-not-strand-people.md): the server also applies a shorter
+inactivity time a practice chose, and a page in use renews its session.
+
 Context: the owner found being signed out every 15 minutes a constant hassle, for practice users and
 for HQ alike, and asked for sign-in to last as long as possible. Four limits produced the sign-outs: the
 browser's inactivity timer (practice choice of 5, 10, 15 or 30 minutes, 15 by default; HQ fixed at 15), the

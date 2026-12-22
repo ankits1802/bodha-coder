@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.calendar import today_in, zone_named
 from app.core.db import get_session
 from app.core.errors import Forbidden, Unauthorized
+from app.core.link_sessions import link_retired
 from app.core.realms import request_site
 from app.core.roles import ALWAYS_TWO_STEP, HQ, HQ_ROLE, INVITEE_ROLE, ORGANIZATION_ROLE, PLAN_MANAGERS, PROVIDERS
 from app.core.security import TokenError, read_token
@@ -238,9 +239,9 @@ async def practice_access(db: AsyncSession, user: User, practice_id: str | None)
         return HQ_ACCESS
     if practice_id is None and await administers_organization(db, user):
         return ORGANIZATION_ACCESS
-    if practice_id is None and await has_invitation(db, user):
+    if practice_id is None:
         return INVITEE_ACCESS
-    membership = await active_membership(db, user.id, practice_id) if practice_id else None
+    membership = await active_membership(db, user.id, practice_id)
     if membership is None:
         raise Unauthorized(SESSION_ENDED)
     practice = await db.get_one(Practice, membership.practice_id)
@@ -384,7 +385,7 @@ async def current_provider(
         claims.get("ath"), int
     ):
         raise Unauthorized(LINK_SESSION_ENDED)
-    if not await provider_works_at(db, claims["sub"], claims["prc"]):
+    if await link_retired(db, claims["lnk"]) or not await provider_works_at(db, claims["sub"], claims["prc"]):
         raise Unauthorized(LINK_SESSION_ENDED)
     return ProviderActor(
         claims["sub"],

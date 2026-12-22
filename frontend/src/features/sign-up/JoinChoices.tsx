@@ -5,6 +5,7 @@ import { AuthTitle } from "@/components/shared/AuthFrame";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { useAction } from "@/hooks/useAction";
+import { forgetLinkToken } from "@/hooks/useLinkToken";
 import { chooseJoin } from "@/lib/api/signupJoin";
 import type { JoinPage, JoinResult } from "@/lib/api/types";
 import { SIGN_UP_TEXT } from "./strings";
@@ -23,7 +24,9 @@ export function JoinChoices({ token, page }: { token: string; page: JoinPage }) 
 
   async function pick(join: boolean): Promise<void> {
     const outcome = await choose.run({ token, join });
-    if (outcome.ok) setResult(outcome.value.outcome);
+    if (!outcome.ok) return;
+    forgetLinkToken();
+    setResult(outcome.value.outcome);
   }
 
   if (result) return <Done page={page} result={result} />;

@@ -1,5 +1,5 @@
 import type { PracticeRole, Role, StaffRole, User } from "@/lib/api/types";
-import { ACCOUNT_PATH, INBOX_PATH, MY_NOTES_PATH, organizationPath } from "@/lib/paths";
+import { ACCOUNT_PATH, INBOX_PATH, MY_NOTES_PATH, NEW_PRACTICE_PATH, organizationPath } from "@/lib/paths";
 
 export type SessionUser = Pick<User, "role" | "billing_only" | "organizations">;
 
@@ -161,12 +161,13 @@ function isWithin(base: string, pathname: string): boolean {
   return pathname === base || pathname.startsWith(`${base}/`);
 }
 
+const INVITEE_PATHS: readonly string[] = [ACCOUNT_PATH, NEW_PRACTICE_PATH];
 const PROVIDER_PATHS: readonly string[] = [MY_NOTES_PATH, INBOX_PATH, ACCOUNT_PATH];
 
 export function canOpenPath(user: SessionUser, pathname: string): boolean {
   const organizations = user.organizations ?? [];
   const inOrganization = organizations.some((choice) => isWithin(organizationPath(choice.id), pathname));
-  if (isInvitee(user)) return pathname === ACCOUNT_PATH;
+  if (isInvitee(user)) return INVITEE_PATHS.includes(pathname);
   if (isOrganizationOnly(user)) return pathname === ACCOUNT_PATH || inOrganization;
   if (user.billing_only) return pathname === PLAN_PATH || organizations.some((choice) => pathname === organizationPath(choice.id, "plan"));
   if (isProvider(user)) return inOrganization || PROVIDER_PATHS.some((base) => isWithin(base, pathname));

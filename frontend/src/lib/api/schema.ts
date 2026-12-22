@@ -463,6 +463,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/mfa/new-phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["mfa_new_phone_api_auth_mfa_new_phone_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/mfa/recover": {
         parameters: {
             query?: never;
@@ -6319,7 +6335,7 @@ export interface components {
             senders: components["schemas"]["IntakeSenderView"][];
         };
         ErrorResponse: {
-            error: "bad_request" | "unauthorized" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "invalid" | "rate_limited" | "server_error" | "unavailable" | "drive_account_in_use" | "drive_consent_again" | "drive_not_connected" | "estimate_changed" | "plan_ended" | "project_closed" | "sign_in_again" | "signature_required" | "sso_required";
+            error: "bad_request" | "unauthorized" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "invalid" | "rate_limited" | "server_error" | "unavailable" | "drive_account_in_use" | "drive_consent_again" | "drive_not_connected" | "estimate_changed" | "password_saved" | "plan_ended" | "project_closed" | "sign_in_again" | "signature_required" | "sso_required";
             message: string;
         };
         EstimateLine: {
@@ -10779,6 +10795,45 @@ export interface operations {
             };
         };
     };
+    mfa_new_phone_api_auth_mfa_new_phone_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecoveryBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaChallenge"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     mfa_recover_api_auth_mfa_recover_post: {
         parameters: {
             query?: never;
@@ -11646,6 +11701,7 @@ export interface operations {
         parameters: {
             query?: {
                 intent?: "sign_in" | "signup";
+                next?: string | null;
             };
             header?: never;
             path: {

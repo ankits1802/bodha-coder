@@ -1,0 +1,146 @@
+from __future__ import annotations
+
+import base64
+import secrets
+from dataclasses import dataclass, replace
+
+import qrcode
+import qrcode.image.svg
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.deps import PRACTICE_CLAIM, Client, PracticeAccess
+from app.core.errors import Invalid, Unauthorized
+from app.core.security import TokenError, issue_token, mfa_setup_secret, mfa_uri, read_token
+from app.models import User
+from app.services.auth import (
+    MFA_SETUP_MINUTES,
+    PASSWORD_METHOD,
+    SIGN_IN_AGAIN,
+    VERSION_CLAIM,
+    MfaChallenge,
+    Tokens,
+    refuse_sign_in,
+    standing_for,
+    start_session,
+)
+from app.services.auth_events import AuthEventFacts, record_auth_event
+from app.services.rate_limits import MFA_PER_USER, hit
+from app.services.recovery_codes import replace_recovery_codes, use_recovery_code
+from app.services.two_step import accept_code, enrol_secret, replace_secret
+from app.services.user_sessions import end_all_sessions
+
+__all__ = [
+    "MfaEnrolment",
+    "mfa_enrol",
+    "mfa_recover",
+    "mfa_verify",
+    "start_new_phone",
+]
+
+TWO_STEP_CODE = "two-step code"
+RECOVERY_CODE = "recovery code"
+NEW_PHONE = "on a new phone"
+NEW_PHONE_CLAIM = "new_phone"
+WRONG_CODE = "that code is not correct"
+WRONG_RECOVERY_CODE = "that recovery code is not correct"
+
+
+@dataclass(frozen=True)
+class MfaEnrolment:
+    secret: str
+    uri: str
+    qr_image: str
+
+
+@dataclass(frozen=True)
+class PendingSignIn:
+    user: User
+    method: str
+    standing: PracticeAccess
+    new_phone: bool
+
+
+async def _pending(db: AsyncSession, mfa_token: str, realms: tuple[str, ...]) -> PendingSignIn:
+    try:
+        claims = read_token(mfa_token, "mfa")
+    except TokenError as error:
+        raise Unauthorized(SIGN_IN_AGAIN) from error
+    user = await db.get(User, claims["sub"])
+    if user is None or user.status != "active" or user.realm not in realms:
+        raise Unauthorized(SIGN_IN_AGAIN)
+    if claims.get(VERSION_CLAIM) != user.token_version:
+        raise Unauthorized(SIGN_IN_AGAIN)
+    standing = await standing_for(db, user, claims.get(PRACTICE_CLAIM))
+    new_phone = claims.get(NEW_PHONE_CLAIM) is True
+    return PendingSignIn(user, str(claims.get("via", PASSWORD_METHOD)), standing, new_phone)
+
+
+async def mfa_enrol(db: AsyncSession, mfa_token: str, realms: tuple[str, ...]) -> MfaEnrolment:
+    pending = await _pending(db, mfa_token, realms)
+    user = pending.user
+    if user.mfa_enabled and not pending.new_phone:
+        raise Invalid("two-step verification is already set up")
+    secret = mfa_setup_secret(mfa_token) if pending.new_phone else enrol_secret(user, mfa_token)
+    await db.commit()
+    uri = mfa_uri(secret, user.email)
+    svg = qrcode.make(uri, image_factory=qrcode.image.svg.SvgPathImage).to_string()
+    return MfaEnrolment(secret, uri, "data:image/svg+xml;base64," + base64.b64encode(svg).decode())
+
+
+async def mfa_verify(db: AsyncSession, mfa_token: str, code: str, *, realms: tuple[str, ...], client: Client) -> Tokens:
+    pending = await _pending(db, mfa_token, realms)
+    user = pending.user
+    await hit(db, MFA_PER_USER, user.id)
+    accepted = replace_secret(user, mfa_token, code) if pending.new_phone else accept_code(user, code)
+    if not accepted:
+        await refuse_sign_in(db, user, AuthEventFacts(client, detail=TWO_STEP_CODE), WRONG_CODE)
+    if user.mfa_enabled and not pending.new_phone:
+        return await start_session(db, user, pending.standing, method=pending.method, client=client)
+    return await _set_up(db, pending, client)
+
+
+async def _set_up(db: AsyncSession, pending: PendingSignIn, client: Client) -> Tokens:
+    user, detail = pending.user, NEW_PHONE if pending.new_phone else None
+    user.mfa_enabled = True
+    await record_auth_event(db, "two_step_on", user, AuthEventFacts(client, detail=detail))
+    if pending.new_phone:
+        await end_all_sessions(db, user, reason="two-step set up on a new phone", client=client)
+    else:
+        user.token_version += 1
+    codes = await replace_recovery_codes(db, user)
+    tokens = await start_session(db, user, pending.standing, method=pending.method, client=client)
+    return replace(tokens, recovery_codes=codes)
+
+
+async def mfa_recover(
+    db: AsyncSession, mfa_token: str, recovery_code: str, *, realms: tuple[str, ...], client: Client
+) -> Tokens:
+    pending = await _recovered(db, mfa_token, recovery_code, realms=realms, client=client)
+    return await start_session(db, pending.user, pending.standing, method=pending.method, client=client)
+
+
+async def start_new_phone(
+    db: AsyncSession, mfa_token: str, recovery_code: str, *, realms: tuple[str, ...], client: Client
+) -> MfaChallenge:
+    pending = await _recovered(db, mfa_token, recovery_code, realms=realms, client=client)
+    await db.commit()
+    claims = {
+        "via": pending.method,
+        PRACTICE_CLAIM: pending.standing.practice_id,
+        "attempt": secrets.token_urlsafe(9),
+        VERSION_CLAIM: pending.user.token_version,
+        NEW_PHONE_CLAIM: True,
+    }
+    return MfaChallenge("setup", issue_token("mfa", pending.user.id, MFA_SETUP_MINUTES, **claims))
+
+
+async def _recovered(
+    db: AsyncSession, mfa_token: str, recovery_code: str, *, realms: tuple[str, ...], client: Client
+) -> PendingSignIn:
+    pending = await _pending(db, mfa_token, realms)
+    user = pending.user
+    await hit(db, MFA_PER_USER, user.id)
+    if not user.mfa_enabled or not await use_recovery_code(db, user, recovery_code):
+        await refuse_sign_in(db, user, AuthEventFacts(client, detail=RECOVERY_CODE), WRONG_RECOVERY_CODE)
+    await record_auth_event(db, "recovery_code_used", user, AuthEventFacts(client))
+    return replace(pending, method=f"{pending.method} and a recovery code")

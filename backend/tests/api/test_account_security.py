@@ -1,8 +1,12 @@
 from urllib.parse import parse_qs, urlsplit
 
+import pytest
+
 from app.core.config import get_settings
+from tests.api.membership_helpers import end_plan
 from tests.builders import (
     PASSWORD,
+    back_from,
     back_from_google,
     pass_two_step,
     practice_with_member,
@@ -53,6 +57,45 @@ async def test_a_reset_link_works_once_ends_existing_sessions_and_signs_in(harne
     assert "access_token" in login.json()
 
 
+async def test_a_password_that_is_too_long_is_refused_and_the_link_still_works(harness):
+    await practice_with_coder(harness)
+    await harness.client.post("/api/auth/forgot", json={"email": CODER})
+    token = harness.messenger.last_fragment()
+
+    long = await harness.client.post("/api/auth/password", json={"token": token, "password": "p" * 73})
+    shorter = await harness.client.post("/api/auth/password", json={"token": token, "password": "p" * 72})
+
+    assert (long.status_code, long.json()["message"]) == (422, "use a shorter password, up to 72 characters")
+    assert shorter.status_code == 200, shorter.text
+
+
+async def test_a_password_set_after_the_plan_ended_is_saved_and_says_so(harness):
+    practice = await practice_with_coder(harness)
+    await harness.client.post("/api/auth/forgot", json={"email": CODER})
+    await end_plan(practice.id)
+
+    body = {"token": harness.messenger.last_fragment(), "password": NEW_PASSWORD}
+    saved = await harness.client.post("/api/auth/password", json=body)
+    login = await harness.client.post("/api/auth/login", json={"email": CODER, "password": NEW_PASSWORD})
+
+    assert (saved.status_code, saved.json()) == (
+        403,
+        {"error": "password_saved", "message": "your password is saved; this practice's plan ended on 2025-12-31"},
+    )
+    assert login.json()["error"] == "plan_ended"
+
+
+async def test_a_sign_in_with_a_password_that_is_too_long_answers_the_same_for_every_email(harness):
+    await practice_with_coder(harness)
+    answers = [
+        await harness.client.post("/api/auth/login", json={"email": email, "password": "p" * 73})
+        for email in (CODER, "nobody@lakeside.example.com")
+    ]
+    assert [(answer.status_code, answer.json()["message"]) for answer in answers] == [
+        (401, "email or password is not correct")
+    ] * 2
+
+
 async def test_google_refuses_an_email_without_an_account_when_self_sign_up_is_off(harness, monkeypatch):
     await practice_with_coder(harness)
     monkeypatch.setattr(get_settings(), "self_signup_enabled", False)
@@ -88,6 +131,27 @@ async def test_google_sends_a_two_step_role_to_the_code_step(harness):
     assert harness.client.cookies.get("bodha_refresh", **REFRESH) is None
     signed_in = await pass_two_step(harness.client, ADMIN, parse_qs(fragment)["mfa"][0], practice.secrets[ADMIN])
     assert signed_in["user"]["email"] == ADMIN
+
+
+@pytest.mark.parametrize(
+    ("asked", "kept"), [("/notes/n-1", "?next=%2Fnotes%2Fn-1"), ("//elsewhere.example.com", ""), ("/api/notes", "")]
+)
+async def test_google_returns_a_person_to_the_page_they_were_heading_to(harness, asked, kept):
+    await practice_with_coder(harness)
+    harness.google.returns("code-7", subject="google-sam", email=CODER)
+    back = await back_from(harness, "google", "code-7", next=asked)
+    assert back.headers["location"] == f"{get_settings().app_url}/sign-in{kept}#signed_in"
+
+
+async def test_google_keeps_the_page_when_it_refuses_or_asks_for_a_code(harness):
+    await practice_with_coder(harness)
+    harness.google.returns("code-8", subject="google-admin", email=ADMIN)
+    asked = await back_from(harness, "google", "code-8", next="/today")
+    harness.google.returns("code-9", subject="google-stranger", email=ADMIN)
+    refused = await back_from(harness, "google", "code-9", next="/today")
+    page = f"{get_settings().app_url}/sign-in?next=%2Ftoday#"
+    assert asked.headers["location"].startswith(f"{page}mfa=")
+    assert refused.headers["location"] == f"{page}error=mismatch&provider=google"
 
 
 async def test_google_refuses_a_different_google_account_for_a_bound_email(harness):

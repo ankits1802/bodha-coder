@@ -103,6 +103,7 @@ export const HELP_TEXT = {
         "Some roles sign in with a six-digit code from an authenticator app as well as a password.",
         "When you set up two-step verification you get ten recovery codes. Each one works once in place of the six-digit code. Keep them somewhere safe.",
         "Make new recovery codes on your Account page with a current six-digit code. The old codes stop working.",
+        "If you lose your phone, sign in with a recovery code and choose Set up a new phone. You get ten new recovery codes.",
         "If you lose both your device and your codes, ask an admin to reset your two-step verification.",
       ],
     },

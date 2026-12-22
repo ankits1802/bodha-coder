@@ -2,6 +2,9 @@
 
 Date: 2026-12-17
 
+Amended by [0156](0156-sign-in-that-does-not-strand-people.md): the limited session of people with only
+invitations is also what a person with no practice left gets.
+
 ## Context
 
 A review of sign-in, practice isolation, uploads, webhooks and provider links on 17 December listed rules the API

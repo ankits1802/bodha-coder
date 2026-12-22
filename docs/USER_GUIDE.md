@@ -1337,7 +1337,7 @@ device remembers them for the sign-in page. HQ finds Appearance on its **Securit
   **Set up two-step verification** shows a QR code to scan with Google Authenticator or Microsoft
   Authenticator (open that row for the steps) (the same code until you sign in again, and
   you have 15 minutes), then **Save your recovery codes**. If you lose
-  your phone, **Use a recovery code**; if you lose both, ask an admin to **Reset two-step**.
+  your phone, **Use a recovery code**, then **Set up a new phone**; if you lose both, ask an admin to **Reset two-step**.
 - A new team member opens the invite email, chooses a password (**Set password**) and is signed in to the
   practice that sent that email. Invitations from other practices wait on the Account page. Someone who
   signs in with Google, Microsoft or Yahoo before choosing a password joins nothing yet: the Account page

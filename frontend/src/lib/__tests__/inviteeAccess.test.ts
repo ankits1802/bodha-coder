@@ -16,6 +16,11 @@ describe("invitee access", () => {
     expect(hasNoPractice({ role: "coder", billing_only: false })).toBe(false);
   });
 
+  it("lets a person without a practice start a new one", () => {
+    expect(canOpenPath(INVITEE, "/practices/new")).toBe(true);
+    expect(canOpenPath(INVITEE, "/practices")).toBe(false);
+  });
+
   it("saves the practice tour for after the person joins a practice", () => {
     expect(hasTour(INVITEE)).toBe(false);
     expect(hasTour({ role: "coder", billing_only: false })).toBe(true);
