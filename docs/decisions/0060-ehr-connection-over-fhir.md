@@ -157,3 +157,7 @@ Amended by [0114](0114-note-size-assignment-and-cost-alert.md): a `too_large` do
 offered in `file_bytes`, the document page answers `max_file_mb`, and a partial run answers `stopped_by`
 (documents, pages or time) and `stop_limit`, derived from its counts, so the report says which limit stopped it and
 how large a refused attachment was.
+
+Amended by [0154](0154-outside-connections-mail-and-trials.md) (2026-12-22): an exchange has 120 seconds in all and a run 12 minutes, and a connection is saved at most 20 times an hour.
+
+Amended by [0155](0155-intake-waits-and-reads-stop.md) (2026-12-22): curable refusals are asked for again after a setup change, and crowded windows are halved.

@@ -190,3 +190,5 @@ Tests: `backend/tests/api/test_release_notes_delivery.py`, `backend/tests/adapte
 `backend/tests/api/test_project_lock_order.py`, `backend/tests/api/test_intake_listing.py`,
 `backend/tests/api/test_digest_delivery.py`, `backend/tests/adapters/test_object_listing.py`,
 `backend/tests/api/test_purge_kept_mail.py`.
+
+Amended by [0155](0155-intake-waits-and-reads-stop.md) (2026-12-22): a storage failure during intake is tried again, not recorded as a refusal.

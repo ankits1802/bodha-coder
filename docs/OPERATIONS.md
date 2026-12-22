@@ -379,7 +379,7 @@ the poll meets. Files that are not 999 or 277CA acknowledgments (reports, 835s) 
 never fetched and holds nothing up; `clearinghouse file too large` repeats every poll until the
 clearinghouse ages it out. 999 and 277CA files are far smaller, so it is almost always a report or an 835.
 A poll reads at most 100 MB and a session lasts at most two minutes; a larger backlog continues at the next
-poll. A file whose reading fails three times is set aside (the connection shows `1 response file could
+poll. File storage not answering is not counted; a file whose reading otherwise fails three times is set aside (the connection shows `1 response file could
 not be read`): the biller can download it from the clearinghouse and add it with **Upload response**.
 Saving the connection again with the same host, port and response folder keeps the cut-off of the first
 connection to them; a new response folder starts its own cut-off a day before the save, so a response

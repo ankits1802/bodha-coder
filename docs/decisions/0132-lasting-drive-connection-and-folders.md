@@ -136,3 +136,5 @@ of the moment; the four download lanes ask before each file, so a run of thousan
   `GOOGLE_DRIVE_REDIRECT_URI` in the api task), what a picked folder lists, and a run that crosses the hour.
 - Downloaded notes are still held in the browser's memory until sent; a folder of many thousands of notes is better
   sent in several picks.
+
+Amended by [0154](0154-outside-connections-mail-and-trials.md) (2026-12-22): removing a person, leaving, or connecting another account ends the unused grant at Google.

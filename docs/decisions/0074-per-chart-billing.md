@@ -61,3 +61,5 @@ Amended by [0095](0095-two-plans.md): Complete's listed price is 50 cents, a new
 Amended by [0102](0102-engineering-leftovers-of-6-december.md): `infra/tofu` no longer sets `STRIPE_PRICE_*` or the PayPal plan ids; `billing.stripe` decides whether the tasks get the Stripe secrets.
 
 Amended by [0150](0150-leaving-combined-billing-and-engine-guards.md): a practice that left combined billing has its charts recorded and sent to the organization's live subscription until `organization_pays_until`, judged on the practice's day of the read.
+
+Amended by [0154](0154-outside-connections-mail-and-trials.md) (2026-12-22): a practice on trial reads and adds at most 10,000 files in 24 hours.

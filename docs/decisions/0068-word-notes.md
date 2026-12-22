@@ -58,3 +58,5 @@ file over `MAX_UPLOAD_MB` before it is unpacked. Every refusal names the file an
 - Reading the original back is possible only through the audit package for now; no screen offers it.
 
 Amended by [0102](0102-engineering-leftovers-of-6-december.md): note review offers **Original Word file** when the current document arrived as `.docx`.
+
+Amended by [0153](0153-limits-on-reading-files-and-requests.md) (2026-12-22): Word files are read in a process of their own, with limits on time, memory and length.

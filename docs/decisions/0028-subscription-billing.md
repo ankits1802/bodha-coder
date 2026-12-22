@@ -124,3 +124,5 @@ only; secrets are `SecretStr` and never logged.
   existing message until an admin pays.
 - Production needs the settings and processor setup in [DEPLOY.md](../DEPLOY.md#set-up-stripe-and-paypal);
   infra is changed separately.
+
+Amended by [0154](0154-outside-connections-mail-and-trials.md) (2026-12-22): a practice on trial reads and adds at most 10,000 files in 24 hours.
