@@ -1,0 +1,36 @@
+Bodha Assure: upload fix, clearer visit level rules and steadier billing
+Hello from Bodha Assure. This covers the releases of 23 December, which are all live. Please read the first three sections, as they change what practices see.
+
+Uploads
+From late on 22 December until 17:12 UTC on 23 December, Gemini refused the request that reads an uploaded file's provider, date and codes, so those details were not filled in and a file with several notes could go on as one note. This is fixed. If a file uploaded, emailed or taken from a watched folder in that time held several notes, check that each visit became its own note.
+
+Visit levels and Compliance
+A visit billed two or more levels too high now goes to Compliance even when the billed code is of the wrong visit type, such as 99205 for a note that supports 99212. One level too high stays with the coder. The gap also counts from the code as it was received, so editing the billed code does not take a note out of Compliance. A note already waiting moves the next time it is read, edited or decided.
+Confirm in Compliance now always bills the code named on its button. When a provider answers Keep, the code as received comes back. A reopened note waits for a person instead of being approved again by itself.
+Accepting a visit code of another type that pays more now needs a reason. A review round leaves such a note to its coder, and also any note whose coder chose Keep.
+
+Facilities need a nine-digit ZIP code
+A claim's service facility needs its full ZIP+4. A facility saved with five digits holds up its claims until an admin adds the other four digits in Setup.
+
+Files that arrive by themselves
+A file of more than one page that comes by email, watched folder or the EHR connection waits in Files to Split unless Bodha knows it holds one note. A long single note may wait there too; a person keeps it as one note. A split can be changed until its notes are made.
+
+Claims and billing
+A drug on several claim lines keeps its own details on each line. A claim file found at the clearinghouse is recorded for every visit in it. PayPal charges, for when PayPal is switched on, are asked for once and settled once.
+Model costs now follow Google's current price list, which rises on 1 January 2027. Model cost this month also counts rule checks and files to split, so it may be higher than before.
+
+Signing in
+Setting up two-step verification signs the person out of their other devices and emails them. Someone who works in two places can set it up from their own sign-in. When a practice starts to require single sign-on, the people it covers are signed out of sessions begun another way. This release itself signs nobody out.
+
+Trials and the access log
+Files waiting to be split count toward a trial's 10,000 files in 24 hours. The access log now shows who listed or opened files to split, and each practice sees changes to its facilities, CLIA number and specialty lists.
+
+Screens
+Setup and several other screens ask before unsaved work is lost, and removing a file asks first. A saved queue view keeps its level group and long wait filters. More dates show the year.
+
+Not checked yet
+The new Compliance rule and screens passed every automated test. They have not yet been tried signed in on the live app with sample notes.
+
+Open Bodha HQ: https://admin.bodhaai.co/hq
+--
+Sent to the Bodha HQ team once for this release.
