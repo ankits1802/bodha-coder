@@ -1189,7 +1189,7 @@ upload**) to be taken there with the files.
    **Confirm all N** confirms every row
    to check at once. Each row shows the payor under the place and the visit type under the billed codes.
    **Add files** below the table adds more.
-   **Holds several notes**: one file holds more than one visit. Press **Split**. Bodha shows the pages in the notes
+   **Several notes**: one file holds more than one visit. Press **Split**. Bodha shows the pages in the notes
    it found, with the patient and date of each; check them against the pages, because one note must never hold another
    patient's page. Between two pages, start a new note; from a page's menu, move it to another note, make it its own
    note or leave it out (a fax cover, for example). Lab results stay with the note before them. **Split into N notes**

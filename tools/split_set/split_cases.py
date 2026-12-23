@@ -57,6 +57,7 @@ class _Paper:
 class _Desk:
     gold: GoldSet
     random: Random
+    page_numbers: bool = True
 
     def patients(self, count: int, *, surname: str | None = None) -> list[NamedCase]:
         names = [f"{first} {surname or last}" for first in FIRST_NAMES for last in LAST_NAMES]
@@ -65,7 +66,9 @@ class _Desk:
         return [named(case, name) for case, name in zip(cases, chosen, strict=True)]
 
     def note(self, case: NamedCase) -> _Paper:
-        return _Paper(render_note(case, self.gold), case.patient_label, starts_note=True)
+        return _Paper(
+            render_note(case, self.gold, page_numbers=self.page_numbers), case.patient_label, starts_note=True
+        )
 
     def labs(self, case: NamedCase) -> _Paper:
         return _Paper(lab_report(case, self.gold, self.random), case.patient_label)
@@ -79,8 +82,10 @@ def _with_section(case: NamedCase, heading: str, text: str) -> NamedCase:
     return replace(case, sections=(*case.sections, Section(heading, text, None)))
 
 
-def _later(case: NamedCase, days: int) -> NamedCase:
-    return replace(case, visit=replace(case.visit, service_date=case.visit.service_date + timedelta(days=days)))
+def _earlier(case: NamedCase, days: int) -> NamedCase:
+    day = case.visit.service_date - timedelta(days=days)
+    age = case.patient.age - (case.visit.service_date.year - day.year)
+    return replace(case, visit=replace(case.visit, service_date=day), patient=replace(case.patient, age=age))
 
 
 def _several_patients(desk: _Desk) -> list[_Paper]:
@@ -101,13 +106,12 @@ def _with_cover(desk: _Desk) -> list[_Paper]:
 
 def _one_patient_many_days(desk: _Desk) -> list[_Paper]:
     [case] = desk.patients(1)
-    return [desk.note(_later(case, 28 * visit)) for visit in range(desk.random.randint(2, 4))]
+    return [desk.note(_earlier(case, 28 * visit)) for visit in reversed(range(desk.random.randint(2, 4)))]
 
 
 def _same_day_twice(desk: _Desk) -> list[_Paper]:
     first, other = desk.patients(2)
-    second = replace(first, sections=other.sections, id=other.id)
-    return [desk.note(first), desk.note(replace(second, visit=first.visit, patient=first.patient))]
+    return [desk.note(first), desk.note(replace(first, sections=other.sections))]
 
 
 def _one_family(desk: _Desk) -> list[_Paper]:
@@ -176,9 +180,10 @@ SINGLE_SHAPES = tuple(name for name, _, _ in SINGLE)
 
 
 def build_split_set(gold: GoldSet, *, rounds: int = 1) -> list[SplitCase]:
-    desk, cases = _Desk(gold, Random(SEED)), []
+    random, cases = Random(SEED), []
     for name, shape, count in (*SEVERAL, *SINGLE):
         for _ in range(count * rounds):
+            desk = _Desk(gold, random, page_numbers=len(cases) % 2 == 0)
             cases.append(_joined(f"SP-{len(cases) + 1:03d}", name, shape(desk)))
     return cases
 

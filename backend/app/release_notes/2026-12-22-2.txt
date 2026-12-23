@@ -1,0 +1,31 @@
+Bodha Assure: new screens, file splitting and more claim details
+Hello from Bodha Assure. This second release of 22 December is live. It follows the first release's fixes with a new look, a way to split files that hold several notes, and more of the details a claim needs.
+
+Files that hold several notes
+Upload, email, watched folders and the EHR connection now ask Gemini whether a PDF holds several notes. A file that may waits under Files to Split on Upload Notes. Bodha proposes which pages belong to which note, with the patient, provider and date it read, and says where it is unsure. A person checks the pages, moves or leaves out any, and confirms. Each note then joins the upload table and counts as one chart. Two notes for the same patient, provider and day stay two visits. A split note offers its original file, and voiding every note of a file lets you split it again.
+Please check the pages every time: how often Gemini finds the right place to split has not been measured yet, and a file with one note may sometimes be held. Save a Word file with several notes as a PDF first. A few PDFs with hidden layers cannot be split; keep those as one note or remove them.
+
+To Fix and questions
+To Fix now shows only what is missing. Items already met are gone from it, and the visit code card appears only when no visit code is billed or Bodha suggests a different one. A provider's questions are open when they arrive.
+
+Today and the review queue
+Today starts with the review lanes, then what is up next or being read, then the figures, and refreshes while notes are read. In the queue, pressing anywhere on a row opens the note, Shift-click selects several, and J, K and the arrow keys move between rows. An empty filtered list offers Clear filters.
+
+Note review
+Keys 1 to 4 switch tabs. The A key confirms a compliance decision, and that cannot be undone.
+
+Phones and tablets
+Every main screen now fits a phone, a tablet and a computer. On smaller screens the note and its findings show one at a time, the sidebar starts collapsed, and on phones the queue's filters sit in one Filters sheet.
+
+Claim details
+A claim can now carry its service facility, admission date, referring provider, CLIA number and the NDCs of its drugs, and Bodha asks for the ones a claim needs. Setup has a list of the facilities a practice visits.
+
+Single sign-on
+A practice's single sign-on now signs people in only to the practices that own it, and only for email domains the practice has verified.
+
+Still to come
+Codes and rules by specialty, which stay off until they have been checked by a clinician.
+
+Open Bodha HQ: https://admin.bodhaai.co/hq
+--
+Sent to the Bodha HQ team once for this release.

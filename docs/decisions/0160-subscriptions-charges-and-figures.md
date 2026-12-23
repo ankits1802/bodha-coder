@@ -49,3 +49,5 @@ and shows it to HQ.
 
 - Migration 0074 only adds a nullable column with its key and index, so it runs beside the earlier code.
 - Two open checkouts can still both be paid; the second is canceled when Stripe reports it.
+
+Amended 2026-12-23 by [0173](0173-files-that-hold-several-notes.md): a file that is split again is charged only for notes beyond the most it had in one split, and the month's figures leave the uncharged notes out.

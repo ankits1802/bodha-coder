@@ -20,6 +20,7 @@ export const HELP_TEXT = {
       title: "Upload Notes",
       paragraphs: [
         "Drop visit notes (PDF or Word .docx) anywhere in Bodha, or choose them on Upload Notes. Bodha reads page one of each file and fills in the provider, date of service, place, patient and, when it can tell, the payor.",
+        "A file marked Several notes holds more than one visit. Press Split, check that each note holds only its own patient's pages, then add the notes. Files from email, a watched folder or the EHR wait under Files to Split.",
         "When Google Drive is set up, choose Connect Google Drive once and allow access. After that, Choose from Google Drive opens your Drive: select notes or whole folders and Bodha fetches them in your browser. A folder Google will not list asks you to open it and select its files.",
         "Check each file's details and billed codes, change anything that is wrong, choose a payor when you know it, then start reading. Bodha reads every note and places it in a list.",
         "A file named date - patient - billed CPT, such as 2026-11-25 - REYES MARISOL - 99215.pdf, also fills in the patient and the billed code.",

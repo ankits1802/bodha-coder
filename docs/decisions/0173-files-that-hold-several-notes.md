@@ -25,7 +25,7 @@ lab results usually follow the note they belong to.
 - **Correcting a split.** Voiding every note of a file returns it to Files to split. A voided note can be restored until
   the file is split again, never after.
 - **Charging.** Each split note is one chart. A file split again is charged only for notes beyond the most it had in one
-  split.
+  split. This adds to the charging rules of [0160](0160-subscriptions-charges-and-figures.md).
 - **Same day.** Two notes of one patient, provider and day in one file are two visits, each coded on its own.
 - **Two of the worker's reading loops** split files ([0111](0111-parallel-reading.md)); the reader process does not.
 - **Measured on files whose cuts are known.** `tools/split_set/` joins the gold set's notes into files with labs, covers,
@@ -35,4 +35,5 @@ lab results usually follow the note they belong to.
 
 - A Word file that holds several notes is split as the PDF made from it. A PDF with layers cannot be split and is saved
   again as a plain PDF first.
-- Made files have no scanned or handwritten pages, so the figures say nothing about those.
+- Made files are typed, share one letterhead, and half of them restart their page numbers with each note. They hold no
+  scans, handwriting or notes of other systems, so the figures are a best case.

@@ -40,7 +40,7 @@ STYLES = {
 }
 
 
-def render_note(case: GoldCase, gold: GoldSet) -> bytes:
+def render_note(case: GoldCase, gold: GoldSet, *, page_numbers: bool = True) -> bytes:
     buffer = BytesIO()
     document = SimpleDocTemplate(
         buffer,
@@ -54,7 +54,8 @@ def render_note(case: GoldCase, gold: GoldSet) -> bytes:
         invariant=1,
     )
     story = [*_letterhead(gold), *_banner(case, gold), *_sections(case.sections, _signature(case, gold))]
-    document.build(story, onFirstPage=_footer, onLaterPages=_footer)
+    footer = _numbered_footer if page_numbers else _footer
+    document.build(story, onFirstPage=footer, onLaterPages=footer)
     return buffer.getvalue()
 
 
@@ -127,6 +128,14 @@ def _footer(canvas: Canvas, document: SimpleDocTemplate) -> None:
     canvas.setFont("Helvetica", 7.5)
     canvas.setFillColor(RULE)
     canvas.drawString(MARGIN, 0.45 * inch, FOOTER)
+    canvas.restoreState()
+
+
+def _numbered_footer(canvas: Canvas, document: SimpleDocTemplate) -> None:
+    _footer(canvas, document)
+    canvas.saveState()
+    canvas.setFont("Helvetica", 7.5)
+    canvas.setFillColor(RULE)
     canvas.drawRightString(letter[0] - MARGIN, 0.45 * inch, f"Page {document.page}")
     canvas.restoreState()
 

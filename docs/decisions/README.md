@@ -164,7 +164,7 @@ line; their date is the commit that added them.
 | [0156](0156-sign-in-that-does-not-strand-people.md) | Sign-in that does not strand people: password length, new phones, emailed links, people without a practice, and sessions | 2026-12-22 | amended by [0169](0169-single-sign-on-opens-only-its-owners-practices.md) |
 | [0157](0157-provider-contact-changes-and-who-sees-what.md) | Provider contact changes and who sees what | 2026-12-22 | current |
 | [0159](0159-frontend-robustness-and-data-behaviour.md) | What a person typed is kept, times follow the practice, and data steps stay right under failures | 2026-12-22 | amended by [0168](0168-the-access-log-keeps-which-notes-a-list-showed.md) |
-| [0160](0160-subscriptions-charges-and-figures.md) | One subscription for each owner, charts never charged twice, and one definition for each figure | 2026-12-22 | current |
+| [0160](0160-subscriptions-charges-and-figures.md) | One subscription for each owner, charts never charged twice, and one definition for each figure | 2026-12-22 | amended by [0173](0173-files-that-hold-several-notes.md) |
 | [0161](0161-choices-approvals-and-clearances-follow-the-reading.md) | Choices, approvals and clearances follow the reading they were made on | 2026-12-22 | current |
 | [0162](0162-no-claim-with-a-known-problem-is-approved-unopened.md) | No claim with a known problem is approved unopened | 2026-12-22 | current |
 | [0163](0163-visit-lines-and-timed-units.md) | Every visit line is judged, and timed units follow the visit and the payer | 2026-12-22 | current |
