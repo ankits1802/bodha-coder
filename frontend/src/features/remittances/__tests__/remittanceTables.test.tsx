@@ -74,9 +74,9 @@ describe("RemittanceLines", () => {
     render(<RemittanceLines lines={LINES} onDraft={vi.fn()} />);
 
     const rows = within(screen.getByRole("table", { name: "Remittance lines" })).getAllByRole("row");
-    expect(rows[1]).toHaveTextContent("Marisol Reyes20 Nov99215 → 99214$200.00 · $90.00Downcoded24 Mar 2027Draft appeal");
-    expect(rows[2]).toHaveTextContent("James Okafor21 Nov99213$120.00 · $85.00Paid as billed—");
-    expect(rows[3]).toHaveTextContent("Jane Doe23 Nov99212$90.00 · $0.00Unmatched23 May 2027Draft appeal");
+    expect(rows[1]).toHaveTextContent("Marisol Reyes20 Nov 202699215 → 99214$200.00 · $90.00Downcoded24 Mar 2027Draft appeal");
+    expect(rows[2]).toHaveTextContent("James Okafor21 Nov 202699213$120.00 · $85.00Paid as billed—");
+    expect(rows[3]).toHaveTextContent("Jane Doe23 Nov 202699212$90.00 · $0.00Unmatched23 May 2027Draft appeal");
     expect(within(rows[1]!).getByRole("link", { name: "Marisol Reyes" })).toHaveAttribute("href", "/notes/n1");
     expect(within(rows[2]!).queryByRole("button", { name: "Draft appeal" })).not.toBeInTheDocument();
     expect(within(rows[3]!).queryByRole("link")).not.toBeInTheDocument();

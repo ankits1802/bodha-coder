@@ -199,13 +199,13 @@ export function formatTime(instant: string | Date, timeZone?: string | null): st
   return timeFormat(timeZone).format(typeof instant === "string" ? new Date(instant) : instant);
 }
 
-export function formatInstantDay(instant: string): string {
-  return writtenDay(shortDay, new Date(instant));
+export function formatInstantDay(instant: string, style: DayStyle = "short"): string {
+  return writtenDay(DAY_FORMATS[style], new Date(instant));
 }
 
-export function formatDateTime(instant: string, timeZone?: string | null): string {
+export function formatDateTime(instant: string, timeZone?: string | null, style: DayStyle = "short"): string {
   const moment = new Date(instant);
-  const day = timeZone ? formatCalendarDay(isoDateInZone(moment, timeZone)) : writtenDay(shortDay, moment);
+  const day = timeZone ? formatCalendarDay(isoDateInZone(moment, timeZone), style) : writtenDay(DAY_FORMATS[style], moment);
   return `${day}, ${formatTime(moment, timeZone)}`;
 }
 

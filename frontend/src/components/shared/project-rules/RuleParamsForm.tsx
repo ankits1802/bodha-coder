@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
-import { Input, TextArea } from "@/components/ui/Input";
+import { TextArea } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import type { RequiredElementKey, RuleParams } from "@/lib/api/types";
 import { RULE_QUESTION_MAX } from "@/lib/validation";
+import { CodesInput } from "./CodesInput";
 import { RULE_TEXT } from "./strings";
 import { savedParams, type DescribedRule } from "./ruleWords";
 
@@ -32,7 +33,7 @@ interface FieldsProps {
 function CodesField({ codes, optional, onCodes }: { codes: string; optional: boolean; onCodes: (codes: string) => void }) {
   return (
     <Field label={words.fields.codes} optional={optional ? words.fields.optional : undefined}>
-      {(control) => <Input {...control} value={codes} onChange={(event) => onCodes(event.target.value)} />}
+      {(control) => <CodesInput {...control} value={codes} onChange={onCodes} />}
     </Field>
   );
 }

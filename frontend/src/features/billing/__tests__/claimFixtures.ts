@@ -43,7 +43,7 @@ export function billingWith(items: BillingRow[], clearinghouse: ClearinghouseSum
     limit: 500,
     offset: 0,
     page_size: 100,
-    summary: { exported_today: 0, held_for_provider: 0, ready: items.length },
+    summary: { changed_in_review: 0, exported_today: 0, held_for_provider: 0, ready: items.length },
     total: items.length,
   };
 }

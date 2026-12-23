@@ -1,9 +1,9 @@
 import { SHARED_TEXT } from "@/components/shared/strings";
 import { Pager } from "@/components/ui/Pager";
 import { Table, Th } from "@/components/ui/Table";
+import { useRowFocus } from "@/hooks/useRowFocus";
 import { UPLOAD_TEXT } from "../strings";
 import type { References, UploadEntry } from "../uploadEntries";
-import { useRowFocus } from "../useRowFocus";
 import { FileRow, type FileRowActions } from "./FileRow";
 import { FileSummary } from "./FileSummary";
 

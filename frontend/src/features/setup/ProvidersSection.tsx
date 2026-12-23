@@ -77,11 +77,11 @@ export function ProvidersSection({ missingNpi, open, onOpened, onChanged }: Prov
           </>
         }
       />
-      {missingNpi > 0 || imported !== null || removed !== null ? (
+      {missingNpi > 0 || onlyMissing || imported !== null || removed !== null ? (
         <div className="flex flex-col gap-2 px-4 pb-3">
-          {missingNpi > 0 ? (
-            <InlineAlert tone="warn" action={toggleMissing}>
-              {PROVIDER_TEXT.needNpi(missingNpi)}
+          {missingNpi > 0 || onlyMissing ? (
+            <InlineAlert tone={missingNpi > 0 ? "warn" : "ok"} action={toggleMissing}>
+              {missingNpi > 0 ? PROVIDER_TEXT.needNpi(missingNpi) : PROVIDER_TEXT.allHaveNpi}
             </InlineAlert>
           ) : null}
           {imported !== null ? <InlineAlert tone="ok">{PROVIDER_TEXT.importDialog.imported(imported)}</InlineAlert> : null}

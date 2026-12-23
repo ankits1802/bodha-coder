@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { SignatureGateDialog } from "@/components/shared/signature/SignatureDialog";
+import { useSignatureGate } from "@/components/shared/signature/useSignatureGate";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { InlineAlert } from "@/components/ui/InlineAlert";
@@ -21,17 +23,22 @@ interface CaseActionsProps {
   claimVersion: string | null;
   canDecide: boolean;
   onDecided: (message: string) => void;
+  onRefused?: () => void;
 }
 
-export function CaseActions({ noteId, facts, claimVersion, canDecide, onDecided }: CaseActionsProps) {
-  const decide = useAction(decideCompliance);
+export function CaseActions({ noteId, facts, claimVersion, canDecide, onDecided, onRefused }: CaseActionsProps) {
+  const gate = useSignatureGate();
+  const decide = useAction(gate.gated(decideCompliance));
   const [keeping, setKeeping] = useState(false);
   const canAsk = useSession().user?.practice?.can_ask_providers === true;
   const changed = facts?.billed && facts.supported && facts.billed !== facts.supported;
 
   async function submit(decision: CaseDecision, reason: string | null): Promise<void> {
     const outcome = await decide.run(noteId, decision, reason, claimVersion);
-    if (!outcome.ok) return;
+    if (!outcome.ok) {
+      onRefused?.();
+      return;
+    }
     setKeeping(false);
     onDecided(COMPLIANCE_TEXT.decided[decision]);
   }
@@ -63,6 +70,7 @@ export function CaseActions({ noteId, facts, claimVersion, canDecide, onDecided 
         onClose={() => setKeeping(false)}
         onKeep={(reason) => void submit("keep", reason)}
       />
+      <SignatureGateDialog gate={gate} />
     </div>
   );
 }

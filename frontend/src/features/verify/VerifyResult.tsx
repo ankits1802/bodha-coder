@@ -31,7 +31,7 @@ export function VerifyResult({ result }: { result: SealVerification }) {
         <Fact label={VERIFY_TEXT.event} value={VERIFY_TEXT.events[result.event]} />
         <Fact label={VERIFY_TEXT.practice} value={result.practice_name} />
         <Fact label={VERIFY_TEXT.signedBy} value={`${result.signer_name} (${result.signer_title})`} />
-        <Fact label={VERIFY_TEXT.signed} value={formatDateTime(result.signed_at)} />
+        <Fact label={VERIFY_TEXT.signed} value={formatDateTime(result.signed_at, null, "year")} />
         <Fact label={VERIFY_TEXT.document} value={result.document_sha256 ?? VERIFY_TEXT.noDocument} />
         <Fact label={VERIFY_TEXT.envelope} value={result.envelope_sha256} />
       </dl>

@@ -49,6 +49,11 @@ describe("one written day", () => {
     expect(formatInstantDay("2026-09-14T12:00:00Z")).toBe("14 Sep");
     expect(formatDateTime("2026-09-14T12:00:00Z")).toMatch(/^14 Sep, \d{2}:\d{2}$/);
   });
+
+  it("adds the year where an instant may be years away", () => {
+    expect(formatInstantDay("2026-09-14T12:00:00Z", "year")).toBe("14 Sep 2026");
+    expect(formatDateTime("2027-01-01T03:00:00Z", "America/Chicago", "year")).toBe("31 Dec 2026, 21:00");
+  });
 });
 
 describe("calendar names", () => {

@@ -6,8 +6,8 @@ const ROW_ACTION = "data-row-action";
 const ROW_REMOVE = "data-row-remove";
 const PAGE_MAIN = "main";
 
-export interface RowFocus {
-  tableRef: RefObject<HTMLElement | null>;
+export interface RowFocus<T extends HTMLElement> {
+  tableRef: RefObject<T | null>;
   onClickCapture: (event: MouseEvent<HTMLElement>) => void;
 }
 
@@ -20,8 +20,8 @@ function removeButton(table: HTMLElement, id: string): HTMLElement | null {
   return table.querySelector<HTMLElement>(`[data-entry="${CSS.escape(id)}"] [${ROW_REMOVE}]`);
 }
 
-export function useRowFocus(ids: string[]): RowFocus {
-  const tableRef = useRef<HTMLElement>(null);
+export function useRowFocus<T extends HTMLElement = HTMLElement>(ids: string[]): RowFocus<T> {
+  const tableRef = useRef<T>(null);
   const wanted = useRef<string[] | null>(null);
 
   useEffect(() => {

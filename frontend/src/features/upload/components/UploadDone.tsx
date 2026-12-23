@@ -17,6 +17,7 @@ export const NAMES_LISTED = 5;
 interface UploadOutcome {
   result: UploadResult;
   refused?: readonly RefusedFile[];
+  unrecorded?: boolean;
 }
 
 type UploadDoneProps = UploadOutcome & ({ onMore: () => void; actions?: never } | { actions: ReactNode; onMore?: never });
@@ -59,7 +60,7 @@ function NextSteps({ result, onMore }: { result: UploadResult; onMore?: () => vo
   );
 }
 
-export function UploadDone({ result, refused = [], onMore, actions }: UploadDoneProps) {
+export function UploadDone({ result, refused = [], unrecorded = false, onMore, actions }: UploadDoneProps) {
   const words = UPLOAD_TEXT.done;
   const heading = useFocusWhen<HTMLHeadingElement>(true);
   const accepted = result.accepted.length;
@@ -73,6 +74,7 @@ export function UploadDone({ result, refused = [], onMore, actions }: UploadDone
       <LeftOut names={result.same_visits} listed={words.sameVisits} counted={words.sameVisitCount} />
       <LeftOut names={result.outside_codes} listed={words.outsideCodes} counted={words.outsideCodeCount} />
       <RefusedFiles files={refused} />
+      {unrecorded ? <InlineAlert tone="warn">{words.unrecorded}</InlineAlert> : null}
       <div className="flex flex-wrap gap-2.5">{actions ?? <NextSteps result={result} onMore={onMore} />}</div>
     </section>
   );

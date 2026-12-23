@@ -58,6 +58,13 @@ describe("the notes of a split file in the upload table", () => {
     ]);
   });
 
+  it("records a note the person removed from the table as removed", () => {
+    const sent = partEntry("part-1");
+    expect(leftOutParts([sent], [sent], [partEntry("part-2")])).toEqual([
+      { sourceId: "source-1", parts: [{ part_id: "part-2", upload_anyway: false, leave_out: "removed" }] },
+    ]);
+  });
+
   it("keeps a file that may hold several notes out of the upload until it is split", () => {
     const entry = { ...sendableEntry(1), needsSplit: true };
     expect(entryStatus(entry)).toBe("several");

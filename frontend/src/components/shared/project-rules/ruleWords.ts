@@ -42,8 +42,14 @@ export function editable(rule: ProjectRule): boolean {
   return rule.kind !== "all_of";
 }
 
+const LINE_BREAKS: readonly string[] = ["\r\n", "\n", "\r", "\t"];
+
+export function onOneLine(text: string): string {
+  return LINE_BREAKS.reduce((line, mark) => line.replaceAll(mark, " "), text);
+}
+
 export function codeList(text: string): string[] {
-  const listed = text.split(",").flatMap((piece) => piece.split(" "));
+  const listed = onOneLine(text).split(",").flatMap((piece) => piece.split(" "));
   return [...new Set(listed.map((code) => code.trim().toUpperCase()).filter((code) => code.length > 0))];
 }
 

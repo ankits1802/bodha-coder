@@ -50,7 +50,14 @@ export function FeaturedCase({ row, placeNames, canDecide, onDecided }: Featured
       <RemoteView state={detail.state} text={REMOTE_TEXT} onRetry={detail.reload}>
         {(loaded) => <CaseFactsView facts={caseFacts(loaded, row)} />}
       </RemoteView>
-      <CaseActions noteId={row.id} facts={facts} claimVersion={note?.claim_version ?? null} canDecide={canDecide} onDecided={onDecided} />
+      <CaseActions
+        noteId={row.id}
+        facts={facts}
+        claimVersion={note?.claim_version ?? null}
+        canDecide={canDecide}
+        onDecided={onDecided}
+        onRefused={detail.reload}
+      />
     </Panel>
   );
 }

@@ -3027,6 +3027,10 @@
       "BillingSummary": {
         "additionalProperties": false,
         "properties": {
+          "changed_in_review": {
+            "title": "Changed In Review",
+            "type": "integer"
+          },
           "exported_today": {
             "title": "Exported Today",
             "type": "integer"
@@ -3043,7 +3047,8 @@
         "required": [
           "ready",
           "exported_today",
-          "held_for_provider"
+          "held_for_provider",
+          "changed_in_review"
         ],
         "title": "BillingSummary",
         "type": "object"
@@ -7954,7 +7959,7 @@
         "additionalProperties": false,
         "properties": {
           "code": {
-            "maxLength": 5,
+            "maxLength": 17,
             "minLength": 5,
             "title": "Code",
             "type": "string"
@@ -22224,6 +22229,22 @@
             ],
             "title": "Batch"
           },
+          "group": {
+            "anyOf": [
+              {
+                "enum": [
+                  "level_correct",
+                  "billed_lower",
+                  "billed_higher"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
           "lane": {
             "anyOf": [
               {
@@ -22240,6 +22261,10 @@
               }
             ],
             "title": "Lane"
+          },
+          "long_wait": {
+            "title": "Long Wait",
+            "type": "boolean"
           },
           "overdue": {
             "title": "Overdue",
@@ -22293,7 +22318,9 @@
           "assigned",
           "provider_id",
           "batch",
+          "group",
           "overdue",
+          "long_wait",
           "sort"
         ],
         "title": "QueueViewFilters",
@@ -22326,6 +22353,22 @@
             ],
             "title": "Batch"
           },
+          "group": {
+            "anyOf": [
+              {
+                "enum": [
+                  "level_correct",
+                  "billed_lower",
+                  "billed_higher"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
           "lane": {
             "anyOf": [
               {
@@ -22342,6 +22385,11 @@
               }
             ],
             "title": "Lane"
+          },
+          "long_wait": {
+            "default": false,
+            "title": "Long Wait",
+            "type": "boolean"
           },
           "overdue": {
             "default": false,

@@ -49,6 +49,7 @@ describe("creating a new project", () => {
     await expect(second).resolves.toBe("project-1");
     await expect(result.current.prepare()).resolves.toBe("project-1");
     expect(createAuditProject).toHaveBeenCalledTimes(1);
+    expect(result.current.id).toBe("project-1");
     expect(result.current.locked).toBe(true);
   });
 

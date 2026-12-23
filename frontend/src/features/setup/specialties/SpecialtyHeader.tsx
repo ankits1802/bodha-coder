@@ -26,7 +26,7 @@ function Actions({ list, editing, onRestore }: { list: SpecialtyList; editing: S
         <Button variant="plain" disabled={editing.pending} onClick={editing.cancel}>
           {words.cancel}
         </Button>
-        <Button variant="primary" pending={editing.pending} onClick={() => void editing.save()}>
+        <Button variant="primary" pending={editing.pending} disabled={editing.unfinished} onClick={() => void editing.save()}>
           {words.save}
         </Button>
       </>
@@ -62,6 +62,14 @@ function Scope({ list, disabled, onScope }: { list: SpecialtyList; disabled: boo
   );
 }
 
+function Reload({ onReload }: { onReload: () => void }) {
+  return (
+    <Button size="sm" onClick={onReload}>
+      {words.reload}
+    </Button>
+  );
+}
+
 export function SpecialtyHeader({ list, editing, onScope }: SpecialtyHeaderProps) {
   const [asking, setAsking] = useState(false);
   return (
@@ -76,7 +84,12 @@ export function SpecialtyHeader({ list, editing, onScope }: SpecialtyHeaderProps
           <Actions list={list} editing={editing} onRestore={() => setAsking(true)} />
         </div>
       </div>
-      {editing.error && !asking ? <InlineAlert tone="bad">{editing.error}</InlineAlert> : null}
+      {editing.open && editing.unfinished ? <span className="text-footnote text-secondary">{words.unfinished}</span> : null}
+      {editing.error && !asking ? (
+        <InlineAlert tone="bad" action={editing.outdated ? <Reload onReload={editing.reload} /> : undefined}>
+          {editing.error}
+        </InlineAlert>
+      ) : null}
       <ConfirmDialog
         open={asking}
         title={words.restoreTitle(list.name)}

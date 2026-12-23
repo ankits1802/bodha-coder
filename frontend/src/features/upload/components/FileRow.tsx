@@ -19,6 +19,7 @@ export interface FileRowActions {
   onConfirm: (id: string) => void;
   onSplit: (id: string) => void;
   onRemove: (id: string) => void;
+  splitPending?: boolean;
 }
 
 interface FileRowProps extends FileRowActions {
@@ -83,7 +84,7 @@ function captionOf(entry: UploadEntry): string {
 }
 
 export function FileRow(props: FileRowProps) {
-  const { entry, onUpdate, onConfirm, onSplit, onRemove } = props;
+  const { entry, onUpdate, onConfirm, onSplit, onRemove, splitPending = false } = props;
   const words = UPLOAD_TEXT.row;
   const status = entryStatus(entry);
   return (
@@ -97,6 +98,7 @@ export function FileRow(props: FileRowProps) {
       {isLeftOut(status) && !EDITABLE_LEFT_OUT.includes(status) ? <LeftOutCell entry={entry} status={status} /> : <PlacedCells {...props} status={status} />}
       <FileStatusCell
         entry={entry}
+        splitPending={splitPending}
         onKeep={(id) => onUpdate(id, { keep: true })}
         onUploadAnyway={(id) => onUpdate(id, { uploadAnyway: true })}
         onConfirm={onConfirm}

@@ -81,14 +81,25 @@ describe("SplitView", () => {
     expect(await section("Note 2")).toBeInTheDocument();
   });
 
-  it("keeps the file as one note or removes it from the menu", async () => {
+  it("removes the file only once the person confirms it", async () => {
     const { id, onClose } = show(heldFile());
-    vi.mocked(keepSourceWhole).mockResolvedValue({ ...heldFile(), id, state: "splitting" });
     await section("Note 1");
 
     choose("File actions", "Remove file");
+    const dialog = await screen.findByRole("dialog", { name: "Remove File" });
+    expect(dialog).toHaveTextContent("clinic.pdf will not be split or uploaded.");
+    expect(removeSource).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove file" }));
+
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(removeSource).toHaveBeenCalledWith(id);
+  });
+
+  it("keeps the file as one note from the menu", async () => {
+    const { id } = show(heldFile());
+    vi.mocked(keepSourceWhole).mockResolvedValue({ ...heldFile(), id, state: "splitting" });
+    await section("Note 1");
+
     choose("File actions", "Keep as one note");
     await waitFor(() => expect(keepSourceWhole).toHaveBeenCalledWith(id, 0));
   });

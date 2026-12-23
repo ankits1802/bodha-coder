@@ -20,6 +20,7 @@ const TONES: Record<EntryStatus, StatusTone> = {
 
 interface FileStatusCellProps {
   entry: UploadEntry;
+  splitPending: boolean;
   onKeep: (id: string) => void;
   onSplit: (id: string) => void;
   onUploadAnyway: (id: string) => void;
@@ -27,7 +28,7 @@ interface FileStatusCellProps {
   onRemove: (id: string) => void;
 }
 
-export function FileStatusCell({ entry, onKeep, onSplit, onUploadAnyway, onConfirm, onRemove }: FileStatusCellProps) {
+export function FileStatusCell({ entry, splitPending, onKeep, onSplit, onUploadAnyway, onConfirm, onRemove }: FileStatusCellProps) {
   const words = UPLOAD_TEXT.row;
   const status = entryStatus(entry);
   const confirmable = (status === "check" || status === "fix") && needsConfirm(entry);
@@ -43,7 +44,13 @@ export function FileStatusCell({ entry, onKeep, onSplit, onUploadAnyway, onConfi
             </TextButton>
           ) : null}
           {status === "several" ? (
-            <TextButton className="text-subhead" data-row-action="" aria-label={SPLIT_TEXT.row.splitLabel(entry.file.name)} onClick={() => onSplit(entry.id)}>
+            <TextButton
+              className="text-subhead"
+              data-row-action=""
+              aria-label={SPLIT_TEXT.row.splitLabel(entry.file.name)}
+              disabled={splitPending}
+              onClick={() => onSplit(entry.id)}
+            >
               {SPLIT_TEXT.row.split}
             </TextButton>
           ) : null}

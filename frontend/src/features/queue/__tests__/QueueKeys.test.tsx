@@ -43,7 +43,7 @@ vi.mock("@/lib/api/notes", () => ({
   retryNote: vi.fn(),
 }));
 
-const PLAIN = { lane: null, reason: null, assigned: null, provider_id: null, batch: null, overdue: false, sort: "due" } as const;
+const PLAIN = { lane: null, reason: null, assigned: null, provider_id: null, batch: null, group: null, overdue: false, long_wait: false, sort: "due" } as const;
 const VIEWS: QueueViews = {
   builtin: [{ key: "my_work", filters: { ...PLAIN, assigned: "me" } }],
   saved: [{ id: "view-1", name: "Big changes", filters: { ...PLAIN, lane: "coder", sort: "impact" } }],

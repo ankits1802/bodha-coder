@@ -44,7 +44,7 @@ vi.mock("@/lib/api/notes", () => ({
   retryNote: vi.fn(),
 }));
 
-const PLAIN = { lane: null, reason: null, assigned: null, provider_id: null, batch: null, overdue: false, sort: "due" } as const;
+const PLAIN = { lane: null, reason: null, assigned: null, provider_id: null, batch: null, group: null, overdue: false, long_wait: false, sort: "due" } as const;
 const VIEWS: QueueViews = {
   builtin: [{ key: "my_work", filters: { ...PLAIN, assigned: "me" } }],
   saved: [{ id: "view-1", name: "Big changes", filters: { ...PLAIN, lane: "coder", sort: "impact" } }],
@@ -108,6 +108,14 @@ describe("queue views", () => {
 
     fireEvent.click(within(screen.getByRole("radiogroup", { name: "Views" })).getByRole("radio", { name: "Adam's day" }));
     expect(router.replace).toHaveBeenLastCalledWith("/queue?batch=run-3", { scroll: false });
+  });
+
+  it("opens a saved view with its level group and long wait", async () => {
+    const filters = { ...PLAIN, group: "billed_higher", long_wait: true } as const;
+    vi.mocked(getQueueViews).mockResolvedValue({ ...VIEWS, saved: [{ id: "view-5", name: "Old high", filters }] });
+    render(<QueueScreen />);
+    fireEvent.click(await screen.findByRole("radio", { name: "Old high" }));
+    expect(router.replace).toHaveBeenLastCalledWith("/queue?group=billed_higher&long_wait=1", { scroll: false });
   });
 
   it("deletes a saved view", async () => {

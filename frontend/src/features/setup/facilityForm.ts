@@ -18,6 +18,7 @@ export type FacilityErrors = Partial<Record<keyof FacilityDraft, string>>;
 
 const REQUIRED = ["name", "place_code", "street", "city", "state", "zip_code"] as const;
 const ZIP_DIGITS = 5;
+const ZIP_PLUS_FOUR = /^\d{5}-?\d{4}$/;
 
 export function shownZip(zip: string): string {
   return zip.length > ZIP_DIGITS && !zip.includes("-") ? `${zip.slice(0, ZIP_DIGITS)}-${zip.slice(ZIP_DIGITS)}` : zip;
@@ -40,9 +41,8 @@ export function validateFacility(draft: FacilityDraft): FacilityErrors {
   const words = FACILITY_TEXT.dialog.errors;
   const errors: FacilityErrors = {};
   const state = fieldError("state", draft.state);
-  const zip = fieldError("zip", draft.zip_code);
   if (state) errors.state = state;
-  if (zip) errors.zip_code = zip;
+  if (!ZIP_PLUS_FOUR.test(draft.zip_code.trim())) errors.zip_code = words.zip;
   if (draft.npi.trim() && !isNpiShaped(draft.npi)) errors.npi = words.npi;
   for (const field of REQUIRED) if (!draft[field].trim()) errors[field] = words.required;
   return errors;

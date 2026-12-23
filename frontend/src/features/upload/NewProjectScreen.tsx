@@ -74,7 +74,7 @@ function NewProject({ references }: { references: UploadReferences }) {
       references={withOneProvider(references, draft.providerId)}
       maxFileMb={references.maxFileMb}
       picker={references.picker}
-      scope={{ id: null, providerId: draft.providerId }}
+      scope={{ id: project.id, providerId: draft.providerId }}
       codes={chosenCodes(draft)}
       startLabel={PROJECT_UPLOAD_TEXT.start.create}
       prepare={project.prepare}

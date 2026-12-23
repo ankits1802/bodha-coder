@@ -1,5 +1,5 @@
 export const VERIFY_DOMAIN_TEXT = {
-  pageTitle: "Confirm email domain",
+  pageTitle: "Confirm Email Domain",
   title: "Confirm Email Domain",
   confirm: "Confirm domain",
   loading: "Loading",

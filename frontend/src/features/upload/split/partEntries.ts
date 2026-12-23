@@ -52,10 +52,16 @@ function leftOutReason(entry: UploadEntry, sent: ReadonlySet<UploadEntry>): Plac
   return isLeftOut(status) || sent.has(entry) ? null : "outside_codes";
 }
 
-export function leftOutParts(entries: readonly UploadEntry[], sent: readonly UploadEntry[]): { sourceId: string; parts: PlacedPart[] }[] {
+interface LeftOut {
+  sourceId: string;
+  parts: PlacedPart[];
+}
+
+export function leftOutParts(entries: readonly UploadEntry[], sent: readonly UploadEntry[], removed: readonly UploadEntry[] = []): LeftOut[] {
   const included = new Set(sent);
-  const reasons = new Map(entries.filter((entry) => entry.part).map((entry) => [entry, leftOutReason(entry, included)]));
-  return bySource(entries.filter((entry) => reasons.get(entry))).map(({ sourceId, entries: held }) => ({
+  const reasons = new Map(entries.map((entry) => [entry, leftOutReason(entry, included)]));
+  for (const entry of removed) reasons.set(entry, "removed");
+  return bySource([...reasons.keys()].filter((entry) => reasons.get(entry))).map(({ sourceId, entries: held }) => ({
     sourceId,
     parts: held.flatMap((entry) => (entry.part ? [{ part_id: entry.part.id, upload_anyway: false, leave_out: reasons.get(entry) }] : [])),
   }));

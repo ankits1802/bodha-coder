@@ -1,5 +1,5 @@
 export const SIGN_UP_TEXT = {
-  pageTitle: "Start your free trial",
+  pageTitle: "Start Your Free Trial",
   title: "Start Your Free Trial",
   completeTitle: "Create Your Practice",
   newPracticeTitle: "New Practice",

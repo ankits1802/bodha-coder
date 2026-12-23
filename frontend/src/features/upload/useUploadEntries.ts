@@ -8,6 +8,7 @@ import { isNoteFile } from "@/lib/noteFiles";
 import { reportWorking } from "@/lib/session/idle";
 import { previewInChunks, type PageOneOutcome, type ReadPageOne } from "./previewChunks";
 import { openParts } from "./split/partEntries";
+import { useRemovedParts } from "./split/useRemovedParts";
 import { withCodeSetGap } from "./uploadCodeSets";
 import { startingEntry, withBatchDefaults } from "./uploadDefaults";
 import { afterPageOne, confirmed, edited, pinnedProvider, placed } from "./uploadEdits";
@@ -26,6 +27,7 @@ import { chosenPayer, providerPayer } from "./uploadPayers";
 
 export interface UploadEntries {
   entries: UploadEntry[];
+  removedParts: UploadEntry[];
   skipped: string[];
   reading: number;
   unread: number;
@@ -39,6 +41,7 @@ export interface UploadEntries {
   confirm: (id: string) => void;
   confirmAll: () => void;
   remove: (id: string) => void;
+  forgetRemoved: (sourceId: string) => void;
   removeSent: (ids: Set<string>) => void;
   refuse: (id: string, reason: string) => void;
   reset: () => void;
@@ -86,6 +89,7 @@ export function useUploadEntries(references: References, maxFileMb: number, proj
   const scope = useRef<EntryScope>({ references, project });
   const reads = useRef<AbortController | null>(null);
   const removed = useRef(new Set<string>());
+  const removedParts = useRemovedParts();
 
   useEffect(() => {
     scope.current = { references, project };
@@ -152,16 +156,20 @@ export function useUploadEntries(references: References, maxFileMb: number, proj
     reads.current?.abort();
     reads.current = null;
     setEntries([]);
+    removedParts.clear();
     setSkipped([]);
   }
 
   function remove(id: string): void {
     removed.current.add(id);
+    const gone = entries.find((entry) => entry.id === id);
+    if (gone) removedParts.add(gone, entries);
     setEntries((current) => withDuplicates(current.filter((entry) => entry.id !== id)));
   }
 
   return {
     entries: entries.map((entry) => withCodeSetGap(entry, references.codeSets)),
+    removedParts: removedParts.parts,
     skipped,
     reading: countOnPageOne(entries, "reading"),
     unread: countOnPageOne(entries, "unread"),
@@ -175,6 +183,7 @@ export function useUploadEntries(references: References, maxFileMb: number, proj
     confirm: (id) => edit(id, confirmed),
     confirmAll: () => setEntries(confirmedAll),
     remove,
+    forgetRemoved: removedParts.forget,
     removeSent: (ids) => setEntries((current) => current.filter((entry) => !ids.has(entry.id))),
     refuse: (id, reason) => edit(id, (entry) => refusedEntry(entry, reason)),
     reset,

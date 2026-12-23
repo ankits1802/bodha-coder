@@ -48,7 +48,9 @@ def view_filters(stored: Mapping[str, Any]) -> dict[str, Any]:
         "assigned": stored.get("assigned"),
         "provider_id": stored.get("provider_id"),
         "batch": stored.get("batch"),
+        "group": stored.get("group"),
         "overdue": bool(stored.get("overdue", False)),
+        "long_wait": bool(stored.get("long_wait", False)),
         "sort": stored.get("sort") or DUE_SORT,
     }
 

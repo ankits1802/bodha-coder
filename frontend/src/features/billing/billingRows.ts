@@ -34,17 +34,6 @@ export function groupByServiceDate(rows: BillingRow[]): DayGroup[] {
   return groups;
 }
 
-export interface BillingSummary {
-  visits: number;
-  changed: number;
-  asBilled: number;
-}
-
-export function summarise(rows: BillingRow[]): BillingSummary {
-  const changed = rows.filter((row) => row.changed > 0).length;
-  return { visits: rows.length, changed, asBilled: rows.length - changed };
-}
-
 export function momentLabel(instant: string, { today, timeZone }: PracticeClock): string {
   const isToday = practiceDay(new Date(instant), timeZone) === today;
   return isToday ? formatTime(instant, timeZone) : formatDateTime(instant, timeZone);

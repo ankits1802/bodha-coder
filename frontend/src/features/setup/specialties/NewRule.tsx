@@ -11,13 +11,20 @@ import { useAction } from "@/hooks/useAction";
 import { draftSpecialtyRules } from "@/lib/api/specialtyLists";
 import type { SpecialtyDraft, UnmappedPart } from "@/lib/api/types";
 import { SPECIALTY_TEXT } from "./strings";
+import { useUnfinished, type MarkUnfinished } from "./useUnfinished";
 
 const words = SPECIALTY_TEXT.rules;
 
-export function NewRule({ onDrafted }: { onDrafted: (rules: SpecialtyDraft["rules"]) => void }) {
+interface NewRuleProps {
+  onDrafted: (rules: SpecialtyDraft["rules"]) => void;
+  onUnfinished: MarkUnfinished;
+}
+
+export function NewRule({ onDrafted, onUnfinished }: NewRuleProps) {
   const [text, setText] = useState("");
   const [unmapped, setUnmapped] = useState<UnmappedPart[]>([]);
   const draft = useAction(draftSpecialtyRules);
+  useUnfinished(onUnfinished, "new-rule", draft.pending || text.trim() !== "");
 
   async function add(): Promise<void> {
     const outcome = await draft.run(text.trim());

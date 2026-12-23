@@ -13,12 +13,19 @@ type ProjectOf = () => Promise<{ id: string | null } | null>;
 
 export interface FileSplit {
   open: string | null;
+  changing: boolean;
+  edited: boolean;
   waiting: SourceRow[];
+  listFailed: boolean;
+  pending: boolean;
   error: string | null;
   split: (id: string) => void;
   show: (sourceId: string) => void;
+  change: (sourceId: string) => void;
+  edit: (edited: boolean) => void;
   ready: (source: SourceDetail) => void;
   close: () => void;
+  reload: () => void;
 }
 
 const NO_PROJECT: ProjectOf = async () => ({ id: null });
@@ -29,6 +36,8 @@ function sourcesIn(entries: readonly UploadEntry[]): Set<string> {
 
 export function useFileSplit(files: UploadEntries, listed: string | null, projectOf: ProjectOf = NO_PROJECT): FileSplit {
   const [open, setOpen] = useState<string | null>(null);
+  const [changing, setChanging] = useState(false);
+  const [edited, setEdited] = useState(false);
   const sources = useRemote(`sources:${listed ?? ""}`, () => getSources(listed));
   const hold = useAction(async (entry: UploadEntry) => {
     const project = await projectOf();
@@ -42,7 +51,13 @@ export function useFileSplit(files: UploadEntries, listed: string | null, projec
     const held = entry ? await hold.run(entry) : null;
     if (!held?.ok || !held.value) return;
     files.remove(id);
-    setOpen(held.value.id);
+    show(held.value.id);
+  }
+
+  function show(sourceId: string, change = false): void {
+    files.forgetRemoved(sourceId);
+    setChanging(change);
+    setOpen(sourceId);
   }
 
   function close(): void {
@@ -53,14 +68,21 @@ export function useFileSplit(files: UploadEntries, listed: string | null, projec
   const inTable = sourcesIn(files.entries);
   return {
     open,
+    changing,
+    edited,
     waiting: rows.filter((row) => !inTable.has(row.id)),
+    listFailed: sources.state.status === "error",
+    pending: hold.pending,
     error: hold.error,
     split: (id) => void split(id),
-    show: setOpen,
+    show: (id) => show(id),
+    change: (id) => show(id, true),
+    edit: setEdited,
     ready: (source) => {
       void files.addParts(source);
       close();
     },
     close,
+    reload: sources.reload,
   };
 }

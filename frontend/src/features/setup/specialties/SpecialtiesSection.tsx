@@ -1,5 +1,6 @@
 "use client";
 
+import { mayLeave } from "@/components/shared/leave-guard/leaveGuard";
 import { RemoteView } from "@/components/ui/RemoteView";
 import { useQueryParams } from "@/hooks/useQueryParams";
 import { useRemote } from "@/hooks/useRemote";
@@ -26,7 +27,9 @@ export function SpecialtiesSection() {
             <SpecialtyPicker
               specialties={specialties}
               selected={selected}
-              onSelect={(key) => query.update({ [SPECIALTY_PARAM]: key, [PROVIDER_PARAM]: null })}
+              onSelect={(key) => {
+                if (key !== selected && mayLeave()) query.update({ [SPECIALTY_PARAM]: key, [PROVIDER_PARAM]: null });
+              }}
             />
             <SpecialtyDetail
               specialty={selected}

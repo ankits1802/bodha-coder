@@ -35,7 +35,7 @@ function LineRow({ line, onDraft }: { line: RemittanceLine; onDraft: (lineId: st
       <Td>
         <PatientCell line={line} />
       </Td>
-      <Td className="text-secondary tabular-nums">{line.service_date ? formatCalendarDay(line.service_date) : FORMAT_WORDS.empty}</Td>
+      <Td className="text-secondary tabular-nums">{line.service_date ? formatCalendarDay(line.service_date, "year") : FORMAT_WORDS.empty}</Td>
       <Td className="tabular-nums">{codeText(line)}</Td>
       <Td className="text-right text-secondary tabular-nums">
         {REMITTANCE_TEXT.amounts(formatCents(line.billed_amount), formatCents(line.paid_amount))}

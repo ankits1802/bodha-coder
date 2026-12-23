@@ -13,6 +13,7 @@ const words = SPLIT_TEXT.queue;
 interface FilesToSplitProps {
   files: readonly SourceRow[];
   onOpen: (sourceId: string) => void;
+  onChange: (sourceId: string) => void;
 }
 
 function statusOf(file: SourceRow): { tone: StatusTone; label: string } {
@@ -23,17 +24,24 @@ function statusOf(file: SourceRow): { tone: StatusTone; label: string } {
   return { tone: "warn", label: words.found(file.notes) };
 }
 
-function OpenButton({ file, onOpen }: { file: SourceRow; onOpen: (sourceId: string) => void }) {
+function FileActions({ file, onOpen, onChange }: Pick<FilesToSplitProps, "onOpen" | "onChange"> & { file: SourceRow }) {
   if (file.state === "reading" || file.state === "splitting") return null;
   const placing = file.state === "placing";
   return (
-    <TextButton className="text-subhead" aria-label={placing ? words.addLabel(file.file_name) : words.splitLabel(file.file_name)} onClick={() => onOpen(file.id)}>
-      {placing ? words.add : words.split}
-    </TextButton>
+    <>
+      <TextButton className="text-subhead" aria-label={placing ? words.addLabel(file.file_name) : words.splitLabel(file.file_name)} onClick={() => onOpen(file.id)}>
+        {placing ? words.add : words.split}
+      </TextButton>
+      {placing ? (
+        <TextButton className="text-subhead" aria-label={words.changeLabel(file.file_name)} onClick={() => onChange(file.id)}>
+          {words.change}
+        </TextButton>
+      ) : null}
+    </>
   );
 }
 
-export function FilesToSplit({ files, onOpen }: FilesToSplitProps) {
+export function FilesToSplit({ files, onOpen, onChange }: FilesToSplitProps) {
   if (files.length === 0) return null;
   return (
     <Panel aria-label={words.title}>
@@ -60,7 +68,7 @@ export function FilesToSplit({ files, onOpen }: FilesToSplitProps) {
                 <Td>
                   <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
                     <StatusDot tone={status.tone}>{status.label}</StatusDot>
-                    <OpenButton file={file} onOpen={onOpen} />
+                    <FileActions file={file} onOpen={onOpen} onChange={onChange} />
                   </span>
                 </Td>
               </Tr>

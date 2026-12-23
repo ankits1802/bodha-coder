@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useLeaveGuard } from "@/components/shared/leave-guard/useLeaveGuard";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
@@ -25,6 +26,7 @@ export function SectionForm({ sectionKey, section, onSaved }: SectionFormProps) 
   const [saved, setSaved] = useState(false);
   const save = useAction(saveSetupSection);
   const dirty = !sameValues(values, stored);
+  useLeaveGuard(dirty ? SETUP_TEXT.leave : null);
   const formId = `setup-${sectionKey}`;
   const errorOf = (field: string) => (touched.includes(field) ? fieldError(field, values[field] ?? "") : null);
 

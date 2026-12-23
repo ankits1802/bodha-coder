@@ -57,4 +57,8 @@ describe("saving an edited practice", () => {
     expect(canSaveEdit({ ...draft, renews_on: "" })).toBe(true);
     expect(canSaveEdit({ ...draft, renews_on: "2027-04-13" })).toBe(true);
   });
+
+  it("waits while the name is shorter than 2 characters", () => {
+    expect(canSaveEdit({ ...editDraftFrom(PRACTICE), name: " L " })).toBe(false);
+  });
 });

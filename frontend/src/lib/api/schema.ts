@@ -5797,6 +5797,7 @@ export interface components {
             snapshot_revision: number;
         };
         BillingSummary: {
+            changed_in_review: number;
             exported_today: number;
             held_for_provider: number;
             ready: number;
@@ -8586,7 +8587,9 @@ export interface components {
         QueueViewFilters: {
             assigned: string | null;
             batch: string | null;
+            group: ("level_correct" | "billed_lower" | "billed_higher") | null;
             lane: ("approve" | "coder" | "provider" | "compliance") | null;
+            long_wait: boolean;
             overdue: boolean;
             provider_id: string | null;
             reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
@@ -8595,7 +8598,9 @@ export interface components {
         QueueViewFiltersBody: {
             assigned?: string | null;
             batch?: string | null;
+            group?: ("level_correct" | "billed_lower" | "billed_higher") | null;
             lane?: ("approve" | "coder" | "provider" | "compliance") | null;
+            long_wait?: boolean;
             overdue?: boolean;
             provider_id?: string | null;
             reason?: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;

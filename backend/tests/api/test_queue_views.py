@@ -10,7 +10,9 @@ DEFAULT_FILTERS = {
     "assigned": None,
     "provider_id": None,
     "batch": None,
+    "group": None,
     "overdue": False,
+    "long_wait": False,
     "sort": "due",
 }
 
@@ -67,6 +69,16 @@ async def test_a_saved_view_belongs_to_its_author_and_can_be_deleted(harness):
     assert (await harness.client.delete(f"{PATH}/{view['id']}", headers=coder)).status_code == 404
     assert (await harness.client.delete(f"{PATH}/{view['id']}", headers=practice.admin)).status_code == 204
     assert (await harness.client.get(PATH, headers=practice.admin)).json()["saved"] == []
+
+
+async def test_a_saved_view_keeps_the_visit_level_and_the_long_wait_it_was_saved_with(harness):
+    practice = await practice_with_provider(harness)
+    chosen = {"group": "billed_lower", "long_wait": True}
+
+    saved = await harness.client.post(PATH, headers=practice.admin, json={"name": "Waiting raises", "filters": chosen})
+
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["filters"] == {**DEFAULT_FILTERS, **chosen}
 
 
 async def test_a_view_names_only_this_practices_providers_and_known_filters(harness):

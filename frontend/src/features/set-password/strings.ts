@@ -1,5 +1,5 @@
 export const SET_PASSWORD_TEXT = {
-  pageTitle: "Set password",
+  pageTitle: "Set Password",
   title: "Choose Password",
   password: "New password",
   confirm: "Confirm password",

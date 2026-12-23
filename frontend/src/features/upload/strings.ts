@@ -163,6 +163,7 @@ export const UPLOAD_TEXT = {
       count === 1 ? "1 file was left out, billed outside the project's codes." : `${files(count)} were left out, billed outside the project's codes.`,
     refused: (name: string, reason: string) => `${name} · ${reason}`,
     refusedCount: (count: number) => (count === 1 ? "1 file was left out." : `${files(count)} were left out.`),
+    unrecorded: "Some notes left out could not be recorded, so their file stays in Files to Split.",
     today: "Go to Today",
     queue: "Open in the review queue",
     more: "Upload more",

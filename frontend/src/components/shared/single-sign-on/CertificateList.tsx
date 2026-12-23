@@ -17,7 +17,7 @@ export function CertificateList({ certificates, onRemove, now = new Date() }: Ce
       <ul aria-label={SSO_TEXT.certificateList} className="m-0 flex list-none flex-col gap-2 p-0">
         {certificates.map((certificate) => {
           const expired = new Date(certificate.expires_at) <= now;
-          const day = formatInstantDay(certificate.expires_at);
+          const day = formatInstantDay(certificate.expires_at, "year");
           return (
             <li key={certificate.value} className="flex flex-wrap items-center justify-between gap-3 rounded-nav bg-control px-3 py-2">
               <div className="flex min-w-0 flex-col gap-0.5">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLeaveGuard } from "@/components/shared/leave-guard/useLeaveGuard";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Panel, PanelHeader } from "@/components/ui/Panel";
@@ -38,6 +39,7 @@ export function ReviewSettingsPanel({ settings, coders, onSaved }: ReviewSetting
   const checked = settingsFrom(draft);
   const errorFor = (field: PercentField) => (draft[field].trim() !== "" || left.has(field) ? (checked.errors[field] ?? null) : null);
   const dirty = checked.settings !== null && JSON.stringify(checked.settings) !== JSON.stringify(percentSettings(settings));
+  useLeaveGuard(dirty ? SETUP_TEXT.leave : null);
 
   function change(next: PercentDraft): void {
     setSaved(false);

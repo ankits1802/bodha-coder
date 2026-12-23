@@ -11,6 +11,7 @@ const words = SPLIT_TEXT.said;
 export interface SplitEditor {
   notes: number[][];
   leftOut: number[];
+  changed: boolean;
   said: string;
   touched: number | null;
   startAt: (page: number) => void;
@@ -21,7 +22,8 @@ export interface SplitEditor {
 }
 
 export function useSplitEditor(source: SourceDetail): SplitEditor {
-  const [notes, setNotes] = useState(() => startingNotes(source));
+  const [starting] = useState(() => startingNotes(source));
+  const [notes, setNotes] = useState(starting);
   const [said, setSaid] = useState("");
   const [touched, setTouched] = useState<number | null>(null);
 
@@ -47,6 +49,7 @@ export function useSplitEditor(source: SourceDetail): SplitEditor {
   return {
     notes,
     leftOut: leftOutPages(notes, source.pages),
+    changed: JSON.stringify(notes) !== JSON.stringify(starting),
     said,
     touched,
     startAt: (page) => started(cutBefore(notes, page), page),

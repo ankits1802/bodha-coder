@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { mayLeave } from "@/components/shared/leave-guard/leaveGuard";
 import { Panel } from "@/components/ui/Panel";
 import { StepMark } from "@/components/ui/StepMark";
 import { setupSectionPath } from "@/lib/paths";
@@ -27,6 +28,9 @@ export function SetupNav({ setup, selected }: SetupNavProps) {
               <Link
                 href={setupSectionPath(key)}
                 scroll={false}
+                onNavigate={(event) => {
+                  if (!active && !mayLeave()) event.preventDefault();
+                }}
                 aria-current={active ? "page" : undefined}
                 className={`flex h-10 items-center gap-2.5 px-3.5 text-body ${active ? "bg-nav-hover font-medium" : "hover:bg-muted-panel"}`}
               >

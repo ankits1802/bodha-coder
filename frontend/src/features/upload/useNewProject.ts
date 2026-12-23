@@ -8,6 +8,7 @@ import { auditUploadPath } from "@/lib/paths";
 import { draftProblems, projectBody, type DraftProblem, type ProjectDraft } from "./projectDraft";
 
 export interface NewProject {
+  id: string | null;
   draft: ProjectDraft;
   problems: DraftProblem[];
   error: string | null;
@@ -17,6 +18,7 @@ export interface NewProject {
 }
 
 export function useNewProject(initial: ProjectDraft): NewProject {
+  const [created, setCreated] = useState<string | null>(null);
   const [draft, setDraft] = useState(initial);
   const [tried, setTried] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,6 +29,7 @@ export function useNewProject(initial: ProjectDraft): NewProject {
     try {
       const { id } = await createAuditProject(body);
       window.history.replaceState(null, "", auditUploadPath(id));
+      setCreated(id);
       return id;
     } catch (caught) {
       creating.current = null;
@@ -47,5 +50,5 @@ export function useNewProject(initial: ProjectDraft): NewProject {
     return creating.current;
   }
 
-  return { draft, problems: tried ? draftProblems(draft) : [], error, locked, edit: setDraft, prepare };
+  return { id: created, draft, problems: tried ? draftProblems(draft) : [], error, locked, edit: setDraft, prepare };
 }

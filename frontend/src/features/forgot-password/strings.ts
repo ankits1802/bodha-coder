@@ -1,5 +1,5 @@
 export const FORGOT_PASSWORD_TEXT = {
-  pageTitle: "Reset password",
+  pageTitle: "Reset Password",
   title: "Reset Your Password",
   email: "Email",
   invalidEmail: "Enter a valid email.",

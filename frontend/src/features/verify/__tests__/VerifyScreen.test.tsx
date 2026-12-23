@@ -51,6 +51,7 @@ describe("public verification", () => {
     expect(within(result).getByText("Lakeside")).toBeInTheDocument();
     expect(within(result).getByText("Cora Coder (coder)")).toBeInTheDocument();
     expect(within(result).getByText(DOCUMENT)).toBeInTheDocument();
+    expect(within(result).getByText(/^2[78] Nov 2026, \d{2}:\d{2}$/)).toBeInTheDocument();
   });
 
   it("says which part no longer matches", async () => {

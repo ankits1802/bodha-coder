@@ -24,11 +24,13 @@ export interface SendOutcome {
   complete: boolean;
   sent: UploadResult | null;
   refused: RefusedFile[];
+  unrecorded?: boolean;
 }
 
 export interface SendOptions {
   projectId?: string | null;
   listed?: UploadEntry[];
+  removed?: UploadEntry[];
 }
 
 export interface UploadSending {
@@ -38,6 +40,15 @@ export interface UploadSending {
   closed: boolean;
   send: (visitType: string, entries: UploadEntry[], options?: SendOptions) => Promise<SendOutcome>;
   clear: () => void;
+}
+
+async function recordedLeftOut(visitType: string, leftOut: ReturnType<typeof leftOutParts>): Promise<boolean> {
+  try {
+    for (const { sourceId, parts } of leftOut) await placeParts(sourceId, { parts, visit_type: visitType });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function useUploadSending(onSent: (ids: Set<string>) => void, onRefused: (id: string, reason: string) => void): UploadSending {
@@ -62,7 +73,7 @@ export function useUploadSending(onSent: (ids: Set<string>) => void, onRefused: 
     onSent(new Set(chunk.map((entry) => entry.id)));
   }
 
-  async function send(visitType: string, entries: UploadEntry[], { projectId = null, listed = entries }: SendOptions = {}): Promise<SendOutcome> {
+  async function send(visitType: string, entries: UploadEntry[], { projectId = null, listed = entries, removed = [] }: SendOptions = {}): Promise<SendOutcome> {
     const current = runOn(run.current, practiceDay(new Date(), zone), () => crypto.randomUUID());
     if (current !== run.current) {
       total.current = null;
@@ -84,9 +95,9 @@ export function useUploadSending(onSent: (ids: Set<string>) => void, onRefused: 
     try {
       const sender = { upload: uploadNotes, place: placeParts, run: current.id, projectId, signal: controller.signal, onSent: onChunk, onRefused: onLeftOut };
       await sendInChunks(visitType, entries, sender);
-      for (const { sourceId, parts } of leftOutParts(listed, includedEntries(entries))) await placeParts(sourceId, { parts, visit_type: visitType });
+      const recorded = await recordedLeftOut(visitType, leftOutParts(listed, includedEntries(entries), removed));
       run.current = null;
-      return { complete: true, sent: total.current, refused: refusals.current };
+      return { complete: true, sent: total.current, refused: refusals.current, unrecorded: !recorded };
     } catch (caught) {
       setError(messageOf(caught));
       setClosed(caught instanceof ApiError && caught.code === PROJECT_CLOSED);

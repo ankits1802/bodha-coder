@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLeaveGuard } from "@/components/shared/leave-guard/useLeaveGuard";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
@@ -43,6 +44,7 @@ export function RepeatVisitsForm({ stored, onSaved }: RepeatVisitsFormProps) {
   const errors = windowErrors(draft.windows);
   const settings = settingsFrom(draft);
   const changed = isChanged(draft, stored);
+  useLeaveGuard(changed ? SETUP_TEXT.leave : null);
 
   function change(next: RepeatDraft): void {
     setSaved(false);

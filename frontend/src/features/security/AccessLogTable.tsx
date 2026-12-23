@@ -1,15 +1,19 @@
+"use client";
+
 import Link from "next/link";
 import { EmptyValue } from "@/components/ui/EmptyValue";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import type { AccessLogEntry } from "@/lib/api/types";
 import { FORMAT_WORDS, formatDateTime } from "@/lib/format";
 import { notePath } from "@/lib/paths";
+import { useSession } from "@/lib/session/useSession";
 import { deviceOf } from "./accessLog";
 import { SECURITY_TEXT } from "./strings";
 
 export function AccessLogTable({ entries }: { entries: AccessLogEntry[] }) {
   const words = SECURITY_TEXT.log;
   const columns = words.columns;
+  const zone = useSession().user?.practice?.time_zone;
   return (
     <Table label={words.tableLabel} minWidth="lg">
       <thead>
@@ -26,7 +30,7 @@ export function AccessLogTable({ entries }: { entries: AccessLogEntry[] }) {
         {entries.map((entry, index) => (
           <Tr key={`${entry.at}-${index}`}>
             <Td className="whitespace-nowrap text-secondary tabular-nums">
-              <time dateTime={entry.at}>{formatDateTime(entry.at)}</time>
+              <time dateTime={entry.at}>{formatDateTime(entry.at, zone, "year")}</time>
             </Td>
             <Td className="whitespace-nowrap">
               {entry.actor}

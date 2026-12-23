@@ -93,6 +93,7 @@ describe("AccessLogPanel", () => {
     vi.mocked(exportAccessLog).mockResolvedValue({ blob, fileName: "bodha-access-log-20261128-1500.csv" });
     render(<AccessLogPanel />);
     await screen.findByText("Priya Nair");
+    expect(screen.getByText("20 Nov 2026, 09:00")).toBeInTheDocument();
     const patient = screen.getByRole("searchbox", { name: "Patient name" });
     fireEvent.change(patient, { target: { value: "Reyes" } });
     fireEvent.keyDown(patient, { key: "Enter" });

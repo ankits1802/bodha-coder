@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/api/billing", () => ({ getBilling: vi.fn(), downloadClaimLines: vi.fn(), getExports: vi.fn(), downloadExport: vi.fn() }));
 
-const LIST: BillingList = { ...billingWith([claimRow("note-1", null)], null), summary: { ready: 7, exported_today: 4, held_for_provider: 2 } };
+const LIST: BillingList = { ...billingWith([claimRow("note-1", null)], null), summary: { ready: 8, exported_today: 4, held_for_provider: 2, changed_in_review: 2 } };
 
 describe("billing summary", () => {
   beforeEach(() => {
@@ -37,10 +37,11 @@ describe("billing summary", () => {
   it("opens the visits behind ready to bill and exported today and leaves the rest as text", async () => {
     render(<BillingScreen />);
     const summary = await screen.findByRole("region", { name: "Billing summary" });
-    expect(within(summary).getByRole("link", { name: "Ready to bill, 7" })).toHaveAttribute("href", "/billing");
+    expect(within(summary).getByRole("link", { name: "Ready to bill, 8" })).toHaveAttribute("href", "/billing");
     expect(within(summary).getByRole("link", { name: "Exported today, 4" })).toHaveAttribute("href", "/billing?show=today");
     expect(within(summary).getAllByRole("link")).toHaveLength(2);
     expect(within(summary).getByText("Held for provider")).toBeInTheDocument();
+    expect(within(summary).getByText("25%")).toBeInTheDocument();
   });
 
   it("lists the visits exported today from the address", async () => {

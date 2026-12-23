@@ -79,6 +79,7 @@ export const CLAIM_TEXT = {
     details: "Patient and subscriber",
     codes: "Claim codes",
     facility: "Service facility",
+    "facility.zip": "Facility ZIP+4",
     admission_date: "Admission date",
     clia: "CLIA number",
   } as Record<string, string>,

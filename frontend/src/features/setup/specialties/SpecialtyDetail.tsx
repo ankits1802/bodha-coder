@@ -1,5 +1,6 @@
 "use client";
 
+import { useLeaveGuard } from "@/components/shared/leave-guard/useLeaveGuard";
 import { RemoteView } from "@/components/ui/RemoteView";
 import { useRemote } from "@/hooks/useRemote";
 import { getSpecialtyList } from "@/lib/api/specialtyLists";
@@ -17,15 +18,17 @@ interface EditorProps {
   list: SpecialtyList;
   onScope: (providerId: string | null) => void;
   onChanged: (list: SpecialtyList) => void;
+  onReload: () => void;
 }
 
-function SpecialtyEditor({ list, onScope, onChanged }: EditorProps) {
-  const editing = useSpecialtyEditing(list, onChanged);
+function SpecialtyEditor({ list, onScope, onChanged, onReload }: EditorProps) {
+  const editing = useSpecialtyEditing(list, { onChanged, onReload });
+  useLeaveGuard(editing.changed ? SPECIALTY_TEXT.leave : null);
   const shown = editing.draft ?? draftOf(list);
   return (
     <>
       <SpecialtyHeader list={list} editing={editing} onScope={onScope} />
-      <CodesPanel codes={shown.codes} editing={editing.draft !== null} onAdd={editing.addCodes} onRemove={editing.removeCode} />
+      <CodesPanel codes={shown.codes} editing={editing.open} onAdd={editing.addCodes} onRemove={editing.removeCode} onUnfinished={editing.markUnfinished} />
       <ListRules rules={shown.rules} editing={editing} />
     </>
   );
@@ -50,6 +53,10 @@ export function SpecialtyDetail({ specialty, providerId, onScope, onChanged }: S
             onScope={onScope}
             onChanged={(saved) => {
               remote.replace(saved);
+              onChanged();
+            }}
+            onReload={() => {
+              remote.reload();
               onChanged();
             }}
           />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { holdPage, mayLeave } from "./leaveGuard";
+import { holdPage, letPageGo, mayLeaveOn } from "./leaveGuard";
 
 const MAIN_BUTTON = 0;
 const MARK = "bodhaLeaveGuard";
@@ -41,17 +41,17 @@ export function useLeaveGuard(question: string | null): void {
     if (question === null) return;
     const release = holdPage(question, stop);
     function askFirst(event: MouseEvent): void {
-      if (!leavesThePage(event) || mayLeave()) return;
+      if (!leavesThePage(event) || mayLeaveOn(event)) return;
       event.preventDefault();
       event.stopPropagation();
     }
     function askOnBack(event: PopStateEvent): void {
       if (markOf(event.state) !== ORIGIN) return;
-      if (!mayLeave()) {
+      if (!mayLeaveOn(event)) {
         holdBack();
         return;
       }
-      stop();
+      letPageGo();
       window.history.back();
     }
     function stop(): void {

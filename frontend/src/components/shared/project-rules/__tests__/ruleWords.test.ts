@@ -40,6 +40,7 @@ describe("project rule words", () => {
 
   it("reads billed codes split by commas or spaces, upper-cased and once each", () => {
     expect(codeList(" 99214, 99215 g0438,99214 ")).toEqual(["99214", "99215", "G0438"]);
+    expect(codeList("99213\n99214\t99215\r\n99216")).toEqual(["99213", "99214", "99215", "99216"]);
     expect(codeList("")).toEqual([]);
   });
 

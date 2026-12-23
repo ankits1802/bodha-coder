@@ -22,7 +22,9 @@ export function currentFilters(filters: QueueFilters): QueueViewFilters {
     assigned: filters.assigned || null,
     provider_id: filters.providerId || null,
     batch: filters.batchId || null,
+    group: filters.group || null,
     overdue: filters.overdue,
+    long_wait: filters.longWait,
     sort: filters.sort,
   };
 }
@@ -34,7 +36,9 @@ export function sameFilters(first: QueueViewFilters, second: QueueViewFilters): 
     first.assigned === second.assigned &&
     first.provider_id === second.provider_id &&
     first.batch === second.batch &&
+    first.group === second.group &&
     first.overdue === second.overdue &&
+    first.long_wait === second.long_wait &&
     first.sort === second.sort
   );
 }
@@ -48,8 +52,8 @@ export function viewChanges(filters: QueueViewFilters): QueryChanges {
     overdue: filters.overdue ? "1" : null,
     sort: filters.sort === "impact" ? "impact" : null,
     batch: filters.batch,
-    group: null,
-    long_wait: null,
+    group: filters.group,
+    long_wait: filters.long_wait ? "1" : null,
     offset: null,
   };
 }

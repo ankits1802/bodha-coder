@@ -11,7 +11,7 @@ import { PLAN_LABELS, PRACTICE_STATUS_LABELS } from "@/lib/labels";
 import { zoneOptions } from "@/lib/timeZones";
 import { HQ_TEXT } from "../strings";
 import { ChoiceField, DayField, TextField } from "./FormFields";
-import { PLANS, STATUSES, canSaveEdit, editDraftFrom, practiceChanges, seatsError, type PracticeEditDraft } from "./practiceForm";
+import { PLANS, STATUSES, canSaveEdit, editDraftFrom, nameError, practiceChanges, seatsError, type PracticeEditDraft } from "./practiceForm";
 
 const FORM_ID = "edit-practice";
 
@@ -26,6 +26,7 @@ export function EditPracticeDialog({ practice, onClose, onSaved }: EditPracticeD
   const [checked, setChecked] = useState(false);
   const save = useAction(updatePractice);
   const words = HQ_TEXT.practices.form;
+  const name = checked ? nameError(draft.name) : null;
   const seats = checked ? seatsError(draft.seats) : null;
   const zones = zoneOptions(practice.time_zone);
   const set = (field: keyof PracticeEditDraft) => (value: string) => setDraft((current) => ({ ...current, [field]: value }));
@@ -58,7 +59,7 @@ export function EditPracticeDialog({ practice, onClose, onSaved }: EditPracticeD
       }
     >
       <form id={FORM_ID} noValidate onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-        <TextField label={words.name} value={draft.name} onChange={set("name")} />
+        <TextField label={words.name} value={draft.name} error={name} onChange={set("name")} />
         <ChoiceField
           label={words.status}
           value={draft.status}

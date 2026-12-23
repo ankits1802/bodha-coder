@@ -50,7 +50,7 @@ function NewProjectHarness({ onDone }: { onDone: (projectId: string) => void }) 
     <ProjectUploadWorkspace
       references={REFERENCES}
       maxFileMb={40}
-      scope={{ id: null, providerId: DRAFT.providerId }}
+      scope={{ id: project.id, providerId: DRAFT.providerId }}
       codes={null}
       startLabel={PROJECT_UPLOAD_TEXT.start.create}
       prepare={project.prepare}

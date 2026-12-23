@@ -243,7 +243,9 @@ class QueueViewFilters(View):
     assigned: str | None
     provider_id: str | None
     batch: str | None
+    group: LevelGroup | None
     overdue: bool
+    long_wait: bool
     sort: QueueSort
 
 

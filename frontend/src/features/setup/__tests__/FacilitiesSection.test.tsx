@@ -58,7 +58,11 @@ describe("facilities", () => {
     fireEvent.click(save);
     expect(await screen.findByText("Fill this in")).toBeInTheDocument();
     expect(addFacility).not.toHaveBeenCalled();
-    type("ZIP code", "60611");
+    type("ZIP+4", "60611");
+    fireEvent.click(save);
+    expect(await screen.findByText("Enter all 9 digits, like 60611-1234")).toBeInTheDocument();
+    expect(addFacility).not.toHaveBeenCalled();
+    type("ZIP+4", "60611-1234");
     fireEvent.click(save);
     await waitFor(() => expect(addFacility).toHaveBeenCalledTimes(1));
     expect(addFacility).toHaveBeenCalledWith({
@@ -69,7 +73,7 @@ describe("facilities", () => {
       street_2: null,
       city: "Chicago",
       state: "IL",
-      zip_code: "60611",
+      zip_code: "60611-1234",
     });
   });
 

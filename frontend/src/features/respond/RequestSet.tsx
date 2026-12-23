@@ -4,7 +4,7 @@ import { useState } from "react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Panel } from "@/components/ui/Panel";
 import type { ProviderRequest, ProviderRequests, SignedAddendum } from "@/lib/api/types";
-import { isSignable, storedDrafts, type RequestDraft, type RequestDrafts } from "./answers";
+import { isSignable, storedDraft, storedDrafts, type RequestDraft, type RequestDrafts } from "./answers";
 import { LevelSide } from "./LevelSide";
 import type { NotePlacement } from "./providerNote";
 import type { SessionHandle } from "./providerSession";
@@ -47,25 +47,26 @@ function asSigned(requests: ProviderRequest[]): SignedAddendum[] {
 }
 
 export function RequestSet({ data, session, note = "inline" }: RequestSetProps) {
-  const open = data.requests.filter(isSignable);
+  const [signed, setSigned] = useState<SignedAddendum[]>([]);
+  const [changed, setChanged] = useState<RequestDrafts>({});
   const levels = data.requests.filter((request) => request.status === "sent" && request.level_change !== null);
-  const earlier = data.requests.filter((request) => request.status === "answered" && request.addendum_text);
-  const [drafts, setDrafts] = useState<RequestDrafts>(() => storedDrafts(data.requests));
-  const [signed, setSigned] = useState<SignedAddendum[] | null>(null);
-  const waiting = signed ? [] : open;
+  const signedNow = new Set(signed.map((item) => item.request_id));
+  const earlier = data.requests.filter((request) => request.status === "answered" && request.addendum_text && !signedNow.has(request.id));
+  const waiting = data.requests.filter((request) => isSignable(request) && !signedNow.has(request.id));
+  const drafts = { ...storedDrafts(waiting), ...changed };
 
   function change(requestId: string, draft: RequestDraft): void {
-    setDrafts((current) => ({ ...current, [requestId]: draft }));
+    setChanged((current) => ({ ...current, [requestId]: draft }));
   }
 
   return (
     <div className="flex flex-col gap-7">
-      {signed ? <SignedList title={RESPOND_TEXT.signedTitle(signed.length)} requests={open} signed={signed} /> : null}
+      {signed.length > 0 ? <SignedList title={RESPOND_TEXT.signedTitle(signed.length)} requests={data.requests} signed={signed} /> : null}
       {waiting.map((request) => (
         <RequestSection
           key={request.id}
           request={request}
-          draft={drafts[request.id] ?? { answers: {}, wording: null }}
+          draft={drafts[request.id] ?? storedDraft(request)}
           session={session}
           note={note}
           onChange={(draft) => change(request.id, draft)}
@@ -91,11 +92,11 @@ export function RequestSet({ data, session, note = "inline" }: RequestSetProps) 
           providerName={data.provider_name}
           remembered={data.signature}
           session={session}
-          onSigned={setSigned}
+          onSigned={(added) => setSigned((current) => [...current, ...added])}
         />
       ) : null}
       {earlier.length > 0 ? <SignedList title={RESPOND_TEXT.signedSection} requests={earlier} signed={asSigned(earlier)} /> : null}
-      {open.length + levels.length + earlier.length === 0 ? (
+      {signed.length + waiting.length + levels.length + earlier.length === 0 ? (
         <Panel>
           <EmptyState title={RESPOND_TEXT.nothingOpen} />
         </Panel>

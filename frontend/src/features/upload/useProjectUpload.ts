@@ -14,6 +14,7 @@ export interface ProjectUploadDone {
   projectId: string;
   result: UploadResult;
   refused: RefusedFile[];
+  unrecorded: boolean;
 }
 
 export interface ProjectUpload {
@@ -38,11 +39,12 @@ export function useProjectUpload(references: References, maxFileMb: number, scop
 
   async function sent(projectId: string | null): Promise<string | null> {
     if (!projectId) return null;
-    const outcome = await sending.send(VISIT_TYPES[0], scoped, { projectId, listed: files.entries });
+    const outcome = await sending.send(VISIT_TYPES[0], scoped, { projectId, listed: files.entries, removed: files.removedParts });
     if (!outcome.complete) return null;
     const result = outcome.sent ?? NOTHING_SENT;
-    if (outcome.refused.length === 0 && result.outside_codes.length === 0) return projectId;
-    setDone({ projectId, result, refused: outcome.refused });
+    const unrecorded = outcome.unrecorded === true;
+    if (!unrecorded && outcome.refused.length === 0 && result.outside_codes.length === 0) return projectId;
+    setDone({ projectId, result, refused: outcome.refused, unrecorded });
     return null;
   }
 

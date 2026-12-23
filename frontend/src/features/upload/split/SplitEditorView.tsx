@@ -1,13 +1,16 @@
 "use client";
 
+import { useEffect, useEffectEvent, useState } from "react";
+import { mayLeave } from "@/components/shared/leave-guard/leaveGuard";
 import type { OpenPdf } from "@/components/shared/pdf-view/pdfFile";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { MenuButton } from "@/components/ui/MenuButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useAction } from "@/hooks/useAction";
-import { keepSourceWhole, removeSource, splitSource } from "@/lib/api/sources";
+import { keepSourceWhole, splitSource } from "@/lib/api/sources";
 import type { SourceDetail } from "@/lib/api/types";
+import { RemoveFileDialog } from "./RemoveFileDialog";
 import { SplitDocument } from "./SplitDocument";
 import { SPLIT_TEXT } from "./strings";
 import { useSplitEditor } from "./useSplitEditor";
@@ -17,34 +20,42 @@ const words = SPLIT_TEXT.view;
 interface SplitEditorViewProps {
   source: SourceDetail;
   open?: OpenPdf;
+  onEdited?: (edited: boolean) => void;
   onChanged: (source: SourceDetail) => void;
   onClose: () => void;
 }
 
-export function SplitEditorView({ source, open, onChanged, onClose }: SplitEditorViewProps) {
+export function SplitEditorView({ source, open, onEdited, onChanged, onClose }: SplitEditorViewProps) {
   const editor = useSplitEditor(source);
   const save = useAction((notes: number[][]) => splitSource(source.id, notes, source.revision));
   const whole = useAction(() => keepSourceWhole(source.id, source.revision));
-  const remove = useAction(() => removeSource(source.id));
-  const pending = save.pending || whole.pending || remove.pending;
-  const error = save.error ?? whole.error ?? remove.error;
+  const [removing, setRemoving] = useState(false);
+  const pending = save.pending || whole.pending;
+  const error = save.error ?? whole.error;
+  const { changed } = editor;
+  const edited = useEffectEvent((value: boolean) => onEdited?.(value));
+
+  useEffect(() => {
+    edited(changed);
+    return () => edited(false);
+  }, [changed]);
 
   async function finish(done: Promise<{ ok: true; value: SourceDetail } | { ok: false }>): Promise<void> {
     const outcome = await done;
     if (outcome.ok) onChanged(outcome.value);
   }
 
-  async function discard(): Promise<void> {
-    if ((await remove.run()).ok) onClose();
+  function back(): void {
+    if (!changed || mayLeave()) onClose();
   }
 
   const items = [
     { key: "whole", label: words.keepWhole, onSelect: () => void finish(whole.run()) },
-    { key: "remove", label: words.remove, onSelect: () => void discard(), tone: "danger" as const },
+    { key: "remove", label: words.remove, onSelect: () => setRemoving(true), tone: "danger" as const },
   ];
   const actions = (
     <>
-      <Button onClick={onClose}>{words.back}</Button>
+      <Button onClick={back}>{words.back}</Button>
       <MenuButton label={words.actions} items={items} disabled={pending} />
     </>
   );
@@ -69,6 +80,7 @@ export function SplitEditorView({ source, open, onChanged, onClose }: SplitEdito
           {words.split(editor.notes.length)}
         </Button>
       </div>
+      <RemoveFileDialog source={source} open={removing} onRemoved={onClose} onClose={() => setRemoving(false)} />
     </>
   );
 }

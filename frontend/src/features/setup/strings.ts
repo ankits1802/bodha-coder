@@ -10,6 +10,7 @@ export const SETUP_TEXT = {
   progress: (done: number, total: number) => `${done} of ${total} done`,
   progressLabel: "Setup progress",
   sectionsLabel: "Sections",
+  leave: "Leave without saving the changes here?",
   marker: { complete: "Complete", incomplete: "Not complete", attention: "Needs attention" },
   sections: {
     practice_details: "Practice Details",
@@ -158,6 +159,7 @@ export const PROVIDER_TEXT = {
   needNpi: (count: number) => (count === 1 ? "1 provider needs an NPI" : `${count} providers need an NPI`),
   show: "Show",
   showAll: "Show all",
+  allHaveNpi: "Every active provider has an NPI",
   columns: { name: "Name", specialty: "Specialty", npi: "NPI", place: "Usual place", channel: "Questions by", signIn: "Sign-in", edit: "Edit" },
   signIn: {
     states: { invited: "Invited", active: "Signs in", blocked: "Blocked" } satisfies Record<ProviderSignIn, string>,
@@ -282,14 +284,14 @@ export const FACILITY_TEXT = {
       street_2: "Address line 2",
       city: "City",
       state: "State",
-      zip_code: "ZIP code",
+      zip_code: "ZIP+4",
     },
     place: "Place of service",
     notChosen: "Not chosen",
     optional: "optional",
     cancel: "Cancel",
     save: "Save",
-    errors: { required: "Fill this in", npi: "Enter the 10-digit NPI" },
+    errors: { required: "Fill this in", npi: "Enter the 10-digit NPI", zip: "Enter all 9 digits, like 60611-1234" },
   },
   laboratory: { title: "Laboratory", clia: "CLIA number", optional: "optional", save: "Save", saved: "CLIA number saved" },
 } as const;

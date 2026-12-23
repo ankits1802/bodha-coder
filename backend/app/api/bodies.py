@@ -23,6 +23,7 @@ from app.models import (
     TOUR_VERSION_LIMIT,
 )
 from app.models.notes import LANE_REASONS
+from app.models.review_rounds import LEVEL_GROUPS
 from app.models.tables import FIRST_NAME_LENGTH, LAST_NAME_LENGTH, NAME_SUFFIX_LENGTH
 from app.services.approval import COMPLIANCE_DECISIONS
 from app.services.auto_assignment import MAX_CHOSEN_CODERS
@@ -364,7 +365,9 @@ class QueueViewFiltersBody(Body):
     assigned: str | None = Field(default=None, pattern=ASSIGNED_PATTERN)
     provider_id: str | None = Field(default=None, max_length=36)
     batch: str | None = Field(default=None, max_length=36)
+    group: Literal[LEVEL_GROUPS] | None = None
     overdue: bool = False
+    long_wait: bool = False
     sort: Literal[QUEUE_SORTS] = DUE_SORT
 
 
