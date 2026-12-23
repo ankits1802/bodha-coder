@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProposedNote } from "@/lib/api/types";
-import { cutBefore, joinWithPrevious, leftOutPages, movePage, nearestNotes, pageAsNote, pageRuns, readAs, startingNotes } from "../splitPages";
+import { cutBefore, joinWithPrevious, leftOutPages, movePage, nearestNotes, pageAsNote, readAs, startingNotes } from "../splitPages";
 
 const NOTES = [[2, 3, 4], [5, 6], [7]];
 
@@ -44,10 +44,5 @@ describe("the pages of a split", () => {
     const ana = proposed([2, 3, 4], "Ana");
     expect(readAs([2, 3], [ana])).toBe(ana);
     expect(readAs([4], [ana])).toBeNull();
-  });
-
-  it("writes pages as runs", () => {
-    expect(pageRuns([8, 9, 10, 14])).toBe("8–10, 14");
-    expect(pageRuns([3])).toBe("3");
   });
 });

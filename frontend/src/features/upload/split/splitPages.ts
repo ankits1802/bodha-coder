@@ -59,13 +59,3 @@ export function nearestNotes(notes: NotePages, page: number): number[] {
 export function readAs(pages: readonly number[], proposed: readonly ProposedNote[]): ProposedNote | null {
   return proposed.find((note) => note.pages[0] !== undefined && pages.includes(note.pages[0])) ?? null;
 }
-
-export function pageRuns(pages: readonly number[]): string {
-  const runs: [number, number][] = [];
-  for (const page of [...pages].sort(byNumber)) {
-    const last = runs.at(-1);
-    if (last && last[1] === page - 1) last[1] = page;
-    else runs.push([page, page]);
-  }
-  return runs.map(([from, to]) => (from === to ? String(from) : `${from}–${to}`)).join(", ");
-}

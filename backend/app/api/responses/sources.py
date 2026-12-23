@@ -7,7 +7,12 @@ from app.models.source_files import PART_OUTCOMES, SOURCE_STATES
 from app.models.upload_runs import RUN_CHANNELS
 from app.services.source_boundaries import BoundaryProblem
 
-__all__ = ["ProposedNoteView", "SourceDetail", "SourcePartView", "SourceRow"]
+__all__ = ["NoteSourceView", "ProposedNoteView", "SourceDetail", "SourcePartView", "SourceRow"]
+
+
+class NoteSourceView(View):
+    id: str
+    pages: list[int]
 
 
 class SourceRow(View):

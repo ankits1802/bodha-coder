@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Td, Tr } from "@/components/ui/Table";
+import { pageRuns } from "@/lib/pageRuns";
 import { notePath } from "@/lib/paths";
 import { canReach } from "@/lib/roles";
 import { useSession } from "@/lib/session/useSession";
-import { pageRuns } from "../split/splitPages";
 import { SPLIT_TEXT } from "../split/strings";
 import { UPLOAD_TEXT } from "../strings";
 import { entryStatus, isLeftOut, sameVisitOf, type EntryEdit, type EntryStatus, type Placement, type References, type UploadEntry } from "../uploadEntries";

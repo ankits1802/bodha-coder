@@ -14,7 +14,7 @@ from app.adapters.pdf_text import DocumentUnreadable
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid
 from app.core.plurals import counted
-from app.models import SourceFile, SourceNote, SourcePart, SourceSplit
+from app.models import VOIDED, Note, SourceFile, SourceNote, SourcePart, SourceSplit
 from app.models.source_files import ERROR_LENGTH
 from app.services.audit_log import record_access
 from app.services.note_files import PDF_TYPE
@@ -118,6 +118,7 @@ async def _next_split(
 
 async def _notes_made(db: AsyncSession, split_id: str) -> bool:
     query = select(func.count(SourceNote.id)).join(SourcePart, SourcePart.id == SourceNote.part_id)
+    query = query.join(Note, Note.id == SourceNote.note_id).where(SourceNote.outcome == "note", Note.status != VOIDED)
     return bool(await db.scalar(query.where(SourcePart.split_id == split_id)))
 
 

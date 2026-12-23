@@ -47,6 +47,8 @@ from app.services.review_actions import allowed_choices, current_claim, note_for
 from app.services.round_members import live_membership
 from app.services.routing import choices_for
 from app.services.same_visits import open_same_visits
+from app.services.source_files import may_open
+from app.services.source_links import note_source
 from app.services.standing_choices import standing_decisions
 from app.services.worklists import assignee_name, summary
 
@@ -78,7 +80,7 @@ async def note_detail(db: AsyncSession, store: ObjectStore, actor: Actor, note_i
     visit = next((finding for finding in findings if finding.kind == VISIT_KIND), None)
     audit = aligned_audit((analysis.report or {}).get("audit"), visit) if analysis else None
     return {
-        "note": {**await _header(db, note, provider), "word_original": await _has_word_file(store, note)},
+        "note": {**await _header(db, actor, note, provider), "word_original": await _has_word_file(store, note)},
         "failure": await _latest_failure(db, note.id) if note.status == "failed" else None,
         "texts": await _texts(db, note.id),
         "analysis": _analysis(
@@ -151,7 +153,14 @@ async def _sample(db: AsyncSession, note_id: str) -> dict[str, Any] | None:
     return {"round_id": round_.id, "level_group": round_.level_group, "result": member.result}
 
 
-async def _header(db: AsyncSession, note: Note, provider: Provider) -> dict[str, Any]:
+async def _source(db: AsyncSession, actor: Actor, note: Note) -> dict[str, Any] | None:
+    found = await note_source(db, note.id)
+    if found is None or found.is_whole or not may_open(actor, found.source):
+        return None
+    return {"id": found.source.id, "pages": found.part.pages}
+
+
+async def _header(db: AsyncSession, actor: Actor, note: Note, provider: Provider) -> dict[str, Any]:
     return {
         **summary(note, provider.name),
         "assignee_name": await assignee_name(db, note),
@@ -165,6 +174,7 @@ async def _header(db: AsyncSession, note: Note, provider: Provider) -> dict[str,
         "voided": await _voided(db, note),
         "returned": await _returned(db, note),
         "project": await _project(db, note),
+        "source": await _source(db, actor, note),
     }
 
 

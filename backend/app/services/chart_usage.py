@@ -29,6 +29,7 @@ from app.models import (
 from app.services.audit_log import record_activity
 from app.services.plan_limits import is_live, paying_subscription
 from app.services.service_tiers import READ_STATUSES, TIER_RATES_CENTS, chart_price
+from app.services.source_links import charged_already
 
 __all__ = [
     "CHARTS_NOT_BILLED",
@@ -108,7 +109,7 @@ async def record_chart_read(db: AsyncSession, note: Note, practice: Practice, an
             Analysis.finished_at.is_not(None),
         )
     )
-    if earlier:
+    if earlier or await charged_already(db, note.id):
         return False
     price = chart_price(practice)
     statement = (

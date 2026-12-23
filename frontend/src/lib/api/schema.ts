@@ -7594,6 +7594,7 @@ export interface components {
             provider_name: string;
             returned: components["schemas"]["ReturnView"] | null;
             service_date: string;
+            source: components["schemas"]["NoteSourceView"] | null;
             status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided" | "audited";
             visit_type: string;
             voided: components["schemas"]["VoidInfo"] | null;
@@ -7632,6 +7633,10 @@ export interface components {
             level_group: "level_correct" | "billed_lower";
             result: ("agreed" | "changed") | null;
             round_id: string;
+        };
+        NoteSourceView: {
+            id: string;
+            pages: number[];
         };
         NoteState: {
             status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided" | "audited";

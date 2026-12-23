@@ -23,6 +23,7 @@ EXPECTED_FILES = {
     "provider-requests.json",
     "provider-statements.json",
     "returns.json",
+    "split.json",
     "exports.json",
     "comments.json",
     "access-log.json",

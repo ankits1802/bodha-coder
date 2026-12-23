@@ -1,4 +1,4 @@
-import { request, requestFile } from "./client";
+import { request, requestFile, type DownloadedFile } from "./client";
 import type { FilePreview, PlacedParts, SourceDetail, SourceRow, UploadResult } from "./types";
 
 const ROOT = "/api/sources";
@@ -20,6 +20,10 @@ export function getSources(projectId: string | null): Promise<SourceRow[]> {
 
 export function getSource(sourceId: string): Promise<SourceDetail> {
   return request<SourceDetail>(sourcePath(sourceId));
+}
+
+export function downloadSource(sourceId: string): Promise<DownloadedFile> {
+  return requestFile(sourcePath(sourceId, "/document"));
 }
 
 export async function getSourceDocument(sourceId: string, signal: AbortSignal): Promise<ArrayBuffer> {

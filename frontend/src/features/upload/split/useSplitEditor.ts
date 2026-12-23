@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import type { SourceDetail } from "@/lib/api/types";
-import { cutBefore, joinWithPrevious, leftOutPages, movePage, noteHolding, pageAsNote, pageRuns, startingNotes } from "./splitPages";
+import { pageRuns } from "@/lib/pageRuns";
+import { cutBefore, joinWithPrevious, leftOutPages, movePage, noteHolding, pageAsNote, startingNotes } from "./splitPages";
 import { SPLIT_TEXT } from "./strings";
 
 const words = SPLIT_TEXT.said;

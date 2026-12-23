@@ -13,6 +13,7 @@ from app.api.responses.review_records import (
     SnapshotRecord,
 )
 from app.api.responses.rounds import SampleResult
+from app.api.responses.sources import NoteSourceView
 from app.api.responses.work import BatchRef, NoteSummary
 from app.codes.billing_codes import CodeType
 from app.codes.fees import RateSetting
@@ -101,6 +102,7 @@ class NoteHeader(NoteSummary):
     returned: ReturnView | None
     project: NoteProject | None
     word_original: bool
+    source: NoteSourceView | None
 
 
 class TextRevision(View):

@@ -15477,6 +15477,16 @@
             "title": "Service Date",
             "type": "string"
           },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoteSourceView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "status": {
             "enum": [
               "queued",
@@ -15537,7 +15547,8 @@
           "voided",
           "returned",
           "project",
-          "word_original"
+          "word_original",
+          "source"
         ],
         "title": "NoteHeader",
         "type": "object"
@@ -15787,6 +15798,28 @@
           "result"
         ],
         "title": "NoteSample",
+        "type": "object"
+      },
+      "NoteSourceView": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "pages": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Pages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "pages"
+        ],
+        "title": "NoteSourceView",
         "type": "object"
       },
       "NoteState": {

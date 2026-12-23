@@ -33,6 +33,7 @@ __all__ = [
     "SentSource",
     "hold_arrival",
     "hold_source",
+    "may_open",
     "open_sources",
     "original_file",
     "remove_source",
@@ -180,12 +181,12 @@ async def _added(db: AsyncSession, source: SourceFile) -> bool:
 async def source_for(db: AsyncSession, actor: Actor, source_id: str, *, locked: bool = False) -> SourceFile:
     query = select(SourceFile).where(SourceFile.id == source_id, SourceFile.practice_id == actor.practice_id)
     source = await db.scalar(query.with_for_update() if locked else query)
-    if source is None or not _may_open(actor, source):
+    if source is None or not may_open(actor, source):
         raise NotFound("file not found")
     return source
 
 
-def _may_open(actor: Actor, source: SourceFile) -> bool:
+def may_open(actor: Actor, source: SourceFile) -> bool:
     return actor.role in NOTE_KEEPERS or source.uploaded_by == actor.user.id
 
 

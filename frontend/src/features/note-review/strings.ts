@@ -478,6 +478,8 @@ export const REVIEW_TEXT = {
     unassign: "Unassign",
     auditPackage: "Audit package",
     auditPackageFile: "bodha-audit-package.zip",
+    originalFile: (pages: string, count: number) => `Original file, ${count === 1 ? "page" : "pages"} ${pages}`,
+    originalFileName: "bodha-original-file.pdf",
     wordOriginal: "Original Word file",
     wordOriginalFile: "bodha-note-original.docx",
   },

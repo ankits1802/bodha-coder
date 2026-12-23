@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { downloadAuditPackage } from "@/lib/api/defensibility";
 import { downloadWordOriginal, voidNotes } from "@/lib/api/notes";
+import { downloadSource } from "@/lib/api/sources";
 import type { NoteHeader } from "@/lib/api/types";
 import { saveFile } from "@/lib/download";
 import { headingStatus } from "../components/NoteHeading";
@@ -10,6 +11,7 @@ import type { ReviewPermissions } from "../permissions";
 
 vi.mock("@/lib/api/notes", () => ({ downloadWordOriginal: vi.fn(), voidNotes: vi.fn(), assignNotes: vi.fn() }));
 vi.mock("@/lib/api/defensibility", () => ({ downloadAuditPackage: vi.fn(), downloadDefensePacket: vi.fn() }));
+vi.mock("@/lib/api/sources", () => ({ downloadSource: vi.fn() }));
 vi.mock("@/lib/download", () => ({ saveFile: vi.fn() }));
 
 const WORD = "Original Word file";
@@ -35,7 +37,7 @@ const NOTHING: ReviewPermissions = {
 };
 
 function header(wordOriginal: boolean): NoteHeader {
-  return { id: "note-1", status: "ready", visit_type: "Established patient", payer: null, word_original: wordOriginal } as unknown as NoteHeader;
+  return { id: "note-1", status: "ready", visit_type: "Established patient", payer: null, word_original: wordOriginal, source: null } as unknown as NoteHeader;
 }
 
 function renderTools(note: NoteHeader, permissions: ReviewPermissions = NOTHING) {
@@ -56,6 +58,16 @@ describe("NoteTools downloads", () => {
     rerender(<NoteTools note={header(true)} permissions={NOTHING} readAgain={null} pending={false} onReopen={null} onVisitType={vi.fn()} onReadAgain={vi.fn()} onChanged={vi.fn()} onVoided={vi.fn()} />);
 
     expect(screen.getByRole("button", { name: WORD })).toBeInTheDocument();
+  });
+
+  it("offers the original file of a note split from it, with the note's pages", async () => {
+    vi.mocked(downloadSource).mockResolvedValue({ blob: DOCX, fileName: "bodha-file-abcd1234.pdf" });
+    renderTools({ ...header(false), source: { id: "file-1", pages: [2, 3] } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Original file, pages 2–3" }));
+
+    await vi.waitFor(() => expect(saveFile).toHaveBeenCalledWith(DOCX, "bodha-file-abcd1234.pdf"));
+    expect(downloadSource).toHaveBeenCalledWith("file-1");
   });
 
   it("saves the original under the name the server gives", async () => {

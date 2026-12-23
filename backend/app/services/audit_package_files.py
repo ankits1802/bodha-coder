@@ -26,6 +26,7 @@ from app.models import (
 )
 from app.services.claim_exports import note_exports
 from app.services.review_comments import note_comment_rows
+from app.services.source_links import split_record
 
 __all__ = ["PackageFile", "json_file", "note_files", "row_record"]
 
@@ -63,6 +64,7 @@ async def note_files(db: AsyncSession, store: ObjectStore, note: Note) -> list[P
     ):
         rows = await db.scalars(select(model).where(model.note_id == note.id).order_by(order))
         files.append(json_file(path, [row_record(row) for row in rows]))
+    files.append(json_file("split.json", await split_record(db, note.id)))
     files += await _exports(db, store, note.id)
     files.append(json_file("comments.json", await _comments(db, note.id)))
     files.append(json_file("access-log.json", await _access_log(db, note)))

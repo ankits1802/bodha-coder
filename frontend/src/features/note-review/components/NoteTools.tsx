@@ -8,8 +8,10 @@ import { DownloadButton } from "@/components/ui/DownloadButton";
 import { Select } from "@/components/ui/Select";
 import { downloadAuditPackage } from "@/lib/api/defensibility";
 import { downloadWordOriginal, voidNotes } from "@/lib/api/notes";
+import { downloadSource } from "@/lib/api/sources";
 import type { NoteHeader } from "@/lib/api/types";
 import { VISIT_TYPES } from "@/lib/labels";
+import { pageRuns } from "@/lib/pageRuns";
 import { VOID_REASON_MAX, VOID_REASON_MIN } from "@/lib/validation";
 import type { ReadAgainReason, ReviewPermissions } from "../permissions";
 import { REVIEW_TEXT } from "../strings";
@@ -38,6 +40,7 @@ const VOID_TEXT = {
 };
 
 export function NoteTools({ note, permissions, readAgain, pending, onVisitType, onReadAgain, onReopen, onChanged, onVoided }: NoteToolsProps) {
+  const { source } = note;
   const [voiding, setVoiding] = useState(false);
   const visitTypes: readonly string[] = VISIT_TYPES.includes(note.visit_type as (typeof VISIT_TYPES)[number])
     ? VISIT_TYPES
@@ -65,6 +68,14 @@ export function NoteTools({ note, permissions, readAgain, pending, onVisitType, 
         <Button size="sm" onClick={onReopen} pending={pending}>
           {REVIEW_TEXT.banner.reopen}
         </Button>
+      ) : null}
+      {source ? (
+        <DownloadButton
+          size="sm"
+          label={words.originalFile(pageRuns(source.pages), source.pages.length)}
+          fileName={words.originalFileName}
+          download={() => downloadSource(source.id)}
+        />
       ) : null}
       {note.word_original ? (
         <DownloadButton size="sm" label={words.wordOriginal} fileName={words.wordOriginalFile} download={() => downloadWordOriginal(note.id)} />

@@ -18,6 +18,7 @@ from app.services.placement import locked_visit_partners, refresh_placement, ref
 from app.services.review_actions import cancel_level_confirmations
 from app.services.round_members import leave_if_moved
 from app.services.same_visits import open_same_visits
+from app.services.source_links import return_to_split, take_back_from_split
 
 __all__ = [
     "ALREADY_VOIDED",
@@ -84,6 +85,7 @@ async def void_locked_notes(db: AsyncSession, actor: Actor, notes: Sequence[Note
     partners = await locked_visit_partners(db, notes)
     for note in notes:
         await _void(db, actor, note, why)
+    await return_to_split(db, notes)
     await refresh_placements(db, partners)
 
 
@@ -92,6 +94,7 @@ async def restore_note(db: AsyncSession, actor: Actor, note_id: str, reason: str
     note = (await _locked_notes(db, actor, [note_id]))[0]
     if note.status != VOIDED:
         raise Conflict("only a voided note can be restored")
+    await take_back_from_split(db, note)
     restored = note.status_before_void or "failed"
 
     async def unvoid() -> None:

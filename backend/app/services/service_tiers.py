@@ -15,6 +15,7 @@ from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.models import CLOSED_STATUSES, DEFAULT_CHECKS, MAX_CHART_RATE_CENTS, Analysis, ChartUsage, Note, Practice
 from app.models.service_tiers import PRACTICE_TIERS, TIER_RATES_CENTS
 from app.services.audit_log import record_activity
+from app.services.source_links import uncharged_notes
 
 __all__ = [
     "ASKING_TIERS",
@@ -179,6 +180,7 @@ async def month_charts(db: AsyncSession, practice_id: str, month: str, zone: Zon
         .select_from(first_reads)
         .outerjoin(ChartUsage, ChartUsage.note_id == first_reads.c.note_id)
         .where(and_(first_reads.c.read_at >= start, first_reads.c.read_at < end))
+        .where(first_reads.c.note_id.not_in(uncharged_notes()))
     )
     charts, recorded, recorded_cents = (await db.execute(counted)).one()
     return MonthCharts(charts, recorded, recorded_cents)
