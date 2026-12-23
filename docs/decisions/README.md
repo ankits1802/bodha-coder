@@ -42,7 +42,7 @@ line; their date is the commit that added them.
 | [0032](0032-product-name.md) | Product name: Bodha Assure | 2026-11-28 | current |
 | [0033](0033-hq-on-its-own-host.md) | HQ on its own host, with its own accounts | 2026-11-28 | amended by [0063](0063-longer-sign-in.md) |
 | [0034](0034-sample-review-and-pricing-teaser.md) | Sample review and pricing teaser on the landing page | 2026-11-28 | current |
-| [0035](0035-model-spend-per-provider.md) | Model spend per practice and per provider | 2026-11-28 | amended by [0042](0042-inbox-upload-matching-queue-views-hq-page.md), [0114](0114-note-size-assignment-and-cost-alert.md) |
+| [0035](0035-model-spend-per-provider.md) | Model spend per practice and per provider | 2026-11-28 | amended by [0042](0042-inbox-upload-matching-queue-views-hq-page.md), [0114](0114-note-size-assignment-and-cost-alert.md), [0176](0176-gemini-prices-with-a-start-day.md) |
 | [0036](0036-review-audit-trail.md) | Review audit trail | 2026-11-28 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md), [0168](0168-the-access-log-keeps-which-notes-a-list-showed.md) |
 | [0037](0037-multi-practice-membership.md) | One person, several practices | 2026-11-28 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md), [0089](0089-provider-accounts.md), [0140](0140-security-audit-fixes.md), [0156](0156-sign-in-that-does-not-strand-people.md) |
 | [0038](0038-seven-year-retention-and-tamper-evidence.md) | Seven-year retention and tamper evidence | 2026-11-28 | amended by [0046](0046-email-intake.md), [0107](0107-batch-void-sample-presets-and-window-rows.md), [0144](0144-frontend-data-layer-review-queue-session-and-search-fixes.md), [0165](0165-the-audit-chains-are-checked-every-day.md), [0168](0168-the-access-log-keeps-which-notes-a-list-showed.md) |
@@ -180,6 +180,7 @@ line; their date is the commit that added them.
 | [0173](0173-files-that-hold-several-notes.md) | A file that holds several notes is split by a person before any note is made | 2026-12-23 | amended by [0175](0175-word-pages-and-notices-of-files-to-split.md) |
 | [0174](0174-a-practice-edits-the-preset-of-a-specialty.md) | A practice edits the preset of a specialty, and its rules enter the bulk audits of that specialty | 2026-12-23 | current |
 | [0175](0175-word-pages-and-notices-of-files-to-split.md) | A Word file keeps its page starts, and the inbox tells of files waiting to be split | 2026-12-23 | current |
+| [0176](0176-gemini-prices-with-a-start-day.md) | Gemini's price follows Google's list and changes on its own day | 2026-12-23 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

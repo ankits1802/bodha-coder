@@ -1,13 +1,14 @@
 import json
 import logging
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 
 import pytest
 from pydantic import ValidationError
 
 from app.core.config import Settings
-from app.core.model_prices import Costing, ModelPrice, PriceBook, usd_from_microusd
+from app.core.model_prices import Costing, LaterPrice, ModelPrice, PriceBook, usd_from_microusd
 
 FLASH = "gemini-3.8-flash"
 FLASH_PRICE = ModelPrice(input=Decimal("0.50"), output=Decimal("3.00"))
@@ -46,6 +47,18 @@ def test_each_model_is_priced_at_its_own_rate():
     )
 
 
+@pytest.mark.parametrize(
+    ("day", "microusd"), [(date(2026, 12, 31), 4_500_000), (date(2027, 1, 1), 9_000_000), (date(2027, 6, 1), 9_000_000)]
+)
+def test_a_price_that_changes_is_charged_from_its_first_day(day, microusd):
+    later = LaterPrice(starts=date(2027, 1, 1), input=Decimal("1.50"), output=Decimal("7.50"))
+    price = ModelPrice(input=Decimal("0.75"), output=Decimal("3.75"), later=later)
+
+    costing = PriceBook({FLASH: price}, today=lambda: day).costing([Call(FLASH, 1_000_000, 1_000_000)])
+
+    assert costing is not None and costing.microusd == microusd
+
+
 def test_no_call_costs_nothing():
     assert PriceBook({}).costing([]) == Costing(0, {})
 
@@ -68,7 +81,10 @@ def test_microdollars_become_dollars_to_the_cent_or_finer():
 
 def test_the_default_prices_cover_the_default_model():
     settings = Settings(_env_file=None)
-    assert settings.model_prices[settings.gemini_model] == FLASH_PRICE
+    price = settings.model_prices[settings.gemini_model]
+
+    assert price.on(date(2026, 12, 31)).snapshot() == {"input": 0.75, "output": 3.75}
+    assert price.on(date(2027, 1, 1)).snapshot() == {"input": 1.5, "output": 7.5}
 
 
 def test_model_prices_are_read_from_a_json_object(monkeypatch):

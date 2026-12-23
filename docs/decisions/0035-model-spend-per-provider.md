@@ -1,6 +1,7 @@
 # 0035 Model spend per practice and per provider
 
 Date: 2026-11-28
+Amended 2026-12-23 by [0176](0176-gemini-prices-with-a-start-day.md): the default price is Google's list price, with the day it changes.
 
 Context: the owners want to compare what the AI review costs with what each provider pays ($149 or
 $249 per provider a month), per practice and per provider, for any period. Every analysis already

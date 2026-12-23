@@ -1,5 +1,6 @@
 import re
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from functools import lru_cache
 from typing import Literal, Self
@@ -8,7 +9,7 @@ from urllib.parse import urlsplit
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from app.core.model_prices import ModelPrice
+from app.core.model_prices import LaterPrice, ModelPrice
 
 WEB_SCHEMES = ("https://", "http://")
 HOST_NAME = re.compile(r"^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$")
@@ -23,7 +24,11 @@ UPLOAD_REQUEST_FILES = 100
 UPLOAD_REQUEST_MB = 100
 MEGABYTE = 1024 * 1024
 DEFAULT_MODEL_PRICES = {
-    DEFAULT_GEMINI_MODEL: ModelPrice(input=Decimal("0.50"), output=Decimal("3.00")),
+    DEFAULT_GEMINI_MODEL: ModelPrice(
+        input=Decimal("0.75"),
+        output=Decimal("3.75"),
+        later=LaterPrice(starts=date(2027, 1, 1), input=Decimal("1.50"), output=Decimal("7.50")),
+    ),
     DEMO_MODEL: ModelPrice(input=Decimal(0), output=Decimal(0)),
 }
 BILLING_SETTINGS = (

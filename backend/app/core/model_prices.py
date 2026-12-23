@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol
 
@@ -11,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 __all__ = [
     "MICROUSD_PER_USD",
     "Costing",
+    "LaterPrice",
     "MeteredCall",
     "ModelPrice",
     "PriceBook",
@@ -22,11 +24,25 @@ CENT_PLACES = 2
 logger = logging.getLogger("bodha.spend")
 
 
+class LaterPrice(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    starts: date
+    input: Decimal = Field(ge=0)
+    output: Decimal = Field(ge=0)
+
+
 class ModelPrice(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     input: Decimal = Field(ge=0)
     output: Decimal = Field(ge=0)
+    later: LaterPrice | None = None
+
+    def on(self, day: date) -> ModelPrice:
+        if self.later is None or day < self.later.starts:
+            return self
+        return ModelPrice(input=self.later.input, output=self.later.output)
 
     def snapshot(self) -> dict[str, float]:
         return {"input": float(self.input), "output": float(self.output)}
@@ -49,10 +65,15 @@ class Costing:
     snapshot: dict[str, dict[str, float]]
 
 
+def _utc_today() -> date:
+    return datetime.now(UTC).date()
+
+
 @dataclass
 class PriceBook:
     prices: Mapping[str, ModelPrice]
     unpriced: set[str] = field(default_factory=set)
+    today: Callable[[], date] = _utc_today
 
     def costing(self, calls: Iterable[MeteredCall]) -> Costing | None:
         priced = [(call, self.price_of(call.model)) for call in calls]
@@ -69,7 +90,7 @@ class PriceBook:
         if price is None and model not in self.unpriced:
             self.unpriced.add(model)
             logger.warning("model %s has no price in MODEL_PRICES; its analyses record no cost", model)
-        return price
+        return None if price is None else price.on(self.today())
 
 
 def usd_from_microusd(amount: int | Decimal, *, places: int = CENT_PLACES) -> float:

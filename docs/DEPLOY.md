@@ -363,7 +363,7 @@ and shown on HQ's Spend page.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `MODEL_PRICES` | `{"gemini-3.8-flash": {"input": 0.50, "output": 3.00}}` | a JSON object from each model name, exactly as analyses record it, to its price in USD per million input and output tokens (output includes thinking tokens). An estimate: set it from Google's current price list for the region and tier in use. A model it leaves out records no cost, the worker logs that model's name once, and HQ's Spend page counts those reviews as without a price. A new price applies to reviews stored after the worker restarts; stored costs keep the price they were stored with |
+| `MODEL_PRICES` | `{"gemini-3.8-flash": {"input": 0.75, "output": 3.75, "later": {"starts": "2027-01-01", "input": 1.50, "output": 7.50}}}` | a JSON object from each model name, exactly as analyses record it, to its price in USD per million input and output tokens (output includes thinking tokens), with an optional later price and its first UTC day. An estimate: set it from Google's current price list for the region and tier in use. A model it leaves out records no cost, the worker logs that model's name once, and HQ's Spend page counts those reviews as without a price. A new price applies to reviews stored after the worker restarts; stored costs keep the price they were stored with |
 
 ### Self sign-up and sign-in services
 
