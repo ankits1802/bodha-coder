@@ -311,3 +311,5 @@ and the worker and the reader run on Fargate Spot. The connection budget above i
 checks it against `database_max_connections`.
 
 Amendment (2026-12-17): the reads of a note's fields this read makes, before the review and from a kept transcription after it, hold no connection either: `file_reads.read_files` commits before it asks and keeps what each call spent in a session of its own ([0135](0135-gemini-reads-upload-fields.md)).
+
+Amended 2026-12-23 by [0173](0173-files-that-hold-several-notes.md): two of the worker's reading loops split files that hold several notes. The reader process only reads.

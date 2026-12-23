@@ -1153,3 +1153,17 @@ for an older run) with the methods, agreement by element with 95% intervals (pro
 units and place of service included, as n/a for runs from before they were scored), results by group and
 every disagreement, the claim line ones in their own table. The numbers are provisional until a certified coder has reviewed the expected answers.
 `tools\gold_set\render_notes.py` writes the PDFs to `tools/gold_set/out/pdf/` for a look without loading.
+
+### Measuring how files are split
+
+`tools\split_set\split_set.py` joins the gold set's notes into 90 files whose cuts are known (`--rounds 5` for 450) and
+writes `tools/split_set/out/split-set.zip`. `read_in_task.py` reads them inside a one-off worker task, with the
+deployed prompt and model, and stores nothing in any practice: put the zip in the bucket, run the task with
+`python -c "<read_in_task.py>" <zip key> <answers key>`, fetch the answers, then delete both keys. Score them with:
+
+```powershell
+backend\.venv\Scripts\python.exe tools\split_set\split_set.py --answers <answers.json>
+```
+
+The figure that matters most is notes mixing two patients, then wrong with no warning. Run it after any change to the
+boundary prompt, the field prompt or the model.

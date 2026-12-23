@@ -97,6 +97,8 @@ You can do everything a [coder](#coder), [CDI specialist](#cdi-specialist),
   (already exported, being read or with an open provider request) and how many are approved; **Void N notes**
   counts only the notes that will be voided. Each voided note can
   still be restored one by one.
+- Correct a wrong split: void every note made from the file. The file returns to **Files to Split** on **Upload
+  notes**, where you split it again. A voided note can be restored until its file is split again.
 - In **Insights**, **Quality**: assign training sets (**Training**, **Assign training**), run an
   evaluation of Bodha's accuracy (**Evaluation**, **Run evaluation**, and **Add notes** to the evaluation
   set), and turn **Auto-approve** on for a provider under **Autonomy** once the provider is shown as
@@ -1187,6 +1189,14 @@ upload**) to be taken there with the files.
    **Confirm all N** confirms every row
    to check at once. Each row shows the payor under the place and the visit type under the billed codes.
    **Add files** below the table adds more.
+   **Holds several notes**: one file holds more than one visit. Press **Split**. Bodha shows the pages in the notes
+   it found, with the patient and date of each; check them against the pages, because one note must never hold another
+   patient's page. Between two pages, start a new note; from a page's menu, move it to another note, make it its own
+   note or leave it out (a fax cover, for example). Lab results stay with the note before them. **Split into N notes**
+   puts the notes in the table as rows of their own, and **Keep as one note** leaves the file whole. Files that came by
+   email, the watched folder or the EHR wait under **Files to Split** on this page. Each note is one chart, a second
+   split of the same file is charged only for notes beyond the first count, and note review offers **Original file**
+   with the note's pages.
 5. **Start reading N notes**. While it is not ready the bar says how many files need a provider, date and
    place, how many are to check and how many have a code to fix, and **Show** goes to the field that holds
    back the first such file, on whichever page it is. The page then shows **Upload complete**, where the

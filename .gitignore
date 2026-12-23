@@ -29,6 +29,7 @@ plan.txt
 .vercel/
 apply.txt
 tools/gold_set/out/
+tools/split_set/out/
 test-results/
 playwright-report/
 blob-report/
