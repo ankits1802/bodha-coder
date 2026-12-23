@@ -33,7 +33,8 @@ def test_0051_follows_0050_and_its_tables_are_the_models_before_0052():
         RULE_MODEL_LENGTH,
     )
     rules = set(Base.metadata.tables[module.RULES].columns.keys())
-    assert rules == set(module.RULE_WRITTEN_ONCE) | set(module.RULE_UPDATES) | set(later.COPY_COLUMNS)
+    added_in_0081 = {"preset_rule"}
+    assert rules == set(module.RULE_WRITTEN_ONCE) | set(module.RULE_UPDATES) | set(later.COPY_COLUMNS) | added_in_0081
     hits = {"id", "created_at", "practice_id", "project_id", "rule_id", "note_id"}
     assert set(Base.metadata.tables[module.HITS].columns.keys()) == hits
     drafts = {
