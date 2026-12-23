@@ -14,11 +14,24 @@ _BOUNDS = frozenset(
 
 
 def gemini_schema(model: type[BaseModel]) -> dict[str, Any]:
-    return _without(model.model_json_schema(), _ADDITIONAL)
+    return _without_blank_choices(_without(model.model_json_schema(), _ADDITIONAL))
 
 
 def without_bounds(schema: dict[str, Any]) -> dict[str, Any]:
     return _without(schema, _BOUNDS)
+
+
+def _without_blank_choices(node: Any) -> Any:
+    if isinstance(node, list):
+        return [_without_blank_choices(value) for value in node]
+    if not isinstance(node, dict):
+        return node
+    kept = {key: _without_blank_choices(value) for key, value in node.items()}
+    if isinstance(node.get("enum"), list) and "" in node["enum"]:
+        kept["enum"] = [value for value in node["enum"] if value != ""]
+        if node.get("default") == "":
+            del kept["default"]
+    return kept
 
 
 def _without(node: Any, keys: frozenset[str], *, in_name_map: bool = False) -> Any:
