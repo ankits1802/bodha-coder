@@ -8,8 +8,9 @@ from app.core.db import SessionFactory
 from app.models import Activity, EvalRun, Practice
 from app.services.file_sweep import StoredFile, classify_key, sweep_orphan_files
 from tests.api.remittance_helpers import era, post_era
-from tests.builders import maintenance, reviewed_note
+from tests.builders import maintenance, practice_with_provider, reviewed_note
 from tests.fakes import FakeStore, text_pdf
+from tests.sources import split_and_made
 
 NOW = datetime(2026, 11, 28, 3, 0, tzinfo=UTC)
 OLD = NOW - timedelta(days=2)
@@ -81,6 +82,8 @@ def _orphans(root: str, purged_root: str) -> set[str]:
         f"{root}notes/{GHOST}/analyses/1.prompt.json",
         f"{root}notes/{GHOST}/words/{GONE}.json",
         f"{root}remittances/{GHOST}.835",
+        f"{root}sources/{GHOST}/original.pdf",
+        f"{root}sources/{GHOST}/r1/note-2.pdf",
         f"{root}evaluations/{GHOST}/case-1-1.json",
         f"{purged_root}notes/{GHOST}/document.pdf",
     }
@@ -138,11 +141,26 @@ async def test_the_sweep_keeps_every_file_a_record_holds_and_deletes_only_true_o
         assert await sweep_orphan_files(db, store, NOW) == 0
 
 
+async def test_the_sweep_keeps_a_file_waiting_to_be_split_and_the_notes_made_from_it(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    source = await split_and_made(harness, icd_catalog, practice.admin, [[2, 3], [4]])
+    folder = f"practices/{practice.id}/sources/{source['id']}/"
+    waiting = {f"{folder}original.pdf", f"{folder}r1/note-1.pdf", f"{folder}r1/note-2.pdf"}
+    assert waiting == {key for key in harness.store.objects if key.startswith(folder)}
+    store = AgedStore(harness.store.objects)
+
+    async with SessionFactory() as db:
+        assert await sweep_orphan_files(db, store, NOW) == 0
+
+    assert waiting <= set(store.objects)
+
+
 async def test_the_sweep_finishes_the_files_of_a_purged_practice(harness, icd_catalog):
     practice, _ = await reviewed_note(harness, icd_catalog)
     _, purged_id = await _evaluation_and_old_practices(practice.id)
     root = f"practices/{purged_id}/"
     left = {f"{root}claim-files/{GHOST}.x12", f"{root}exports/{GHOST}.csv", f"{root}signatures/{GHOST}.png"}
+    left |= {f"{root}sources/{GHOST}/original.pdf", f"{root}sources/{GHOST}/r1/note-1.pdf"}
     archive = f"archives/{root}access-log.csv"
     store = AgedStore({key: b"stored" for key in left | {archive}})
     store.add(f"{root}inbox/late.pdf", RECENT)

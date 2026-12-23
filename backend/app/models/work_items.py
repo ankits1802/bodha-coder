@@ -19,6 +19,7 @@ INBOX_KINDS = (
     "join_requested",
     "claim_rejected",
     "provider_requests",
+    "files_to_split",
 )
 INBOX_KIND_LENGTH = 24
 QUEUE_VIEW_NAME_LENGTH = 60

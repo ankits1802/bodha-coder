@@ -45,6 +45,7 @@ PAYLOAD_KEYS: dict[str, tuple[str, ...]] = {
     "join_requested": ("request_id",),
     "claim_rejected": ("source", "claims"),
     "provider_requests": ("notes",),
+    "files_to_split": (),
 }
 PROVIDER_NOTICES = ("provider_requests",)
 PayloadValue = str | int | bool

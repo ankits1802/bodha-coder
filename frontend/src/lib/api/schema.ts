@@ -7204,7 +7204,7 @@ export interface components {
             actor_name: string;
             created_at: string;
             id: string;
-            kind: "provider_answered" | "level_disagreed" | "request_expired" | "mentioned" | "training_assigned" | "payment_failed" | "plan_ending" | "compliance_returned" | "join_requested" | "claim_rejected" | "provider_requests";
+            kind: "provider_answered" | "level_disagreed" | "request_expired" | "mentioned" | "training_assigned" | "payment_failed" | "plan_ending" | "compliance_returned" | "join_requested" | "claim_rejected" | "provider_requests" | "files_to_split";
             note_id: string | null;
             patient_name: string | null;
             payload: components["schemas"]["InboxPayload"];

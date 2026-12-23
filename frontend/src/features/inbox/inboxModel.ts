@@ -7,6 +7,7 @@ import { INBOX_TEXT } from "./strings";
 
 const words = INBOX_TEXT.sentences;
 const TRAINING_PATH = "/training";
+const UPLOAD_PATH = "/upload";
 
 const SENTENCES: Record<InboxKind, (entry: InboxEntry) => string> = {
   provider_answered: (entry) => words.providerAnswered(entry.actor_name, entry.payload.questions ?? 0),
@@ -20,6 +21,7 @@ const SENTENCES: Record<InboxKind, (entry: InboxEntry) => string> = {
   join_requested: (entry) => words.joinRequested(entry.actor_name),
   claim_rejected: (entry) => words.claimsRejected(entry.payload.claims ?? 1),
   provider_requests: (entry) => words.notesNeedYou(entry.payload.notes ?? 1),
+  files_to_split: () => words.filesToSplit,
 };
 
 const FIXED_TARGETS: Partial<Record<InboxKind, string>> = {
@@ -29,6 +31,7 @@ const FIXED_TARGETS: Partial<Record<InboxKind, string>> = {
   join_requested: TEAM_PATH,
   claim_rejected: BILLING_PATH,
   provider_requests: MY_NOTES_PATH,
+  files_to_split: UPLOAD_PATH,
 };
 
 const HISTORY_KINDS: readonly InboxKind[] = ["mentioned"];

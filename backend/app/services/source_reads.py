@@ -30,6 +30,7 @@ from app.services.claimed_jobs import (
     recover_stale_jobs,
 )
 from app.services.scanned_reads import read_pages
+from app.services.source_notices import tell_of_arrival
 
 __all__ = [
     "claim_source_read",
@@ -68,6 +69,7 @@ async def run_source_read(db: AsyncSession, read: SourceRead, deps: AnalysisDeps
     source = await db.get_one(SourceFile, read.source_id, with_for_update=True, populate_existing=True)
     if source.state == "reading":
         source.state = "waiting"
+        await tell_of_arrival(db, source)
     await db.commit()
 
 
@@ -127,6 +129,7 @@ async def _name_failure(db: AsyncSession, read: SourceRead) -> None:
     source = await db.get_one(SourceFile, read.source_id, with_for_update=True, populate_existing=True)
     if read.status == FAILED and source.state == "reading":
         source.state, source.error = "failed", read.error
+        await tell_of_arrival(db, source)
 
 
 async def hand_back_source_read(

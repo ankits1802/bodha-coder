@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+from io import BytesIO
+
 import pytest
+from pypdf import PdfReader
 
 from app.adapters.pdf_text import read_pdf_text
 from app.adapters.word_note import MAX_UNPACKED_BYTES, WordRefused, word_note_pdf
@@ -10,6 +13,12 @@ from tests.word_documents import (
     PROTECTED_DOCX,
     VISIT_DOCX_BLOCKS,
     docx_bytes,
+    docx_of,
+    last_section,
+    new_page_paragraph,
+    page_break,
+    paragraph,
+    section_end,
     zip_bytes,
 )
 
@@ -47,6 +56,26 @@ def test_headers_and_footers_appear_once_around_the_body():
     assert lines.count("Confidential visit record") == 1
     assert lines.index("Lakeside Clinic") < lines.index(BODY_IN_ORDER[0])
     assert lines.index("Confidential visit record") > lines.index(BODY_IN_ORDER[-1])
+
+
+ANA, BEN = "Patient: Ana Cole", "Patient: Ben Hart"
+
+
+@pytest.mark.parametrize(
+    ("body", "pages"),
+    [
+        ((paragraph(ANA), page_break(), paragraph(BEN)), [[ANA], [BEN]]),
+        ((paragraph(ANA), new_page_paragraph(BEN)), [[ANA], [BEN]]),
+        ((section_end(ANA), paragraph(BEN), last_section("nextPage")), [[ANA], [BEN]]),
+        ((page_break(), paragraph(ANA), page_break(), page_break(), paragraph(BEN), page_break()), [[ANA], [BEN]]),
+        ((paragraph(ANA), new_page_paragraph(BEN, "0")), [[ANA, BEN]]),
+        ((section_end(ANA), paragraph(BEN), last_section("continuous")), [[ANA, BEN]]),
+    ],
+)
+def test_a_page_starts_where_the_word_file_starts_one_and_no_page_is_empty(body, pages):
+    found = PdfReader(BytesIO(word_note_pdf(docx_of(*body)))).pages
+
+    assert [[name for name in (ANA, BEN) if name in page.extract_text()] for page in found] == pages
 
 
 def test_the_same_word_file_always_gives_the_same_pdf_so_a_second_upload_is_a_duplicate():

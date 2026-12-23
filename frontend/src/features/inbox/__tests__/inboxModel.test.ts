@@ -54,6 +54,7 @@ describe("inbox targets", () => {
     expect(inboxTarget(inboxEntry({ kind: "claim_rejected", note_id: null }))).toBe("/billing");
     expect(inboxTarget(inboxEntry({ kind: "claim_rejected" }))).toBe("/billing");
     expect(inboxTarget(inboxEntry({ kind: "provider_requests", note_id: null, patient_name: null }))).toBe("/my-notes");
+    expect(inboxTarget(inboxEntry({ kind: "files_to_split", note_id: null, patient_name: null }))).toBe("/upload");
     expect(inboxTarget(inboxEntry({ kind: "level_disagreed", note_id: null }))).toBeNull();
   });
 });

@@ -29,8 +29,8 @@ def test_0036_follows_0035_and_names_the_roles_and_kinds_the_models_name():
     assert module.STAFF_ROLES == STAFF_MEMBER_ROLES == ("admin", "coder", "cdi", "compliance", "biller", "viewer")
     assert module.MEMBER_ROLES == PRACTICE_MEMBER_ROLES
     assert module.NEW_USER_ROLES == ROLES
-    assert module.NEW_INBOX_KINDS == INBOX_KINDS
-    assert INBOX_KINDS[:-1] == module.OLD_INBOX_KINDS
+    assert INBOX_KINDS[: len(module.NEW_INBOX_KINDS)] == module.NEW_INBOX_KINDS
+    assert module.NEW_INBOX_KINDS[:-1] == module.OLD_INBOX_KINDS
 
 
 def test_the_models_link_a_provider_membership_and_mark_how_a_provider_answered():

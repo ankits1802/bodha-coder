@@ -12605,7 +12605,8 @@
               "compliance_returned",
               "join_requested",
               "claim_rejected",
-              "provider_requests"
+              "provider_requests",
+              "files_to_split"
             ],
             "title": "Kind",
             "type": "string"

@@ -1,6 +1,7 @@
 # 0173 A file that holds several notes is split by a person before any note is made
 
 Date: 2026-12-23
+Amended 2026-12-23 by [0175](0175-word-pages-and-notices-of-files-to-split.md): the PDF made from a Word file keeps its page breaks, and the inbox tells of files waiting to be split.
 
 ## Context
 

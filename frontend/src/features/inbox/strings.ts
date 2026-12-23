@@ -23,5 +23,6 @@ export const INBOX_TEXT = {
     joinRequested: (actor: string) => `${actor} asked to join`,
     claimsRejected: (claims: number) => (claims === 1 ? "A claim was rejected" : `${claims} claims were rejected`),
     notesNeedYou: (notes: number) => (notes === 1 ? "1 note needs you" : `${notes} notes need you`),
+    filesToSplit: "Files are waiting to be split",
   },
 } as const;

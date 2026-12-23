@@ -3,7 +3,8 @@ from __future__ import annotations
 import io
 import re
 import zipfile
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
+from itertools import pairwise
 from typing import Literal
 
 from lxml import etree
@@ -11,7 +12,7 @@ from reportlab.platypus.doctemplate import LayoutError
 
 from app.adapters.note_pdf import NOTE_TITLE
 from app.adapters.note_types import DOCX_SUFFIX, DOCX_TYPE
-from app.adapters.pdf_writer import PdfBlock, PdfDocument, PdfTable, PdfText, render_pdf
+from app.adapters.pdf_writer import PdfBlock, PdfDocument, PdfPageBreak, PdfTable, PdfText, render_pdf
 from app.adapters.safe_xml import UnsafeXml, parse_xml, tag
 
 __all__ = [
@@ -52,6 +53,12 @@ PARAGRAPH, TABLE, ROW, CELL = tag(W, "p"), tag(W, "tbl"), tag(W, "tr"), tag(W, "
 TEXT, TAB, BREAK, CARRIAGE, HYPHEN = tag(W, "t"), tag(W, "tab"), tag(W, "br"), tag(W, "cr"), tag(W, "noBreakHyphen")
 PROPERTIES = ("pPr", "rPr", "tblPr", "trPr", "tcPr")
 SKIPPED = frozenset({*(tag(W, name) for name in PROPERTIES), tag(MC, "Fallback")})
+SECTION, SECTION_CHANGE, SECTION_TYPE = tag(W, "sectPr"), tag(W, "sectPrChange"), tag(W, "type")
+PARAGRAPH_PROPERTIES, STARTS_PAGE = tag(W, "pPr"), tag(W, "pageBreakBefore")
+RUN, TYPE, VALUE = tag(W, "r"), tag(W, "type"), tag(W, "val")
+SAME_PAGE_SECTIONS = ("continuous", "nextColumn")
+SWITCHED_OFF = ("0", "false", "off")
+PAGE_START = "\f"
 MARKS = {TAB: "\t", BREAK: "\n", CARRIAGE: "\n", HYPHEN: "-"}
 READABLE = str.maketrans({"≥": ">=", "≤": "<=", "→": "->", "←": "<-", " ": " ", " ": " "})
 
@@ -116,8 +123,9 @@ def word_note_blocks(data: bytes) -> tuple[PdfBlock, ...]:
         package = _Package(archive)
         _check_content_types(package.xml(CONTENT_TYPES_PART))
         body = _body(package.xml(MAIN_PART))
+        _mark_page_starts(body)
         headers, footers = _edges(package)
-    blocks = (*headers, *_blocks(body, "body"), *footers)
+    blocks = (*headers, *_without_empty_pages(_blocks(body, "body")), *footers)
     if not any(_has_text(block) for block in blocks):
         raise WordRefused(NO_TEXT)
     return blocks
@@ -177,7 +185,7 @@ def _edges(package: _Package) -> tuple[tuple[PdfBlock, ...], tuple[PdfBlock, ...
     footers: list[PdfBlock] = []
     for kind, _, name in parts:
         for block in _blocks(package.xml(name), "secondary"):
-            if repr(block) not in seen:
+            if _has_text(block) and repr(block) not in seen:
                 seen.add(repr(block))
                 (headers if kind == "header" else footers).append(block)
     return tuple(headers), tuple(footers)
@@ -187,12 +195,53 @@ def _blocks(container: etree._Element, tone: Tone) -> list[PdfBlock]:
     found: list[PdfBlock] = []
     for element in _content(container, (PARAGRAPH, TABLE)):
         if element.tag == PARAGRAPH:
-            text = _paragraph_text(element)
-            if text:
-                found.append(PdfText(text, tone))
+            found += _paragraph(element, tone)
         else:
             found += _table(element, tone)
     return found
+
+
+def _paragraph(element: etree._Element, tone: Tone) -> list[PdfBlock]:
+    found: list[PdfBlock] = []
+    for number, text in enumerate(_page_texts(element)):
+        if number:
+            found.append(PdfPageBreak())
+        if text:
+            found.append(PdfText(text, tone))
+    return found
+
+
+def _mark_page_starts(body: etree._Element) -> None:
+    sections = [item for item in body.iter(SECTION) if item.getparent().tag != SECTION_CHANGE]
+    for ended, started in pairwise(sections):
+        kind = started.find(SECTION_TYPE)
+        paragraph = ended.getparent().getparent()
+        if (kind is None or kind.get(VALUE) not in SAME_PAGE_SECTIONS) and paragraph.tag == PARAGRAPH:
+            paragraph.append(_page_break())
+    for paragraph in list(body.iter(PARAGRAPH)):
+        starts = paragraph.find(f"{PARAGRAPH_PROPERTIES}/{STARTS_PAGE}")
+        if starts is not None and starts.get(VALUE) not in SWITCHED_OFF:
+            paragraph.insert(0, _page_break())
+
+
+def _page_break() -> etree._Element:
+    run = etree.Element(RUN)
+    etree.SubElement(run, BREAK).set(TYPE, "page")
+    return run
+
+
+def _without_empty_pages(blocks: Iterable[PdfBlock]) -> list[PdfBlock]:
+    kept: list[PdfBlock] = []
+    waiting = False
+    for block in blocks:
+        if isinstance(block, PdfPageBreak):
+            waiting = bool(kept)
+            continue
+        if waiting:
+            kept.append(PdfPageBreak())
+        kept.append(block)
+        waiting = False
+    return kept
 
 
 def _content(container: etree._Element, wanted: tuple[str, ...]) -> Iterator[etree._Element]:
@@ -205,8 +254,12 @@ def _content(container: etree._Element, wanted: tuple[str, ...]) -> Iterator[etr
             yield from _content(child, wanted)
 
 
+def _page_texts(paragraph: etree._Element) -> list[str]:
+    return [text.strip() for text in "".join(_pieces(paragraph)).translate(READABLE).split(PAGE_START)]
+
+
 def _paragraph_text(paragraph: etree._Element) -> str:
-    return "".join(_pieces(paragraph)).translate(READABLE).strip()
+    return "\n".join(_page_texts(paragraph)).strip()
 
 
 def _pieces(element: etree._Element) -> Iterator[str]:
@@ -218,6 +271,8 @@ def _pieces(element: etree._Element) -> Iterator[str]:
 def _piece(child: etree._Element) -> str:
     if child.tag == TEXT:
         return child.text or ""
+    if child.tag == BREAK and child.get(TYPE) == "page":
+        return PAGE_START
     if child.tag in MARKS:
         return MARKS[child.tag]
     inner = "".join(_pieces(child))

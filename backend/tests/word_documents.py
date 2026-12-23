@@ -27,6 +27,29 @@ def table(rows: Sequence[Sequence[str]]) -> str:
     return f"<w:tbl><w:tblPr/>{cells}</w:tbl>"
 
 
+def page_break() -> str:
+    return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'
+
+
+def new_page_paragraph(text: str, value: str = "1") -> str:
+    starts = f'<w:pPr><w:pageBreakBefore w:val="{value}"/></w:pPr>'
+    return f"<w:p>{starts}<w:r><w:t>{escape(text)}</w:t></w:r></w:p>"
+
+
+def section_end(text: str) -> str:
+    return f"<w:p><w:pPr><w:sectPr/></w:pPr><w:r><w:t>{escape(text)}</w:t></w:r></w:p>"
+
+
+def last_section(kind: str) -> str:
+    return f'<w:sectPr><w:type w:val="{kind}"/></w:sectPr>'
+
+
+def docx_of(*body: str) -> bytes:
+    document = f'{XML_DECLARATION}<w:document xmlns:w="{W_NS}"><w:body>{"".join(body)}</w:body></w:document>'
+    parts = {"[Content_Types].xml": content_types(), "_rels/.rels": PACKAGE_RELS, "word/document.xml": document}
+    return zip_bytes({name: text.encode() for name, text in parts.items()})
+
+
 def document_xml(blocks: Sequence[Block]) -> str:
     body = "".join(paragraph(block) if isinstance(block, str) else table(block) for block in blocks)
     return f'{XML_DECLARATION}<w:document xmlns:w="{W_NS}"><w:body>{body}</w:body></w:document>'
