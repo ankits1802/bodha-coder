@@ -10,3 +10,4 @@ Follows: a compliance reviewer can confirm, keep (with a reason) or return to th
 never clear a note they flagged.
 
 Amended by [0178](0178-a-visit-level-choice-holds-until-the-note-is-read-again.md): the compliance gap is measured from the visit code as received as well as from the code billed now.
+Amended by [0181](0181-a-level-gap-counts-between-families.md): the gap also counts between visit families, by medical decision making.

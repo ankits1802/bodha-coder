@@ -12,6 +12,7 @@ from app.codes.visit_times import minutes_on
 Direction = Literal["keep", "lower", "raise", "replace", "add", "not_applicable"]
 
 MDM_LEVELS = ("Straightforward", "Low", "Moderate", "High")
+LEVEL_ORDER = ("Minimal", *MDM_LEVELS)
 VISIT_RULES_FROM = date(2023, 1, 1)
 VISIT_RULES_GAP = "Visit levels before 1 Jan 2023 follow the older E/M rules"
 FACILITY_PREFIXES = ("nursing", "inpatient")
@@ -293,6 +294,18 @@ def compare_em(billed: str | None, supported: str | None) -> EmComparison:
     if difference == 0:
         return EmComparison("keep", billed, supported, family)
     return EmComparison("lower" if difference > 0 else "raise", billed, supported, family, difference)
+
+
+def levels_too_high(billed: str, supported: str | None) -> int:
+    billed_at, supported_at = em_position(billed), em_position(supported) if supported else None
+    if billed_at is None or supported_at is None:
+        return 0
+    if billed_at[0].id == supported_at[0].id:
+        return max(billed_at[1] - supported_at[1], 0)
+    levels = [family.levels[index].mdm for family, index in (billed_at, supported_at)]
+    if not all(level in LEVEL_ORDER for level in levels):
+        return 0
+    return max(LEVEL_ORDER.index(levels[0]) - LEVEL_ORDER.index(levels[1]), 0)
 
 
 def mdm_by_two_of_three(problems: str, data: str, risk: str) -> str:

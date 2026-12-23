@@ -512,7 +512,7 @@ stateDiagram-v2
    No model is called.
 4. `services.routing.place` chooses the lane: compliance (flagged, a Critical audit risk, or the
    visit level two or more levels too high, from the code billed now or as received (`placement.received_codes`,
-   `routing.levels_above`), and not cleared), waiting on the provider, the same visit as
+   `routing.levels_above`; between families `em.levels_too_high` counts the levels of decision making), and not cleared), waiting on the provider, the same visit as
    another read note (needs a coder with reason `same_visit` and headline "Same visit as another note", never
    sampled, until one of them is voided or the pair is confirmed as separate visits), returned by
    compliance (needs a coder with reason `returned`, until approved or flagged again), needs a coder

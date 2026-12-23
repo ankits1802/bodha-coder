@@ -672,7 +672,8 @@ The app calls this role **Compliance**. You start on the **Compliance** page. Yo
 
 A note goes to Compliance when someone flags it, when the billed visit is two or more levels higher than
 the note supports, or when it carries a high audit risk. The levels are counted from the code as uploaded, so
-editing the billed codes does not take the note out of Compliance.
+editing the billed codes does not take the note out of Compliance. When the visit is of the wrong family, such as a
+new patient code for an established patient, the levels are those of the medical decision making of each code.
 
 ### The Compliance page
 

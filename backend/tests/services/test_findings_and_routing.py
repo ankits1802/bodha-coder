@@ -95,6 +95,33 @@ def test_the_uploaded_code_is_measured_against_the_level_the_note_reaches():
     assert (levels_above("99215", capped), levels_above("99215", family), levels_above("99212", family)) == (1, 2, 0)
 
 
+@pytest.mark.parametrize(
+    ("billed", "supported", "lane"),
+    [
+        ("99205", "99212", "compliance"),
+        ("99205", "99213", "compliance"),
+        ("99205", "99214", "coder"),
+        ("99204", "99211", "compliance"),
+        ("99203", "99213", "coder"),
+        ("99202", "99215", "coder"),
+        ("99306", "99308", "compliance"),
+        ("99291", "99213", "coder"),
+    ],
+)
+def test_a_visit_of_the_wrong_family_goes_to_compliance_when_its_level_is_two_or_more_too_high(billed, supported, lane):
+    em = Finding("em", "em", "replace", "Office visit", "", billed, supported)
+    placed = place([em], flagged=False, cleared=False, awaiting_provider=False, billed_diagnoses=True)
+    assert placed.lane == lane
+    cleared = place([em], flagged=False, cleared=True, awaiting_provider=False, billed_diagnoses=True)
+    assert cleared.lane == "coder"
+
+
+def test_a_better_paid_family_stays_with_the_coder():
+    em = Finding("em", "em", "replace", "", "", "99205", "99212", detail={"pays_more": True}, default_choice="keep")
+    placed = place([em], flagged=False, cleared=False, awaiting_provider=False, billed_diagnoses=True)
+    assert placed.lane == "coder"
+
+
 def test_a_critical_audit_risk_goes_to_compliance():
     risk = Finding("audit_risk", "risk-1", "info", "Cloned note", "", severity="Critical", default_choice="keep")
     placed = place([risk], flagged=False, cleared=False, awaiting_provider=False, billed_diagnoses=True)
