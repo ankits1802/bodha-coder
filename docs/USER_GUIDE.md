@@ -97,6 +97,8 @@ You can do everything a [coder](#coder), [CDI specialist](#cdi-specialist),
   (already exported, being read or with an open provider request) and how many are approved; **Void N notes**
   counts only the notes that will be voided. Each voided note can
   still be restored one by one.
+- A file that came by email, folder or EHR puts **Files are waiting to be split** in the inbox of admins and coders.
+- A Word file is split at its page breaks. Without them, save it as a PDF from Word first.
 - Correct a wrong split: void every note made from the file. The file returns to **Files to Split** on **Upload
   notes**, where you split it again. A voided note can be restored until its file is split again.
 - In **Insights**, **Quality**: assign training sets (**Training**, **Assign training**), run an
