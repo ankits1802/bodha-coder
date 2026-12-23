@@ -17,7 +17,6 @@ from app.services.billed_from_note import visit_code_from_note
 from app.services.claim_problems import needs_a_person
 from app.services.code_sets import latest_codes
 from app.services.finding import VISIT_KIND
-from app.services.override_reasons import departs_from_bodha
 from app.services.placement import current_decisions, current_findings
 from app.services.provider_channels import reachable_channel
 from app.services.provider_messages import send_now_safely
@@ -123,7 +122,7 @@ async def _approve_member(
 async def _record_level(db: AsyncSession, note: Note, actor: Actor, plan: RoundPlan) -> None:
     findings = await current_findings(db, note)
     chosen = await current_decisions(db, note, findings)
-    if VISIT_KIND in chosen and (not plan.raise_level or chosen[VISIT_KIND] == ACCEPT):
+    if VISIT_KIND in chosen and not plan.raise_level:
         return
     choice = ACCEPT if plan.raise_level else choices_for(findings, chosen)[VISIT_KIND]
     db.add(new_decision(note, actor, VISIT_KIND, choice, None))
@@ -136,16 +135,14 @@ async def _approvable(db: AsyncSession, note: Note, member: RoundNote, plan: Rou
         return False
     if await visit_code_from_note(db, note.id) or await _claim_has_a_problem(db, note, plan):
         return False
-    if plan.raise_level and await _level_waits_for_coder(db, note):
+    if plan.raise_level and await _level_kept(db, note):
         return False
     return not plan.asks_provider or reachable_channel(await db.get_one(Provider, note.provider_id)) is not None
 
 
-async def _level_waits_for_coder(db: AsyncSession, note: Note) -> bool:
-    findings = await current_findings(db, note)
-    chosen = (await current_decisions(db, note, findings)).get(VISIT_KIND)
-    needs_reason = any(item.kind == VISIT_KIND and departs_from_bodha(item, ACCEPT) for item in findings)
-    return chosen == KEEP or (needs_reason and chosen != ACCEPT)
+async def _level_kept(db: AsyncSession, note: Note) -> bool:
+    decisions = await current_decisions(db, note, await current_findings(db, note))
+    return decisions.get(VISIT_KIND) == KEEP
 
 
 async def _claim_has_a_problem(db: AsyncSession, note: Note, plan: RoundPlan) -> bool:

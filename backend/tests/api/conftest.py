@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Iterator
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -15,8 +16,9 @@ from app.adapters.development_signer import DevelopmentRecordSigner
 from app.adapters.fake_ocr import FakePageReader
 from app.adapters.oidc_providers import PROVIDER_NAMES
 from app.adapters.stripe_billing import STRIPE
-from app.core.config import get_settings
+from app.core.config import DEFAULT_GEMINI_MODEL, DEMO_MODEL, get_settings
 from app.core.db import SessionFactory
+from app.core.model_prices import ModelPrice
 from app.main import app
 from app.models import Base
 from tests.api.email_intake_helpers import DOMAIN
@@ -38,6 +40,10 @@ from tests.file_fakes import FakeFileModel
 
 BACKEND = Path(__file__).resolve().parents[2]
 KEPT_TABLES = ("places_of_service",)
+STEADY_PRICES = {
+    DEFAULT_GEMINI_MODEL: ModelPrice(input=Decimal("0.50"), output=Decimal("3.00")),
+    DEMO_MODEL: ModelPrice(input=Decimal(0), output=Decimal(0)),
+}
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -52,6 +58,11 @@ async def clean_tables() -> None:
         await maintenance(db)
         await db.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
         await db.commit()
+
+
+@pytest.fixture(autouse=True)
+def steady_prices(monkeypatch) -> None:
+    monkeypatch.setattr(get_settings(), "model_prices", STEADY_PRICES)
 
 
 @pytest.fixture

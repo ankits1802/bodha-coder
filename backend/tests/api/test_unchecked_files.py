@@ -22,8 +22,7 @@ from tests.builders import practice_with_provider, reviewed_note
 from tests.fakes import FakeListingStore, text_pdf
 from tests.file_fakes import FakeFileModel
 from tests.scans import SCAN_LINES, scanned_pdf
-from tests.sources import ANA, ANA_NEXT, BEN, CLINIC_PDF, pages_pdf, split, split_next
-from tests.sources import hold as hold_file
+from tests.sources import ANA, ANA_NEXT, BEN, CLINIC_PDF, held_and_read, pages_pdf, split, split_next
 
 FILE = "clinic day.pdf"
 REFUSED = ModelRequestRejected("Gemini rejected generate_content (HTTP 400).", status=400)
@@ -57,7 +56,8 @@ async def test_a_file_of_many_pages_in_a_folder_waits_when_gemini_refused_to_rea
         assert await intake_helpers.poll(store, FakeFileModel({FILE: REFUSED})) == 0
 
     assert (await _held(practice.id), await _notes(practice.id)) == ([("folder", 4)], 0)
-    assert [record.getMessage().startswith(FILE_READ_REFUSED) for record in caplog.records] == [True]
+    said = [record.getMessage() for record in caplog.records if record.name == "bodha.file_reads"]
+    assert [message.startswith(FILE_READ_REFUSED) for message in said] == [True]
 
 
 async def test_a_file_of_one_page_in_a_folder_is_a_note_when_gemini_refused_to_read_it(harness):
@@ -138,13 +138,11 @@ async def test_a_note_is_not_replaced_by_a_file_of_many_pages_that_was_not_read(
 
 async def test_a_file_whose_original_is_gone_is_marked_failed_and_the_next_file_is_split(harness, icd_catalog):
     practice = await practice_with_provider(harness)
-    sources = []
-    for data in (CLINIC_PDF, pages_pdf([ANA, ANA_NEXT, BEN])):
-        held = await hold_file(harness, practice.admin, data=data)
-        assert await split_next(harness, icd_catalog) is True
-        source = (await harness.client.get(f"/api/sources/{held.json()['id']}", headers=practice.admin)).json()
+    files = (CLINIC_PDF, pages_pdf([ANA, ANA_NEXT, BEN]))
+    held = [await held_and_read(harness, icd_catalog, practice.admin, data=data) for data in files]
+    for source in held:
         assert (await split(harness, practice.admin, source, [[1, 2], [3]])).status_code == 200
-        sources.append(source["id"])
+    sources = [source["id"] for source in held]
     for key in [key for key in harness.store.objects if sources[0] in key]:
         del harness.store.objects[key]
 

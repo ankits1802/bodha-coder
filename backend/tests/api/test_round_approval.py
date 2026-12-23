@@ -3,10 +3,9 @@ import json
 from sqlalchemy import select, update
 
 from app.core.db import SessionFactory
-from app.models import Note, SigningEvent, Suggestion
+from app.models import Note, SigningEvent
 from app.services import round_approval
 from app.services.approval import ROUND_STATEMENT, SHARED_ROUND_STATEMENT
-from app.services.finding import VISIT_KIND
 from tests.api.quality_helpers import matching_report, read_as
 from tests.api.review_helpers import decide, text_only_provider, texts_off
 from tests.api.round_helpers import (
@@ -127,23 +126,6 @@ async def test_a_round_approved_at_the_higher_level_leaves_out_a_note_whose_code
     assert len(await level_requests()) == 4
     async with SessionFactory() as db:
         assert (await db.get_one(Note, kept)).status == "ready"
-
-
-async def test_a_round_leaves_a_better_paid_family_without_a_reason_to_the_coder(harness, icd_catalog):
-    practice, ids = await orange_notes(harness, icd_catalog, 5, ask_raise_approval=True)
-    async with SessionFactory() as db:
-        note = await db.get_one(Note, ids[2])
-        visit = await db.scalar(
-            select(Suggestion).where(Suggestion.analysis_id == note.current_analysis_id, Suggestion.kind == VISIT_KIND)
-        )
-        visit.action, visit.detail = "replace", {**visit.detail, "pays_more": True}
-        await db.commit()
-    round_ = await draw(harness, practice, ORANGE)
-    await check_all(harness, practice, round_)
-
-    outcome = await approve_round(harness, practice, round_["id"])
-
-    assert outcome == {"approved": sorted(set(ids) - {ids[2]}), "skipped": [ids[2]], "more": False}
 
 
 async def test_a_round_that_bills_as_billed_approves_a_note_whose_coder_kept_the_billed_level(harness, icd_catalog):
