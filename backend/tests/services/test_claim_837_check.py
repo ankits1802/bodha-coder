@@ -47,7 +47,7 @@ def test_a_name_suffix_is_at_most_ten_long():
 
 def test_the_billing_provider_needs_a_nine_digit_zip_and_an_ein():
     assert _problems("N4*SPRINGFIELD*IL*627011234", "N4*SPRINGFIELD*IL*62701") == [
-        "N4 at segment 12: N403 must be a five or nine-digit ZIP code"
+        "N4 at segment 12: N403 must be a nine-digit ZIP code"
     ]
     assert _problems("REF*EI*123456789", "REF*EI*12345678") == [
         "REF at segment 13: REF02 must be an EIN of nine digits"

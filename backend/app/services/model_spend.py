@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from datetime import date
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,7 +23,7 @@ async def add_spend(
     added = costing.microusd if costing is not None else 0
     if costing is not None:
         analysis.cost_microusd = (analysis.cost_microusd or 0) + costing.microusd
-        analysis.price_snapshot = {**costing.snapshot, **(analysis.price_snapshot or {})}
+        analysis.price_snapshot = _with_prices(analysis.price_snapshot or {}, costing.snapshot, prices.today())
     await alert_if_costly(db, note, analysis, added=added)
 
 
@@ -32,3 +34,12 @@ async def add_unfinished_spend(
         return
     analysis.model = analysis.model or replies[-1].model
     await add_spend(db, analysis, await db.get_one(Note, analysis.note_id), replies, prices)
+
+
+def _with_prices(kept: Mapping[str, Any], used: Mapping[str, Any], day: date) -> dict[str, Any]:
+    added = {}
+    for model, price in used.items():
+        held = [known for name, known in kept.items() if name == model or name.startswith(f"{model}@")]
+        if price not in held:
+            added[f"{model}@{day.isoformat()}" if held else model] = price
+    return {**added, **kept}

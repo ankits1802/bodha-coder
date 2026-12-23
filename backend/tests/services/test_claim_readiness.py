@@ -210,7 +210,7 @@ FACILITY = {
     "street_2": None,
     "city": "Naperville",
     "state": "IL",
-    "zip_code": "60540",
+    "zip_code": "605401234",
 }
 
 
@@ -227,7 +227,15 @@ def test_a_visit_away_from_the_office_needs_a_listed_facility():
     chosen = _visit("32", facility_id="facility-1")
     assert missing_items(context, chosen) == ()
     sent = professional_claim(context, chosen).facility
-    assert sent == ServiceFacility("Cedar Grove", None, Address("410 Orchard Rd", None, "Naperville", "IL", "60540"))
+    assert sent == ServiceFacility(
+        "Cedar Grove", None, Address("410 Orchard Rd", None, "Naperville", "IL", "605401234")
+    )
+
+
+def test_a_facility_kept_with_a_five_digit_zip_needs_its_zip_plus_four():
+    context = _context(facilities={"facility-1": {**FACILITY, "zip_code": "60540"}})
+    assert missing_items(context, _visit("32", facility_id="facility-1")) == ("facility.zip",)
+    assert missing_items(context, _visit("32")) == ("facility",)
 
 
 def test_an_inpatient_visit_also_needs_its_admission_date():
@@ -254,6 +262,20 @@ def test_a_drug_needs_its_ndc_for_medicaid_only():
     named = [{"code": "J1100", "ndc": "00641036725", "quantity": "1", "unit": "ML"}]
     lines = professional_claim(medicaid, _visit("11", drug, drugs=named)).lines
     assert [line.drug for line in lines if line.code == "J1100"] == [BilledDrug("00641036725", "1", "ML")]
+
+
+def test_a_drug_billed_on_two_lines_carries_the_details_of_each_line():
+    charges = {"99214": 15000, "96127": 1000, "J3301": 100}
+    medicaid = _context(charges=charges, payers={"payer-1": {**MEDICARE, "plan_type": "medicaid"}})
+    given = {"code": "J3301", "type": "CPT", "modifiers": [], "units": 4}
+    wasted = {**given, "modifiers": ["JW"], "units": 2}
+    vial = {"ndc": "00003029305", "unit": "ML"}
+    kept = {**vial, "code": "J3301", "modifiers": [], "quantity": "1"}
+    assert missing_items(medicaid, _visit("11", given, wasted, drugs=[kept])) == ("ndc:J3301-JW",)
+
+    both = [kept, {**vial, "code": "J3301", "modifiers": ["JW"], "quantity": "0.5"}]
+    lines = professional_claim(medicaid, _visit("11", given, wasted, drugs=both)).lines
+    assert [(line.modifiers, line.drug.quantity) for line in lines if line.drug] == [((), "1"), (("JW",), "0.5")]
 
 
 def test_the_claim_reference_is_the_note_id_prefix_in_upper_case():

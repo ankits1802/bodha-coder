@@ -284,3 +284,13 @@ async def test_a_recorded_file_read_is_never_changed_or_removed(harness, stateme
     async with SessionFactory() as db:
         kept = (await db.scalars(select(FileRead.input_tokens).where(FileRead.practice_id == practice.id))).all()
     assert kept == [3_000]
+
+
+async def test_the_month_so_far_also_counts_the_reading_of_uploaded_files(harness):
+    practice = await practice_with_provider(harness)
+    await _add_reads(practice.id, [30_000, None])
+
+    async with SessionFactory() as db:
+        month = await month_to_date(db, datetime.now(UTC).date())
+
+    assert (month["cost_usd"], month["unpriced_analyses"]) == (0.03, 1)

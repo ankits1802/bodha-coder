@@ -38,6 +38,7 @@ from app.services.note_source import joined_text
 from app.services.note_texts import current_texts, note_texts
 from app.services.rule_answers import answers_for_notes, rule_questions, rule_specs, store_check_answers
 from app.services.rule_checks import evaluate_read_note, hold_rules_lock
+from app.services.spend_taken_back import add_spend_taken_back
 
 __all__ = [
     "STOPPED_WHILE_CHECKING",
@@ -78,8 +79,9 @@ async def run_check(db: AsyncSession, check: AuditRuleCheck, deps: AnalysisDeps)
     await db.commit()
     outcome = await ask_rule_checks(deps.client, ask.inputs)
     if not await job_still_claimed(db, AuditRuleCheck, check.id, claimed_at):
-        await db.rollback()
+        await add_spend_taken_back(db, AuditRuleCheck, check.id, replies=outcome.replies, prices=deps.prices)
         return
+    await db.refresh(check)
     await _keep_outcome(db, check, ask, outcome, deps.prices)
     await db.commit()
 

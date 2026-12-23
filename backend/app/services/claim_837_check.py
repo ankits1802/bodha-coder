@@ -172,7 +172,7 @@ def _claim(claim: list[Segment]) -> list[str]:
     rendering = _named(head, "82")
     problems += _provider(rendering) if rendering is not None else []
     facility = _named(head, "77")
-    problems += visit_problems(head) + (_address(head, nine_digit=False) if facility is not None else [])
+    problems += visit_problems(head) + (_address(head, nine_digit=True) if facility is not None else [])
     if not 0 < len(lines) <= MAX_LINES:
         problems.append(f"{_at(clm)}: a claim needs 1 to {MAX_LINES} service lines")
     for number, line in enumerate(lines, start=1):
@@ -236,7 +236,8 @@ def _address(head: list[Segment], *, nine_digit: bool) -> list[str]:
     problems = _length(street, 1, 1, 55) + _length(street, 2, 0, 55) + _length(place, 1, 1, 30)
     if place.get(2) not in LICENSE_STATES:
         problems.append(f"{_at(place)}: N402 is not a US state")
-    return problems + _pattern(place, 3, ZIP_NINE if nine_digit else ZIP, "a five or nine-digit ZIP code")
+    shape, wanted = (ZIP_NINE, "a nine-digit ZIP code") if nine_digit else (ZIP, "a five or nine-digit ZIP code")
+    return problems + _pattern(place, 3, shape, wanted)
 
 
 def _demographics(head: list[Segment]) -> list[str]:

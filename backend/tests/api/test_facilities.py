@@ -8,6 +8,7 @@ from sqlalchemy import select, update
 from app.core.db import SessionFactory
 from app.models import Activity, Note
 from tests.api.claim_helpers import DETAILS, approved_note, ok
+from tests.api.membership_helpers import access_log
 from tests.builders import invite_member, sign_in
 
 FACILITIES = "/api/practice/facilities"
@@ -51,6 +52,13 @@ async def test_a_facility_is_added_changed_and_removed_with_a_record(harness, ic
             select(Activity.action).where(Activity.practice_id == practice.id, Activity.action.like("facility %"))
         )
         assert sorted(rows.all()) == ["facility added", "facility changed", "facility removed"]
+    logged = [(entry["action"], entry["detail"]) for entry in await access_log(harness, admin)]
+    assert [entry for entry in logged if entry[0].startswith("facility ") or entry[1] == "clia_number"] == [
+        ("facility removed", CEDAR["name"]),
+        ("setup saved", "clia_number"),
+        ("facility changed", CEDAR["name"]),
+        ("facility added", CEDAR["name"]),
+    ]
 
 
 @pytest.mark.parametrize(
@@ -59,6 +67,7 @@ async def test_a_facility_is_added_changed_and_removed_with_a_record(harness, ic
         ({"place_code": "11"}, 422, "choose a place of service that is a facility"),
         ({"npi": "1234567890"}, 422, "1234567890 is not a valid NPI"),
         ({"state": "ZZ"}, 422, "ZZ is not a US state or territory"),
+        ({"zip_code": "60540"}, 422, "the ZIP code needs all nine digits, like 60540-1234"),
         ({"name": "cedar grove NURSING center"}, 409, "cedar grove NURSING center is already in the facility list"),
     ],
 )

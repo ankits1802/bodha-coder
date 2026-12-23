@@ -4,6 +4,7 @@ from app.codes.claim_fields import claim_needs
 from app.codes.npi import is_valid_npi
 from app.core.errors import Invalid
 from app.services.billing_profile import missing_from_profile
+from app.services.claim_drugs import drugs_by_line
 from app.services.claim_inputs import (
     ClaimContext,
     ClaimSource,
@@ -15,11 +16,13 @@ from app.services.claim_inputs import (
     provider_person,
 )
 from app.services.claim_snapshots import snapshot_codes
+from app.services.claim_text import ZIP_PLUS_FOUR
 
-__all__ = ["CHARGE_PREFIX", "NDC_PREFIX", "missing_items"]
+__all__ = ["CHARGE_PREFIX", "FACILITY_ZIP", "NDC_PREFIX", "missing_items"]
 
 CHARGE_PREFIX = "charge:"
 NDC_PREFIX = "ndc:"
+FACILITY_ZIP = "facility.zip"
 MEDICAID_FILING = "MC"
 
 
@@ -60,15 +63,17 @@ def _visit_items(context: ClaimContext, source: ClaimSource) -> list[str]:
     if detail is None or source.snapshot is None:
         return []
     needs = claim_needs(source.note.place_code, snapshot_codes(source.snapshot))
+    facility = facility_of(context, detail)
     wanted = {
-        "facility": needs.facility and facility_of(context, detail) is None,
+        "facility": needs.facility and facility is None,
+        FACILITY_ZIP: facility is not None and ZIP_PLUS_FOUR.fullmatch(facility["zip_code"]) is None,
         "admission_date": needs.admission and detail.admission_date is None,
         "clia": needs.clia and not detail.clia_number,
     }
     payer = payer_of(context, source.note)
     needs_ndc = payer is not None and filing_code(payer) == MEDICAID_FILING
-    named = {drug["code"] for drug in detail.drugs or ()}
-    drugs = [f"{NDC_PREFIX}{code}" for code in needs.drugs if code not in named] if needs_ndc else []
+    named = drugs_by_line(detail.drugs, needs.drugs)
+    drugs = [f"{NDC_PREFIX}{line}" for line in needs.drugs if line not in named] if needs_ndc else []
     return [item for item, is_missing in wanted.items() if is_missing] + drugs
 
 

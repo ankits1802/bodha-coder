@@ -13,6 +13,7 @@ from app.codes.claim_fields import NDC_UNITS, ClaimNeeds, claim_needs, clia_numb
 from app.codes.npi import is_valid_npi
 from app.core.errors import Invalid
 from app.models import ClaimDetail, Note, Practice
+from app.services.claim_drugs import stored_drug
 from app.services.claim_snapshots import latest_snapshots, snapshot_codes
 from app.services.claim_text import NAME, claim_text
 from app.services.facilities import facility_list, practice_clia
@@ -57,7 +58,7 @@ def visit_view(visit: ClaimVisit, earlier: ClaimDetail | None = None) -> dict[st
         "needs_facility": visit.needs.facility,
         "needs_admission": visit.needs.admission,
         "has_lab": visit.needs.lab,
-        "drugs": [{"code": code, "units": units} for code, units in visit.needs.drugs.items()],
+        "drugs": [{"code": line, "units": units} for line, units in visit.needs.drugs.items()],
         "facilities": [{key: item[key] for key in ("id", "name", "place_code")} for item in visit.facilities],
         "suggested_facility": _suggested_facility(visit, earlier),
         "clia_number": visit.clia_number,
@@ -119,19 +120,19 @@ def _clia(text: str | None) -> str | None:
     return number
 
 
-def _drugs(drugs: Sequence[Mapping[str, str]], codes: Sequence[str]) -> list[dict[str, str]]:
+def _drugs(drugs: Sequence[Mapping[str, str]], lines: Sequence[str]) -> list[dict[str, Any]]:
     found = {drug["code"]: _drug(drug) for drug in drugs}
-    if len(found) != len(drugs) or set(found) - set(codes):
+    if len(found) != len(drugs) or set(found) - set(lines):
         raise Invalid("name each of this claim's drug codes once")
-    return [found[code] for code in codes if code in found]
+    return [found[line] for line in lines if line in found]
 
 
-def _drug(drug: Mapping[str, str]) -> dict[str, str]:
-    code, ndc, quantity = drug["code"], ndc_digits(drug["ndc"]), drug["quantity"].strip()
+def _drug(drug: Mapping[str, str]) -> dict[str, Any]:
+    line, ndc, quantity = drug["code"], ndc_digits(drug["ndc"]), drug["quantity"].strip()
     if ndc is None:
-        raise Invalid(f"the NDC for {code} needs 11 digits, or its three parts with hyphens")
+        raise Invalid(f"the NDC for {line} needs 11 digits, or its three parts with hyphens")
     if QUANTITY.fullmatch(quantity) is None or Decimal(quantity) <= 0:
-        raise Invalid(f"the quantity for {code} must be a number above zero with at most 3 decimals")
+        raise Invalid(f"the quantity for {line} must be a number above zero with at most 3 decimals")
     if drug["unit"] not in NDC_UNITS:
-        raise Invalid(f"the unit for {code} must be one of: {', '.join(NDC_UNITS)}")
-    return {"code": code, "ndc": ndc, "quantity": quantity, "unit": drug["unit"]}
+        raise Invalid(f"the unit for {line} must be one of: {', '.join(NDC_UNITS)}")
+    return stored_drug(line, ndc=ndc, quantity=quantity, unit=drug["unit"])

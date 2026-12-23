@@ -12,8 +12,9 @@ from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid
 from app.models import SELF_RELATIONSHIP, ClaimDetail, Note
 from app.services.audit_log import record_access
+from app.services.claim_drugs import drugs_by_line
 from app.services.claim_text import CITY, GROUP, MEMBER, NAME, STREET, ZIP, claim_state, claim_text
-from app.services.claim_visit import VISIT_FIELDS, claim_visit, validated_visit, visit_view
+from app.services.claim_visit import VISIT_FIELDS, ClaimVisit, claim_visit, validated_visit, visit_view
 from app.services.code_sets import next_revision
 from app.services.remittance_matching import same_person
 from app.services.review_actions import note_for
@@ -68,7 +69,11 @@ async def claim_details_view(db: AsyncSession, actor: Actor, note_id: str) -> di
     suggestion = None if latest else _suggestion(note, earlier)
     record_access(db, actor, DETAILS_OPENED, note_id=note.id)
     await db.commit()
-    return {"details": _view(latest) if latest else None, "suggested": suggestion, "visit": visit_view(visit, earlier)}
+    return {
+        "details": _view(latest, visit) if latest else None,
+        "suggested": suggestion,
+        "visit": visit_view(visit, earlier),
+    }
 
 
 async def save_claim_details(db: AsyncSession, actor: Actor, note_id: str, values: DetailValues) -> dict[str, Any]:
@@ -88,7 +93,7 @@ async def save_claim_details(db: AsyncSession, actor: Actor, note_id: str, value
     db.add(row)
     record_access(db, actor, DETAILS_SAVED, note_id=note.id)
     await db.commit()
-    return {"details": _view(row), "suggested": None, "visit": visit_view(visit)}
+    return {"details": _view(row, visit), "suggested": None, "visit": visit_view(visit)}
 
 
 async def latest_details(db: AsyncSession, note_ids: Sequence[str]) -> dict[str, ClaimDetail]:
@@ -177,13 +182,13 @@ def _values(row: ClaimDetail) -> dict[str, Any]:
         **found,
         "patient_birth_date": row.patient_birth_date.isoformat(),
         "admission_date": row.admission_date.isoformat() if row.admission_date else None,
-        "drugs": row.drugs or [],
     }
 
 
-def _view(row: ClaimDetail) -> dict[str, Any]:
+def _view(row: ClaimDetail, visit: ClaimVisit) -> dict[str, Any]:
     return {
         **_values(row),
+        "drugs": list(drugs_by_line(row.drugs, visit.needs.drugs).values()),
         "revision": row.revision,
         "confirmed_at": row.created_at.isoformat(),
         "confirmed_by": row.confirmer_name,

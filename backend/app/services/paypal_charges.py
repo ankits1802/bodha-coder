@@ -4,7 +4,7 @@ import logging
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
 
-from sqlalchemy import ColumnElement, select
+from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.billing_contract import (
@@ -16,13 +16,15 @@ from app.adapters.billing_contract import (
     BillingProvider,
     BillingUnavailable,
     ChargeRequest,
+    ChargeResult,
     ProcessorSubscription,
     VaultBilling,
 )
 from app.adapters.paypal_billing import CAPTURE_EVENTS, PAYPAL, TOKEN_DELETED
 from app.core.calendar import month_of, zone_named
 from app.core.config import get_settings
-from app.core.db import exclusive_job
+from app.core.db import exclusive_job, hold_transaction_lock
+from app.core.each import each_apart
 from app.models import (
     PAYPAL_DETAIL_LENGTH,
     ChartUsage,
@@ -37,7 +39,7 @@ from app.models import (
 from app.services.organization_billing import ORGANIZATION_ZONE, combined_practices
 from app.services.paypal_vault import next_period_end
 from app.services.plan_limits import LIVE_STATUSES
-from app.services.subscription_events import apply_subscription, first_delivery
+from app.services.subscription_events import first_delivery, write_subscription
 from app.services.subscription_state import keep_open_until
 
 __all__ = [
@@ -54,9 +56,11 @@ MAX_DECLINES = 3
 DECLINE_RETRY_AFTER = timedelta(days=1)
 CHARGE_LOCK = "paypal monthly charges"
 UNANSWERED = "unanswered"
+PAID_BEFORE = "DUPLICATE_INVOICE_ID"
 NOTHING, SETTLED, WAITING, FAILING = "nothing", "settled", "waiting", "failing"
 DESCRIPTION = "Bodha Assure charts read through {month}"
 WEBHOOK_REQUEST = "webhook"
+IN_DOUBT = (CHARGE_PENDING, UNANSWERED)
 EVENT_OUTCOMES = {PAYMENT_SUCCEEDED: CHARGE_COMPLETED, PAYMENT_FAILED: CHARGE_DECLINED}
 
 
@@ -80,17 +84,29 @@ async def _charge_due(db: AsyncSession, provider: VaultBilling, now: datetime) -
             Subscription.current_period_end <= now,
         )
     )
-    settled = 0
-    for subscription_id in due.all():
-        row = await db.get_one(Subscription, subscription_id, with_for_update=True)
-        settled += await _settle(db, provider, row, now)
+
+    async def settle(subscription_id: str) -> int:
+        settled = await _settle(db, provider, subscription_id, now)
         await db.commit()
-    return settled
+        return settled
+
+    return await each_apart(db, due.all(), settle, job="PayPal monthly charges")
 
 
-async def _settle(db: AsyncSession, provider: VaultBilling, row: Subscription, now: datetime) -> int:
+async def _settle(db: AsyncSession, provider: VaultBilling, subscription_id: str, now: datetime) -> int:
+    row = await db.get_one(Subscription, subscription_id)
+    period = (row.subscription_id, row.current_period_end)
+    outcomes = [await _charge_practice(db, provider, row, practice, now) for practice in await _paying(db, row)]
+    await db.commit()
+    db.expunge_all()
+    row = await db.get_one(Subscription, subscription_id, with_for_update=True)
+    if row.status not in LIVE_STATUSES or (row.subscription_id, row.current_period_end) != period:
+        return 0
+    return await _close_period(db, provider, row, outcomes)
+
+
+async def _close_period(db: AsyncSession, provider: VaultBilling, row: Subscription, outcomes: Sequence[str]) -> int:
     practices = await _paying(db, row)
-    outcomes = [await _charge_practice(db, provider, row, practice, now) for practice in practices]
     if all(outcome in (NOTHING, SETTLED) for outcome in outcomes):
         await _advance(db, provider, row, practices, paid=SETTLED in outcomes)
         return 1
@@ -126,7 +142,12 @@ async def _paying(db: AsyncSession, row: Subscription) -> list[Practice]:
 
 async def _left_with_charts(db: AsyncSession, row: Subscription, combined: set[str]) -> list[Practice]:
     unbilled = select(ChartUsage.practice_id).where(*_unbilled(row))
-    query = select(Practice).where(Practice.id.in_(unbilled), Practice.id.not_in(combined))
+    opened = select(PayPalCharge.practice_id).where(
+        PayPalCharge.payment_token == row.subscription_id, PayPalCharge.period_end == row.current_period_end
+    )
+    query = select(Practice).where(
+        or_(Practice.id.in_(unbilled), Practice.id.in_(opened)), Practice.id.not_in(combined)
+    )
     return list((await db.scalars(query.order_by(Practice.id))).all())
 
 
@@ -145,7 +166,7 @@ async def _charge_practice(
     declines = sum(1 for item in attempts if item.outcome == CHARGE_DECLINED)
     if last is not None and last.outcome == CHARGE_DECLINED and now - last.created_at < DECLINE_RETRY_AFTER:
         return FAILING if declines >= MAX_DECLINES else WAITING
-    outcome = await _attempt(db, provider, charge, declines, _owner_zone_month(row, practice))
+    outcome = await _attempt(db, provider, charge, attempts, _owner_zone_month(row, practice))
     if outcome == CHARGE_COMPLETED:
         return SETTLED
     if outcome == CHARGE_DECLINED and declines + 1 >= MAX_DECLINES:
@@ -203,7 +224,10 @@ async def _attempts(db: AsyncSession, charge_id: str) -> list[PayPalChargeAttemp
     return list((await db.scalars(query.order_by(PayPalChargeAttempt.created_at, PayPalChargeAttempt.id))).all())
 
 
-async def _attempt(db: AsyncSession, provider: VaultBilling, charge: PayPalCharge, declines: int, month: str) -> str:
+async def _attempt(
+    db: AsyncSession, provider: VaultBilling, charge: PayPalCharge, earlier: Sequence[PayPalChargeAttempt], month: str
+) -> str:
+    declines = sum(1 for item in earlier if item.outcome == CHARGE_DECLINED)
     sent = ChargeRequest(
         payment_token=charge.payment_token,
         amount_cents=charge.amount_cents,
@@ -211,14 +235,32 @@ async def _attempt(db: AsyncSession, provider: VaultBilling, charge: PayPalCharg
         request_id=request_id(charge.id, declines),
         description=DESCRIPTION.format(month=month),
     )
+    await db.commit()
+    result = await _asked(provider, sent)
+    await _hold_charge(db, charge.id)
+    told = (await _attempts(db, charge.id))[len(earlier) :]
+    if told and result.outcome != CHARGE_COMPLETED:
+        outcome = told[-1].outcome
+    else:
+        _record(db, charge, sent.request_id, result.outcome, order_id=result.order_id, detail=result.detail)
+        outcome = result.outcome
+    await db.commit()
+    return outcome
+
+
+async def _asked(provider: VaultBilling, sent: ChargeRequest) -> ChargeResult:
     try:
         result = await provider.charge(sent)
     except BillingUnavailable:
-        logger.warning("a PayPal charge got no answer; retrying later")
-        _record(db, charge, sent.request_id, UNANSWERED, order_id=None, detail=None)
-        return UNANSWERED
-    _record(db, charge, sent.request_id, result.outcome, order_id=result.order_id, detail=result.detail)
-    return result.outcome
+        logger.warning("a PayPal charge got no answer; asking again later")
+        return ChargeResult(UNANSWERED, None, None)
+    if result.outcome == CHARGE_DECLINED and result.detail == PAID_BEFORE:
+        return ChargeResult(CHARGE_COMPLETED, result.order_id, result.detail)
+    return result
+
+
+async def _hold_charge(db: AsyncSession, charge_id: str) -> None:
+    await hold_transaction_lock(db, f"paypal-charge:{charge_id}")
 
 
 def _record(
@@ -282,7 +324,7 @@ async def _apply(
         cancel_at_period_end=row.cancel_at_period_end and status != "canceled",
         chart_tiers=tiers,
     )
-    await apply_subscription(db, PAYPAL, state, payment=payment, now=utcnow())
+    await write_subscription(db, PAYPAL, state, payment=payment, now=utcnow())
 
 
 async def receive_paypal_webhook(
@@ -315,7 +357,9 @@ async def _capture_settled(db: AsyncSession, charge_id: str, outcome: str, kind:
     if charge is None:
         logger.warning("a PayPal capture names no known charge")
         return
+    await _hold_charge(db, charge.id)
     attempts = await _attempts(db, charge.id)
-    if not attempts or attempts[-1].outcome != CHARGE_PENDING:
+    last = attempts[-1] if attempts else None
+    if last is not None and last.outcome not in IN_DOUBT:
         return
-    _record(db, charge, WEBHOOK_REQUEST, outcome, order_id=attempts[-1].order_id, detail=kind)
+    _record(db, charge, WEBHOOK_REQUEST, outcome, order_id=last.order_id if last else None, detail=kind)

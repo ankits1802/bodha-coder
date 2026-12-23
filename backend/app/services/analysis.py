@@ -211,7 +211,8 @@ async def _keep_read(
 ) -> None:
     note, source = await db.get_one(Note, read.note.id, populate_existing=True), read.source
     await _store_outcome(db, analysis, note, outcome, deps, stored=stored)
-    await record_chart_read(db, note, read.practice, analysis)
+    practice = await db.get_one(Practice, note.practice_id, populate_existing=True)
+    await record_chart_read(db, note, practice, analysis)
     billing = NoteBilling(read.billed)
     kept = text_to_keep(source, outcome.report)
     if kept is not None:

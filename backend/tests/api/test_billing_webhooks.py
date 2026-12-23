@@ -1,10 +1,12 @@
+import asyncio
+from dataclasses import replace
 from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select, update
 
 from app.core.config import get_settings
-from app.core.db import SessionFactory
+from app.core.db import SessionFactory, hold_transaction_lock
 from app.models import Activity, BillingEvent, Practice, Subscription
 from app.services.subscription_events import apply_subscription
 from tests.api.billing_helpers import (
@@ -16,6 +18,7 @@ from tests.api.billing_helpers import (
     send_event,
     stripe_state,
 )
+from tests.timing import promptly
 
 CHICAGO = ZoneInfo("America/Chicago")
 FAILED_AT = datetime.combine(TODAY_UTC, time(12, 0), tzinfo=UTC)
@@ -89,6 +92,21 @@ async def test_a_repeated_event_is_applied_once(harness, monkeypatch):
     assert subscription is not None and subscription.status == "active"
     assert await count(BillingEvent) == 1
     assert await count(Activity, Activity.action == "subscription changed") == 1
+
+
+async def test_events_of_one_subscription_are_taken_in_turn_and_each_reads_the_state_after_the_last(harness):
+    practice = await practice_on_plan(harness, "trial")
+    active = stripe_state(practice.id)
+    async with SessionFactory() as earlier:
+        await hold_transaction_lock(earlier, f"subscription-event:stripe:{active.subscription_id}")
+        waiting = asyncio.create_task(send_event(harness, "evt_1", active))
+        done, _ = await asyncio.wait({waiting}, timeout=1)
+        assert done == set()
+        harness.billing["stripe"].subscriptions[active.subscription_id] = replace(active, cancel_at_period_end=True)
+    assert (await promptly(waiting)).status_code == 204
+
+    _, subscription = await stored(practice.id)
+    assert subscription is not None and subscription.cancel_at_period_end is True
 
 
 async def test_a_failed_payment_keeps_access_for_the_grace_days_and_payment_restores_the_period(harness, monkeypatch):

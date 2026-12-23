@@ -202,13 +202,10 @@ async def _practices(db: AsyncSession, scope: SpendScope) -> list[PracticeRef]:
 
 async def month_to_date(db: AsyncSession, today: date) -> dict[str, Any]:
     report = await expenditure(db, start=today.replace(day=1), end=today, scope=SpendScope())
-    totals = report["totals"]
-    return {
-        "from": report["from"],
-        "to": report["to"],
-        "cost_usd": totals["cost_usd"],
-        "unpriced_analyses": totals["unpriced_analyses"],
-    }
+    totals, reads, others = report["totals"], report["file_reads"], report["other_calls"].values()
+    cost = sum(figures["cost_usd"] for figures in (totals, reads, *others))
+    unpriced = totals["unpriced_analyses"] + reads["unpriced_reads"] + sum(calls["unpriced_calls"] for calls in others)
+    return {"from": report["from"], "to": report["to"], "cost_usd": round(cost, 2), "unpriced_analyses": unpriced}
 
 
 async def spend_since(db: AsyncSession, since: datetime) -> dict[str, Any]:

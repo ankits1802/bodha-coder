@@ -8,9 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.sftp import FileLink, SftpTarget
 from app.core.deps import Actor
-from app.models import ClaimDelivery, ClaimSubmission, Note, utcnow
+from app.models import ClaimDelivery, ClaimSubmission, ClaimSubmissionItem, Note, utcnow
 from app.services.audit_log import record_access
-from app.services.claim_exports import approved_unexported, mark_exported
+from app.services.claim_exports import mark_exported
 from app.services.claim_status import claim_states
 
 __all__ = [
@@ -54,18 +54,28 @@ async def settle_unconfirmed(
 async def _unconfirmed(
     db: AsyncSession, practice_id: str, note_ids: Sequence[str] | None
 ) -> list[tuple[ClaimSubmission, list[str]]]:
-    query = approved_unexported(practice_id).with_only_columns(Note.id)
-    if note_ids is not None:
-        query = query.where(Note.id.in_(note_ids))
-    states = await claim_states(db, list((await db.scalars(query)).all()), utcnow())
-    notes: dict[str, list[str]] = {}
-    for note_id, state in states.items():
-        if state.unconfirmed:
-            notes.setdefault(state.submission_id, []).append(note_id)
-    if not notes:
-        return []
-    found = select(ClaimSubmission).where(ClaimSubmission.id.in_(notes), ClaimSubmission.delivery == BY_SFTP)
-    return [(submission, notes[submission.id]) for submission in (await db.scalars(found)).all()]
+    settled = select(ClaimDelivery.submission_id).where(ClaimDelivery.practice_id == practice_id)
+    query = (
+        select(ClaimSubmission, Note.id)
+        .join(ClaimSubmissionItem, ClaimSubmissionItem.submission_id == ClaimSubmission.id)
+        .join(Note, Note.id == ClaimSubmissionItem.note_id)
+        .where(
+            ClaimSubmission.practice_id == practice_id,
+            ClaimSubmission.delivery == BY_SFTP,
+            ClaimSubmission.id.not_in(settled),
+            Note.status == "approved",
+            Note.exported_at.is_(None),
+        )
+        .order_by(ClaimSubmission.created_at, Note.id)
+    )
+    rows = (await db.execute(query)).tuples().all()
+    states = await claim_states(db, [note_id for _, note_id in rows], utcnow())
+    files: dict[str, tuple[ClaimSubmission, list[str]]] = {}
+    for submission, note_id in rows:
+        state = states.get(note_id)
+        if state is not None and state.unconfirmed and state.submission_id == submission.id:
+            files.setdefault(submission.id, (submission, []))[1].append(note_id)
+    return [found for found in files.values() if note_ids is None or not set(note_ids).isdisjoint(found[1])]
 
 
 def claim_file_name(submission: ClaimSubmission) -> str:

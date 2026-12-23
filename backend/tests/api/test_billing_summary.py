@@ -14,7 +14,14 @@ NOT_OPEN = "this note is not open for review"
 
 
 async def _summary(harness, practice) -> dict[str, int]:
-    return (await harness.client.get("/api/billing", headers=practice.admin)).json()["summary"]
+    listed = (await harness.client.get("/api/billing", headers=practice.admin)).json()
+    return _checked(listed)
+
+
+def _checked(listed: dict) -> dict[str, int]:
+    summary = dict(listed["summary"])
+    assert summary.pop("changed_in_review") == sum(row["changed"] > 0 for row in listed["items"])
+    return summary
 
 
 async def _expire_requests(harness) -> None:
@@ -48,7 +55,8 @@ async def test_held_for_provider_counts_the_approved_visits_the_list_marks_as_he
     listed = (await harness.client.get("/api/billing", headers=practice.admin)).json()
 
     assert [row["held"] for row in listed["items"]] == [True]
-    assert listed["summary"] == {"ready": 1, "exported_today": 0, "held_for_provider": 1}
+    assert _checked(listed) == {"ready": 1, "exported_today": 0, "held_for_provider": 1}
+    assert listed["summary"]["changed_in_review"] == 1
 
 
 async def test_an_approved_note_takes_no_held_question(harness, icd_catalog):

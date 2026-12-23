@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, replace
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -166,13 +166,16 @@ async def test_a_read_that_succeeds_after_a_paid_failure_keeps_what_both_attempt
     assert await _failures(analysis.id) == [(OUTAGE, True)]
 
 
-async def test_a_retry_priced_after_a_price_change_adds_its_cost_and_keeps_the_price_first_kept(harness, icd_catalog):
+async def test_a_retry_priced_after_a_price_change_adds_its_cost_and_keeps_both_prices(harness, icd_catalog):
     note_id = await _paid_failure(harness, icd_catalog)
-    dearer = PriceBook({FLASH: ModelPrice(input=Decimal("1.00"), output=Decimal("3.00"))})
+    dearer = PriceBook(
+        {FLASH: ModelPrice(input=Decimal("1.00"), output=Decimal("3.00"))}, today=lambda: date(2026, 12, 30)
+    )
 
     analysis = await _read_again(harness, icd_catalog, note_id, ModelReply("{}", FLASH, 1_000, 500), dearer)
 
-    assert (analysis.status, analysis.price_snapshot) == ("succeeded", FLASH_SNAPSHOT)
+    later = {f"{FLASH}@2026-12-30": {"input": 1.0, "output": 3.0}}
+    assert (analysis.status, analysis.price_snapshot) == ("succeeded", {**FLASH_SNAPSHOT, **later})
     assert analysis.cost_microusd == SPENT_MICROUSD + 2_500
 
 

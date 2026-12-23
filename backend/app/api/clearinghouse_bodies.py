@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import Field
 
 from app.api.bodies import Body
-from app.codes.claim_fields import NDC_UNITS
+from app.codes.claim_fields import DRUG_LINE_LENGTH, NDC_UNITS
 from app.models import AUTH_KINDS, ID_QUALIFIERS, PATIENT_SEXES, RELATIONSHIPS, TRANSPORTS, USAGES
 from app.services.charge_schedule import MAX_CHARGE_CENTS
 
@@ -71,7 +71,7 @@ class CliaBody(Body):
 
 
 class DrugBody(Body):
-    code: str = Field(min_length=5, max_length=5)
+    code: str = Field(min_length=5, max_length=DRUG_LINE_LENGTH)
     ndc: str = Field(min_length=1, max_length=20)
     quantity: str = Field(min_length=1, max_length=11)
     unit: Literal[NDC_UNITS]

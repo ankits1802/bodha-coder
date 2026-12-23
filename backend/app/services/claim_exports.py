@@ -19,9 +19,10 @@ from app.core.plurals import listed_range
 from app.models import ApprovedClaim, ClaimExport, ClaimExportItem, Note, Provider, new_id, utcnow
 from app.services.audit_guard import outside_audits
 from app.services.audit_log import record_access
-from app.services.billing import ROW_LIMIT, BillingFilter, billing_csv, billing_rows
+from app.services.billing import BillingFilter, billing_csv, billing_rows
 from app.services.claim_holds import held_for_confirmation
 from app.services.claim_lines import Claim, add_on_primaries, build_claim, claim_party, claims_csv, claims_json
+from app.services.claim_pages import read_until_full
 from app.services.claim_snapshots import latest_snapshots, snapshot_codes
 from app.services.claim_status import claim_states, may_send
 from app.services.worklists import count_of
@@ -70,10 +71,10 @@ async def export_csv(
     if again and not note_ids:
         raise Invalid("choose the visits to download again")
     chosen = BillingFilter(exported=again, note_ids=None if note_ids is None else tuple(note_ids))
-    rows = await billing_rows(db, actor.practice_id, chosen, claiming=not again)
-    if not again:
-        rows = _unheld(rows, {row["id"] for row in rows if row["held"]}, named=note_ids is not None)
-        rows = await _off_the_clearinghouse(db, rows, named=note_ids is not None)
+    if again:
+        rows = await billing_rows(db, actor.practice_id, chosen)
+    else:
+        rows = await _ready_rows(db, actor.practice_id, chosen)
     if not rows:
         raise Invalid("nothing to export")
     notes = [ExportedNote(row["id"], row["snapshot_id"], row["snapshot_revision"]) for row in rows]
@@ -87,16 +88,23 @@ async def export_csv(
     return exported
 
 
+async def _ready_rows(db: AsyncSession, practice_id: str, chosen: BillingFilter) -> list[dict[str, Any]]:
+    named = chosen.note_ids is not None
+
+    async def read(offset: int, limit: int) -> list[dict[str, Any]]:
+        return await billing_rows(db, practice_id, chosen, offset=offset, limit=limit, claiming=True)
+
+    async def keep(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        unheld = _unheld(rows, {row["id"] for row in rows if row["held"]}, named=named)
+        return await _off_the_clearinghouse(db, unheld, named=named)
+
+    return await read_until_full(read, keep, key=lambda row: row["id"])
+
+
 async def export_claim_lines(
     db: AsyncSession, store: ObjectStore, actor: Actor, note_ids: list[str] | None, *, as_json: bool
 ) -> ExportedFile:
-    query = approved_unexported(actor.practice_id).with_for_update(of=Note, skip_locked=True)
-    if note_ids is not None:
-        query = query.where(Note.id.in_(note_ids))
-    found = list((await db.execute(query)).all())
-    held = await held_for_confirmation(db, [note.id for note, _ in found])
-    rows = _unheld(found, held, named=note_ids is not None, key=lambda row: row[0].id)
-    rows = await _off_the_clearinghouse(db, rows, named=note_ids is not None, key=lambda row: row[0].id)
+    rows = await _ready_visits(db, actor.practice_id, note_ids)
     if not rows:
         raise Invalid("no approved visits are waiting for export")
     snapshots = await latest_snapshots(db, [note.id for note, _ in rows])
@@ -112,6 +120,27 @@ async def export_claim_lines(
     )
     await db.commit()
     return exported
+
+
+async def _ready_visits(db: AsyncSession, practice_id: str, note_ids: list[str] | None) -> list[tuple[Note, Provider]]:
+    named = note_ids is not None
+    query = approved_unexported(practice_id).with_for_update(of=Note, skip_locked=True)
+    if note_ids is not None:
+        query = query.where(Note.id.in_(note_ids))
+
+    async def read(offset: int, limit: int) -> list[tuple[Note, Provider]]:
+        return list((await db.execute(query.offset(offset).limit(limit))).tuples().all())
+
+    async def keep(rows: list[tuple[Note, Provider]]) -> list[tuple[Note, Provider]]:
+        held = await held_for_confirmation(db, [note.id for note, _ in rows])
+        unheld = _unheld(rows, held, named=named, key=_visit_id)
+        return await _off_the_clearinghouse(db, unheld, named=named, key=_visit_id)
+
+    return await read_until_full(read, keep, key=_visit_id)
+
+
+def _visit_id(row: tuple[Note, Provider]) -> str:
+    return row[0].id
 
 
 async def export_page(db: AsyncSession, actor: Actor, offset: int) -> dict[str, Any]:
@@ -233,8 +262,7 @@ def approved_unexported(practice_id: str) -> Select[tuple[Note, Provider]]:
             Note.exported_at.is_(None),
             outside_audits(),
         )
-        .order_by(Note.service_date, Note.approved_at)
-        .limit(ROW_LIMIT)
+        .order_by(Note.service_date, Note.approved_at, Note.id)
     )
 
 

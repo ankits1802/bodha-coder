@@ -7,7 +7,9 @@ from app.services.claim_837 import Address, BilledDrug, Person, Rendering, Servi
 from app.services.claim_837_check import problems_837p
 from tests.claim_files import OFFICE_VISIT, claim_file, self_claim
 
-FACILITY = ServiceFacility("Cedar Grove", "1245319599", Address("410 Orchard Rd", None, "Naperville", "IL", "60540"))
+FACILITY = ServiceFacility(
+    "Cedar Grove", "1245319599", Address("410 Orchard Rd", None, "Naperville", "IL", "605401234")
+)
 REFERRING = Rendering(Person("Hart", "Ben"), "1234567893", None)
 STEROID = replace(OFFICE_VISIT, code="J1100", modifiers=(), units=4, drug=BilledDrug("00641036725", "1", "ML"))
 FULL = self_claim(
@@ -33,7 +35,7 @@ def test_the_visit_facts_are_written_where_the_guide_puts_them():
         "PRV*PE*PXC*207R00000X",
         "NM1*77*2*CEDAR GROVE*****XX*1245319599",
         "N3*410 ORCHARD RD",
-        "N4*NAPERVILLE*IL*60540",
+        "N4*NAPERVILLE*IL*605401234",
     ]
     line = segments.index("LX*2")
     assert segments[line + 2 : line + 5] == ["DTP*472*D8*20261125", "LIN**N4*00641036725", "CTP****1*ML"]
@@ -53,6 +55,7 @@ def test_a_facility_without_an_npi_is_sent_by_its_name_and_address():
         ("REF*X4*05D1234567", "REF*X4*051234567", "REF02 is not a CLIA number"),
         ("*XX*1234567893~NM1*82", "*XX*1234567890~NM1*82", "NM109 is not a valid NPI"),
         ("LIN**N4*00641036725", "LIN**N4*0641036725", "LIN must hold N4 and an NDC of 11 digits"),
+        ("N4*NAPERVILLE*IL*605401234", "N4*NAPERVILLE*IL*60540", "a nine-digit ZIP code"),
         ("CTP****1*ML", "CTP****0*ML", "CTP must hold a quantity and its unit"),
         ("REF*X4*05D1234567~HI*ABK:E1165*ABF:I10", "HI*ABK:E1165*ABF:I10~REF*X4*05D1234567", "out of order"),
     ],

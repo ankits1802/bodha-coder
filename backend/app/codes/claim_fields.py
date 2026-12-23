@@ -15,6 +15,8 @@ __all__ = [
     "ClaimNeeds",
     "claim_needs",
     "clia_number",
+    "DRUG_LINE_LENGTH",
+    "drug_line",
     "ndc_digits",
 ]
 
@@ -22,6 +24,7 @@ ADMISSION_PLACES = frozenset({INPATIENT_PLACE, "51"})
 FACILITY_PLACES = frozenset(
     {"13", "14", "19", "21", "22", "23", "24", "31", "32", "33", "34", "51", "52", "53", "54", "55", "56", "61", "62"}
 )
+DRUG_LINE_LENGTH = 17
 NDC_UNITS = ("ML", "UN", "GR", "ME", "F2")
 WAIVED_TEST = "QW"
 DRUG_CODE = re.compile(r"^J\d{4}$")
@@ -44,7 +47,7 @@ def claim_needs(place_code: str, codes: Iterable[Code]) -> ClaimNeeds:
     drugs: Counter[str] = Counter()
     for code in procedures:
         if DRUG_CODE.fullmatch(code.code):
-            drugs[code.code] += code.units
+            drugs[drug_line(code.code, code.modifiers)] += code.units
     waived = any(WAIVED_TEST in code.modifiers for code in procedures)
     return ClaimNeeds(
         facility=place_code in FACILITY_PLACES,
@@ -53,6 +56,10 @@ def claim_needs(place_code: str, codes: Iterable[Code]) -> ClaimNeeds:
         clia=waived,
         drugs=dict(drugs),
     )
+
+
+def drug_line(code: str, modifiers: Iterable[str]) -> str:
+    return "-".join((code, *sorted(modifiers)))
 
 
 def clia_number(text: str) -> str | None:

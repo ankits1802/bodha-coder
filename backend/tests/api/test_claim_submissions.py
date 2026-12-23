@@ -3,10 +3,14 @@ from contextlib import suppress
 from datetime import timedelta
 
 import pytest
+from sqlalchemy import select, update
 
+from app.core.db import SessionFactory
+from app.models import Note
 from app.services import claim_status
 from app.services.claim_837_check import check_837p
 from tests.api.claim_helpers import (
+    DETAILS,
     PORTAL,
     SFTP,
     access_entries,
@@ -15,6 +19,7 @@ from tests.api.claim_helpers import (
     ok,
     only_submission,
     ready_claim,
+    second_approved_note,
 )
 from tests.builders import invite_member, sign_in
 
@@ -218,8 +223,23 @@ async def test_billers_send_claims_but_only_admins_manage_the_connection(harness
     assert len(harness.link.uploads) == 1
 
 
+async def _second_ready_claim(harness, icd_catalog, practice, first: str) -> str:
+    second = await second_approved_note(harness, icd_catalog, practice)
+    async with SessionFactory() as db:
+        payer = await db.scalar(select(Note.payer).where(Note.id == first))
+        await db.execute(update(Note).where(Note.id == second).values(payer=payer))
+        await db.commit()
+    ok(await harness.client.put(f"/api/notes/{second}/claim-details", headers=practice.admin, json=DETAILS))
+    return second
+
+
 async def _stopped_after_the_upload(harness, icd_catalog, monkeypatch) -> tuple:
     practice, note_id = await ready_claim(harness, icd_catalog)
+    await _send_and_stop(harness, practice, monkeypatch)
+    return practice, note_id
+
+
+async def _send_and_stop(harness, practice, monkeypatch) -> None:
     upload = harness.link.upload
 
     async def stops_after_the_upload(target, folder: str, name: str, data: bytes) -> None:
@@ -231,7 +251,6 @@ async def _stopped_after_the_upload(harness, icd_catalog, monkeypatch) -> tuple:
         await harness.client.post(SEND, headers=practice.admin, json={})
     monkeypatch.setattr(harness.link, "upload", upload)
     monkeypatch.setattr(claim_status, "STALE_SENDING", timedelta(minutes=-5))
-    return practice, note_id
 
 
 async def test_a_claim_file_found_at_the_clearinghouse_is_recorded_and_not_sent_again(
@@ -247,6 +266,22 @@ async def test_a_claim_file_found_at_the_clearinghouse_is_recorded_and_not_sent_
     assert len(harness.link.uploads) == 1
     exported = await billing_row(harness, practice, note_id, show="exported")
     assert exported["claim"]["status"] == "sent" and exported["exported_at"] is not None
+
+
+async def test_a_claim_file_found_at_the_clearinghouse_settles_every_visit_in_it_when_one_is_chosen(
+    harness, icd_catalog, monkeypatch
+):
+    practice, first = await ready_claim(harness, icd_catalog)
+    second = await _second_ready_claim(harness, icd_catalog, practice, first)
+    await _send_and_stop(harness, practice, monkeypatch)
+    ((_, name, data),) = harness.link.uploads
+    harness.link.inbound = {name: data}
+
+    again = await harness.client.post(SEND, headers=practice.admin, json={"note_ids": [first]})
+
+    assert (again.status_code, len(harness.link.uploads)) == (422, 1)
+    exported = [await billing_row(harness, practice, note_id, show="exported") for note_id in (first, second)]
+    assert [row["claim"]["status"] for row in exported] == ["sent", "sent"]
 
 
 async def test_an_unconfirmed_claim_file_goes_again_only_when_the_visit_is_chosen(harness, icd_catalog, monkeypatch):

@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.billing_contract import BillingProvider, ProcessorEvent, ProcessorSubscription
 from app.core.config import get_settings
+from app.core.db import hold_transaction_lock
 from app.models import BILLING_INTERVALS, BillingEvent, Practice, Subscription, utcnow
 from app.services.audit_log import record_activity
 from app.services.inbox import Notice, notify_admins
@@ -31,7 +32,14 @@ from app.services.subscription_state import (
     write_state,
 )
 
-__all__ = ["SUBSCRIPTION_CHANGED", "access_until", "apply_subscription", "first_delivery", "receive_webhook"]
+__all__ = [
+    "SUBSCRIPTION_CHANGED",
+    "access_until",
+    "apply_subscription",
+    "first_delivery",
+    "receive_webhook",
+    "write_subscription",
+]
 
 logger = logging.getLogger("bodha.billing")
 EVENT_KIND_LENGTH = 80
@@ -43,6 +51,7 @@ async def receive_webhook(db: AsyncSession, provider: BillingProvider, body: byt
     if not await first_delivery(db, provider.name, event):
         return
     if event.subscription_id is not None:
+        await hold_transaction_lock(db, f"subscription-event:{provider.name}:{event.subscription_id}")
         state = await provider.subscription(event.subscription_id)
         if not await refuse_second(db, provider, state):
             await apply_subscription(db, provider.name, state, payment=event.payment, now=utcnow())
@@ -52,13 +61,17 @@ async def receive_webhook(db: AsyncSession, provider: BillingProvider, body: byt
 async def apply_subscription(
     db: AsyncSession, provider_name: str, state: ProcessorSubscription, *, payment: str | None, now: datetime
 ) -> None:
-    organization_id = await _organization_for(db, provider_name, state)
-    practice = None if organization_id else await _practice_for(db, provider_name, state)
-    if organization_id is None and practice is None:
-        return
     if not state.chart_tiers:
         logger.error("%s subscription %s carries no price per chart", provider_name, state.subscription_id)
         return
+    await write_subscription(db, provider_name, state, payment=payment, now=now)
+
+
+async def write_subscription(
+    db: AsyncSession, provider_name: str, state: ProcessorSubscription, *, payment: str | None, now: datetime
+) -> None:
+    organization_id = await _organization_for(db, provider_name, state)
+    practice = None if organization_id else await _practice_for(db, provider_name, state)
     chosen = (PER_CHART, MONTHLY)
     if organization_id is not None:
         await apply_organization_subscription(

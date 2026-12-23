@@ -4,6 +4,7 @@ from datetime import timedelta
 from sqlalchemy import select, update
 
 from app.adapters.billing_contract import ChartPrice, ChartRead
+from app.core.config import get_settings
 from app.core.db import SessionFactory, exclusive_job
 from app.models import Activity, ChartUsage, ChartUsageSend, Subscription, utcnow
 from app.services.chart_usage import (
@@ -21,9 +22,19 @@ from app.services.chart_usage import (
     report_chart_reads,
     usage_identifier,
 )
+from app.worker import process_one
 from tests.api.billing_helpers import send_event, stripe_state
-from tests.builders import maintenance, practice_with_provider, read_next_note, sign_in, upload_note
-from tests.fakes import NOTE_TEXT
+from tests.builders import (
+    analysis_deps,
+    kept_on_coding,
+    maintenance,
+    marisol_report,
+    practice_with_provider,
+    read_next_note,
+    sign_in,
+    upload_note,
+)
+from tests.fakes import NOTE_TEXT, ScriptedReviewer
 from tests.timing import promptly
 
 COMPLETE = ChartPrice("complete", 50, standard=True)
@@ -85,6 +96,25 @@ async def test_a_paying_practice_records_each_chart_once_on_its_first_read_and_r
     assert stripe.reads == [ChartRead(f"chart-{note_id}", "cus_1", COMPLETE, usage.read_at)]
     assert usage_identifier(note_id) == f"chart-{note_id}"
     assert await _sends() == [("sent", None)]
+
+
+async def test_a_chart_is_recorded_at_the_rate_in_force_when_its_read_finishes(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    await kept_on_coding(practice.id)
+    await send_event(harness, "evt_1", stripe_state(practice.id, chart_tiers=("coding",)))
+    assert (await upload_note(harness, practice)).status_code == 200
+    review = ScriptedReviewer(marisol_report())
+
+    async def raise_the_tier_meanwhile(client, inputs):
+        raised = await harness.client.put("/api/plan/tier", headers=practice.admin, json={"tier": "complete"})
+        assert raised.status_code == 204, raised.text
+        return await review(client, inputs)
+
+    deps = analysis_deps(harness, icd_catalog, raise_the_tier_meanwhile)
+    assert await process_one(deps, get_settings()) is True
+
+    [usage] = await _usages()
+    assert (usage.tier, usage.rate_cents) == ("complete", 50)
 
 
 async def test_a_practice_with_no_live_subscription_is_never_charged(harness, icd_catalog):

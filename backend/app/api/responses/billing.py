@@ -29,6 +29,7 @@ class BillingSummary(View):
     ready: int
     exported_today: int
     held_for_provider: int
+    changed_in_review: int
 
 
 class BillingList(View):

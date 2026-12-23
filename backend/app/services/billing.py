@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import io
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -117,7 +118,21 @@ async def billing_summary(db: AsyncSession, practice_id: str, zone: ZoneInfo) ->
         "ready": await billing_total(db, practice_id, billing_filter(READY, zone)),
         "exported_today": await billing_total(db, practice_id, billing_filter(TODAY, zone)),
         "held_for_provider": await _held_total(db, practice_id, billing_filter(READY, zone)),
+        "changed_in_review": await _changed_total(db, practice_id, billing_filter(READY, zone)),
     }
+
+
+async def _changed_total(db: AsyncSession, practice_id: str, wanted: BillingFilter) -> int:
+    contents = await db.scalars(_billing_query(practice_id, wanted).with_only_columns(ApprovedClaim.content))
+    return sum(_changes(content) > 0 for content in contents)
+
+
+def _changes(content: Mapping[str, Any]) -> int:
+    return claim_changes(_codes(content, "codes"), _codes(content, "billed"))
+
+
+def _codes(content: Mapping[str, Any], name: str) -> list[Code]:
+    return [Code.from_json(item) for item in content.get(name, [])]
 
 
 async def _held_total(db: AsyncSession, practice_id: str, wanted: BillingFilter) -> int:
@@ -128,8 +143,7 @@ async def _held_total(db: AsyncSession, practice_id: str, wanted: BillingFilter)
 
 
 def _row(note: Note, provider: Provider, snapshot: ApprovedClaim, *, held: bool) -> dict[str, Any]:
-    final = [Code.from_json(item) for item in snapshot.content.get("codes", [])]
-    billed = [Code.from_json(item) for item in snapshot.content.get("billed", [])]
+    final = _codes(snapshot.content, "codes")
     return {
         "id": note.id,
         "patient_name": note.patient_name,
@@ -138,7 +152,7 @@ def _row(note: Note, provider: Provider, snapshot: ApprovedClaim, *, held: bool)
         "npi": provider.npi,
         "place_code": note.place_code,
         "codes": [code.label() for code in final],
-        "changed": claim_changes(final, billed),
+        "changed": _changes(snapshot.content),
         "estimate": claim_amount(final, note.place_code, note.service_date),
         "approved_by": snapshot.approver_name or AUTO_APPROVER,
         "approved_at": note.approved_at.isoformat() if note.approved_at else None,

@@ -8,6 +8,7 @@ from app.core.config import DEFAULT_GEMINI_MODEL
 from app.core.db import SessionFactory
 from app.models import EvalRun, SourceRead, User
 from app.models.quality import AuditRuleDraft
+from app.services.expenditure import month_to_date
 from tests.api.spend_helpers import hq_headers
 from tests.builders import practice_with_provider
 from tests.sources import held_and_read
@@ -100,3 +101,16 @@ async def test_finding_the_notes_in_a_file_is_counted_in_the_spend_report(harnes
         "cost_usd": 0.03,
         "unpriced_calls": 0,
     }
+
+
+async def test_the_month_so_far_is_the_sum_of_every_kind_of_call_the_spend_page_shows(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    await _add_drafts_and_an_evaluation(practice.id)
+    source = await held_and_read(harness, icd_catalog, practice.admin)
+    async with SessionFactory() as db:
+        read = (await db.scalars(select(SourceRead).where(SourceRead.source_id == source["id"]))).one()
+        read.cost_microusd = 30_000
+        await db.commit()
+        month = await month_to_date(db, datetime.now(UTC).date())
+
+    assert (month["cost_usd"], month["unpriced_analyses"]) == (0.09, 1)

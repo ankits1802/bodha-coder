@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from app.codes.claim_fields import claim_needs, drug_line
 from app.core.errors import Invalid
 from app.models import CLAIM_REF_LENGTH, SELF_RELATIONSHIP, ClaimDetail
 from app.services.claim_837 import (
@@ -15,6 +16,7 @@ from app.services.claim_837 import (
     ServiceLine,
     Subscriber,
 )
+from app.services.claim_drugs import drugs_by_line
 from app.services.claim_inputs import (
     ClaimContext,
     ClaimSource,
@@ -27,6 +29,7 @@ from app.services.claim_inputs import (
 )
 from app.services.claim_lines import POINTER_LETTERS, Claim
 from app.services.claim_readiness import missing_items
+from app.services.claim_snapshots import snapshot_codes
 
 __all__ = ["claim_ref", "professional_claim"]
 
@@ -108,8 +111,7 @@ def _patient_address(detail: ClaimDetail) -> Address:
 
 
 def _lines(context: ClaimContext, source: ClaimSource, claim: Claim) -> tuple[ServiceLine, ...]:
-    named = source.detail.drugs or () if source.detail is not None else ()
-    drugs = {drug["code"]: BilledDrug(drug["ndc"], drug["quantity"], drug["unit"]) for drug in named}
+    drugs = _drugs(source)
     return tuple(
         ServiceLine(
             code=line.code,
@@ -118,7 +120,15 @@ def _lines(context: ClaimContext, source: ClaimSource, claim: Claim) -> tuple[Se
             units=line.units,
             pointers=tuple(POINTER_LETTERS.index(letter) + 1 for letter in line.pointers),
             service_date=source.note.service_date,
-            drug=drugs.get(line.code),
+            drug=drugs.get(drug_line(line.code, line.modifiers)),
         )
         for line in claim.lines
     )
+
+
+def _drugs(source: ClaimSource) -> dict[str, BilledDrug]:
+    if source.detail is None or source.snapshot is None:
+        return {}
+    needs = claim_needs(source.note.place_code, snapshot_codes(source.snapshot))
+    named = drugs_by_line(source.detail.drugs, needs.drugs)
+    return {line: BilledDrug(drug["ndc"], drug["quantity"], drug["unit"]) for line, drug in named.items()}
