@@ -3,7 +3,8 @@ Hello from Bodha Assure. This second release of 22 December is live. It follows 
 
 Files that hold several notes
 Upload, email, watched folders and the EHR connection now ask Gemini whether a PDF holds several notes. A file that may waits under Files to Split on Upload Notes. Bodha proposes which pages belong to which note, with the patient, provider and date it read, and says where it is unsure. A person checks the pages, moves or leaves out any, and confirms. Each note then joins the upload table and counts as one chart. Two notes for the same patient, provider and day stay two visits. A split note offers its original file, and voiding every note of a file lets you split it again.
-Please check the pages every time: how often Gemini finds the right place to split has not been measured yet, and a file with one note may sometimes be held. Save a Word file with several notes as a PDF first. A few PDFs with hidden layers cannot be split; keep those as one note or remove them.
+When such a file arrives by email, watched folder or the EHR connection, admins and coders see "Files are waiting to be split" in their inbox.
+Please check the pages every time: how often Gemini finds the right place to split has not been measured yet, and a file with one note may sometimes be held. A Word file is split at its page breaks; one without page breaks needs saving as a PDF from Word first. A few PDFs with hidden layers cannot be split; keep those as one note or remove them.
 
 To Fix and questions
 To Fix now shows only what is missing. Items already met are gone from it, and the visit code card appears only when no visit code is billed or Bodha suggests a different one. A provider's questions are open when they arrive.
@@ -24,7 +25,7 @@ Single sign-on
 A practice's single sign-on now signs people in only to the practices that own it, and only for email domains the practice has verified.
 
 Still to come
-Codes and rules by specialty, which stay off until they have been checked by a clinician.
+Practices will be able to use, edit or replace a preset of codes and rules for each of 67 specialties, for the whole practice or one provider. It is built and stays off until a clinician has checked the presets.
 
 Open Bodha HQ: https://admin.bodhaai.co/hq
 --

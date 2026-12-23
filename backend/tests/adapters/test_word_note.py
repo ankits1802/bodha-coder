@@ -45,7 +45,9 @@ def test_a_word_note_becomes_a_pdf_with_its_paragraphs_and_table_cells_in_docume
     pdf = word_note_pdf(docx_bytes(VISIT_DOCX_BLOCKS))
 
     assert pdf.startswith(b"%PDF")
-    assert [line for line in _lines(pdf) if line in BODY_IN_ORDER] == BODY_IN_ORDER
+    words, start = " ".join(read_pdf_text(pdf).text.split()), 0
+    for piece in BODY_IN_ORDER:
+        start = words.index(piece, start) + len(piece)
 
 
 def test_headers_and_footers_appear_once_around_the_body():
