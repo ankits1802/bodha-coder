@@ -69,6 +69,7 @@ describe("specialty presets", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "New rule" }), { target: { value: "Flag unsigned notes" } });
     open("Add rule");
     expect(await screen.findByText("Signature is missing")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
     open("Save");
     await waitFor(() =>
       expect(saveSpecialtyList).toHaveBeenCalledWith("podiatry", {
