@@ -48,7 +48,7 @@ pygments==2.21.0
 pyjwt==2.15.1
 pynacl==1.6.2
 pyotp==2.12.1
-pypdf==7.1.1
+pypdf==7.4.2
 pytest==9.2.0
 pytest-asyncio==1.5.0
 python-dateutil==2.9.0.post0
