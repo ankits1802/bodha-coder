@@ -20,13 +20,17 @@ export const SECTION_ORDER: readonly ScoredKey[] = [
   "software",
 ];
 
-const UNSCORED: readonly SetupNavKey[] = ["facilities", "clearinghouse", "checks", "rules", "intake", "ehr", "mips"];
+const UNSCORED: readonly SetupNavKey[] = ["facilities", "clearinghouse", "checks", "rules", "specialties", "intake", "ehr", "mips"];
 
 function isScored(key: SetupNavKey): key is ScoredKey {
   return (SECTION_ORDER as readonly string[]).includes(key);
 }
 
 export const NAV_ORDER: readonly SetupNavKey[] = [...SECTION_ORDER, ...UNSCORED];
+
+export function shownNav(setup: PracticeSetup): readonly SetupNavKey[] {
+  return setup.specialty_lists ? NAV_ORDER : NAV_ORDER.filter((key) => key !== "specialties");
+}
 
 export type SectionMarker = "complete" | "incomplete" | "attention" | "none";
 

@@ -142,6 +142,13 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   is refused. Provider accounts do not use seats and are not listed under Team.
 - **Insurance payors**: the **Payor list** (**Add payor** with the payor ID, plan type and claim filing
   code). Only active payors can be chosen at upload.
+- **Specialty Presets** (shown once Bodha has it on for your practice): choose a specialty on the left to see
+  its codes and rules, each rule with what the note needs and its source. **Edit preset** changes them,
+  **Start from scratch** begins an empty list, and **Restore preset** brings Bodha's list back. **New rule**
+  takes plain words and shows the question Bodha will ask; yes always flags the note. **Applies to** keeps a
+  separate list for one provider, and **Use practice list** ends it. Bodha looks for the codes on that
+  specialty's notes and suggests one the note supports and the claim lacks. The rules start checked in each bulk audit of
+  a provider with that specialty, under **Specialty Rules**, where you can uncheck one for that audit.
 - **Payments**: **Charges** (**Add charge** or **Import**) gives the charge for each CPT or HCPCS code,
   which claims sent to a clearinghouse need.
 - **Features**: choose which features Bodha runs and **Save features**. A feature your service tier does not

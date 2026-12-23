@@ -43,13 +43,14 @@ from app.services.passage_index import index_note
 from app.services.pattern_findings import AUDIT_SECTION, outside_ai_findings, pattern_findings
 from app.services.payers import review_payer
 from app.services.placement import place_read
-from app.services.practice_rules import practice_rules, rules_record
+from app.services.practice_rules import rules_record
 from app.services.reading_limits import refuse_too_long
 from app.services.repeat_visit_refresh import refresh_later_visits
 from app.services.rule_answers import rule_questions, store_read_answers
 from app.services.rule_checks import evaluate_read_note, hold_rules_lock
 from app.services.same_visits import lock_visit
 from app.services.service_tiers import checks_in_tier
+from app.services.specialty_rules import review_rules
 from app.services.upload_matching import note_visit_code
 from app.services.visit_types import VISIT_TYPE_READ, visit_type_source
 
@@ -289,7 +290,7 @@ async def _inputs(
         pdf_layer=source.layer,
         mips_scope=await practice_mips_scope(db, practice.id),
         payer=review_payer(practice, note.payer),
-        practice_rules=practice_rules(practice),
+        practice_rules=await review_rules(db, practice, note.provider_id),
         rule_questions=await rule_questions(db, note.project_id) if AUDIT_SECTION in sections else (),
     )
 

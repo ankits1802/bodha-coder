@@ -26,6 +26,7 @@ class ProjectRule(View):
     unchecked: int
     part_of: list[str]
     practice_rule_id: str | None
+    preset_rule: str | None
 
 
 class NoteRule(View):

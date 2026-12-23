@@ -38,8 +38,8 @@ from app.services.note_texts import current_texts, note_texts
 from app.services.pattern_findings import AUDIT_SECTION
 from app.services.payers import review_payer
 from app.services.practice_measures import definitions_by_version
-from app.services.practice_rules import practice_rules
 from app.services.rule_answers import rule_questions
+from app.services.specialty_rules import review_rules
 from app.services.upload_matching import note_visit_code
 from app.services.visit_types import visit_type_source
 
@@ -197,7 +197,7 @@ async def _case_inputs(db: AsyncSession, note: Note, store: ObjectStore) -> tupl
         pdf=await store.get(note.file_key),
         mips_scope=await _repeated_scope(db, analysis.context),
         payer=await _approved_payer(db, note),
-        practice_rules=practice_rules(await db.get_one(Practice, note.practice_id)),
+        practice_rules=await review_rules(db, await db.get_one(Practice, note.practice_id), note.provider_id),
         rule_questions=await rule_questions(db, note.project_id) if AUDIT_SECTION in sections else (),
     )
     return inputs, billed

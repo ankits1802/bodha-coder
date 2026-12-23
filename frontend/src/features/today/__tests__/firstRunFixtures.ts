@@ -21,6 +21,7 @@ export function setupWith(changes: { providers?: boolean; payer?: boolean; check
     total: 12,
     checks: { em: true, icd: true, cdi: true, audit: true, mips: false, hcc: false },
     missing_npi: 0,
+    specialty_lists: false,
     payers: changes.payer ? [{ id: "payer-1", name: "Medicare Part B", payer_id: "SMTX1", plan_type: "medicare", active: true }] : [],
     security: { mfa_roles: ["admin", "compliance"], idle_minutes: 15, access_log_years: 7 },
     review: { ask_raise_approval: false, ask_lower_acceptance: true, sample_percent_correct: 5, sample_percent_lower: 10, sample_pass_percent: 95 },

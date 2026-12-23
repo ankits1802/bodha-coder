@@ -67,6 +67,7 @@ async def rules_of_project(db: AsyncSession, actor: Actor, project_id: str) -> d
             unchecked=unchecked.get(rule.id, 0),
             part_of=combined.get(rule.id, []),
             practice_rule_id=rule.practice_rule_id,
+            preset_rule=rule.preset_rule,
         )
         for rule in rules
     ]
@@ -128,7 +129,7 @@ async def include_rule(db: AsyncSession, actor: Actor, project_id: str, rule_id:
 
 
 def _to_approve(rule: AuditProjectRule, combined: Mapping[str, Sequence[str]]) -> bool:
-    return rule.status == RULE_PROPOSED and rule.practice_rule_id is None and rule.id not in combined
+    return rule.status == RULE_PROPOSED and not rule.is_copy and rule.id not in combined
 
 
 async def _changed(db: AsyncSession, actor: Actor, project: AuditProject, rule: AuditProjectRule, action: str) -> None:
@@ -140,9 +141,9 @@ async def _own_rule_for(
     db: AsyncSession, actor: Actor, project_id: str, rule_id: str
 ) -> tuple[AuditProject, AuditProjectRule, dict[str, AuditProjectRule]]:
     project, rule = await _rule_for(db, actor, project_id, rule_id)
-    if rule.practice_rule_id is not None:
+    if rule.is_copy:
         raise Conflict(PRACTICE_COPY)
-    siblings = {each.id: each for each in await live_rules(db, project.id) if each.practice_rule_id is None}
+    siblings = {each.id: each for each in await live_rules(db, project.id) if not each.is_copy}
     return project, rule, siblings
 
 
@@ -150,7 +151,7 @@ async def _copy_for(
     db: AsyncSession, actor: Actor, project_id: str, rule_id: str
 ) -> tuple[AuditProject, AuditProjectRule]:
     project, rule = await _rule_for(db, actor, project_id, rule_id)
-    if rule.practice_rule_id is None:
+    if not rule.is_copy:
         raise Conflict(NOT_A_COPY)
     if rule.status not in (RULE_APPROVED, RULE_EXCLUDED):
         raise Conflict(NOT_IN_FORCE)

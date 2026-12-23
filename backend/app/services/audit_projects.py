@@ -14,6 +14,7 @@ from app.core.roles import AUDIT_REVIEWERS, AUDITORS
 from app.models import Provider, utcnow
 from app.models.quality import AUDIT_CLOSED, AUDIT_NAME_LENGTH, AUDIT_OPEN, AuditProject
 from app.services.audit_log import record_access
+from app.services.preset_copies import copy_presets_into_project
 from app.services.rule_answers import cancel_queued_checks
 from app.services.rule_copies import copy_into_project
 
@@ -88,6 +89,7 @@ async def create_project(db: AsyncSession, actor: Actor, draft: ProjectDraft) ->
     db.add(project)
     await db.flush()
     await copy_into_project(db, project, actor.user.id)
+    await copy_presets_into_project(db, project, actor.user.id)
     record_access(db, actor, CREATED, detail=f"project {project.id}")
     await db.commit()
     return project

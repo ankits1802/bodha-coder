@@ -56,10 +56,11 @@ class PracticeRules:
     modifier_rules: str = ""
     coding_preferences: str = ""
     documentation: tuple[tuple[str, str], ...] = ()
+    specialty_codes: tuple[str, ...] = ()
 
     @property
     def listed_codes(self) -> frozenset[str]:
-        return procedure_codes_named(self.common_codes)
+        return procedure_codes_named(self.common_codes) | frozenset(self.specialty_codes)
 
 
 @dataclass(frozen=True)

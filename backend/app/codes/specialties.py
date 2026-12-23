@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-__all__ = ["SPECIALTIES", "Specialty", "specialty_named"]
+__all__ = ["SPECIALTIES", "Specialty", "specialty_keyed", "specialty_named"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -315,8 +315,13 @@ SPECIALTIES: tuple[Specialty, ...] = (
     ),
     Specialty("wound-care", "Wound Care", None, "Debridement, Vacuum Dressings, Skin Substitutes"),
 )
+_BY_KEY = {specialty.key: specialty for specialty in SPECIALTIES}
 _BY_NAME = {specialty.name.casefold(): specialty for specialty in SPECIALTIES}
 
 
 def specialty_named(text: str | None) -> Specialty | None:
     return _BY_NAME.get(" ".join(text.split()).casefold()) if text else None
+
+
+def specialty_keyed(key: str) -> Specialty | None:
+    return _BY_KEY.get(key)

@@ -172,6 +172,7 @@ from app.models.single_sign_on import (
     SsoVersion,
 )
 from app.models.source_files import SourceFile, SourceNote, SourcePart, SourceRead, SourceSplit
+from app.models.specialty_lists import SpecialtyList
 from app.models.tables import (
     ACCESS_LOG_MAX_YEARS,
     ACCESS_LOG_MIN_YEARS,
@@ -375,6 +376,7 @@ __all__ = [
     "SourcePart",
     "SourceRead",
     "SourceSplit",
+    "SpecialtyList",
     "SsoConnection",
     "SsoVersion",
     "Subscription",

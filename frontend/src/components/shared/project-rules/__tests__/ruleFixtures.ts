@@ -3,7 +3,7 @@ import type { ProjectRule, ProjectRules } from "@/lib/api/types";
 import type { SpeechRecognizer } from "../useDictation";
 
 export const REQUEST = "Look for phone calls billed as visits. Note how long each call lasted.";
-const CHECKED = { unchecked: 0, part_of: [], practice_rule_id: null };
+const CHECKED = { unchecked: 0, part_of: [], practice_rule_id: null, preset_rule: null };
 export const HIGH: ProjectRule = { id: "rule-1", kind: "billed_code_in", params: { codes: ["99310"] }, source: "Look for phone calls billed as visits.", status: "proposed", hits: 0, ...CHECKED };
 export const PROPOSED: ProjectRules = { rules: [HIGH], approved: 0, proposed: 1, pending: false };
 export const APPROVED: ProjectRules = { rules: [{ ...HIGH, status: "approved", hits: 12 }], approved: 1, proposed: 0, pending: false };

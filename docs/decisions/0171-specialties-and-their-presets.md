@@ -24,3 +24,5 @@ edit or leave.
 
 - Nothing of a preset reaches a practice yet. A physician verifies them first.
 - A contractor's rules need the practice's contractor before they can be offered.
+
+Amended 2026-12-23 by [0174](0174-a-practice-edits-the-preset-of-a-specialty.md): a practice named in `SPECIALTY_PRESETS` can use and edit the presets.

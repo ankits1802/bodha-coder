@@ -72,6 +72,7 @@ from app.api.routes.review_records import router as review_records_router
 from app.api.routes.rule_check_runs import router as rule_check_runs_router
 from app.api.routes.saml import router as saml_router
 from app.api.routes.sources import router as sources_router
+from app.api.routes.specialty_lists import router as specialty_lists_router
 from app.api.routes.sso import router as sso_router
 from app.api.routes.usage import router as usage_router
 from app.codes.icd import load_catalog
@@ -170,6 +171,7 @@ app.include_router(ehr_connection_router, prefix="/api")
 app.include_router(query_governance_router, prefix="/api")
 app.include_router(claims_router, prefix="/api")
 app.include_router(facilities_router, prefix="/api")
+app.include_router(specialty_lists_router, prefix="/api")
 app.include_router(clearinghouse_router, prefix="/api")
 app.include_router(expenditure_router, prefix="/api")
 app.include_router(review_records_router, prefix="/api")

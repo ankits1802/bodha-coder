@@ -163,6 +163,11 @@ variable "google_drive_redirect_uri" {
   default = ""
 }
 
+variable "specialty_presets" {
+  type    = string
+  default = ""
+}
+
 variable "email_intake_domain" {
   type = string
 }

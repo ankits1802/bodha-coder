@@ -41,12 +41,14 @@ from app.services.coding_conventions import counts_practice_coders, set_practice
 from app.services.first_run import CHECKS_REVIEWED, SECURITY_REVIEWED, first_run_view, mark_first_run
 from app.services.payers import has_active_payer, payer_list, require_active_payer
 from app.services.plan_limits import ensure_provider_room
+from app.services.preset_copies import sync_presets
 from app.services.provider_channels import CHANNELS, CONTACT_FIELDS, EMAIL, TEXT, usable_channel
 from app.services.provider_contacts import ContactChange, apply_contact_change, contact_change, tell_old_contacts
 from app.services.provider_details import DETAIL_FIELDS, validated_details
 from app.services.provider_messages import lock_provider
 from app.services.provider_removal import end_provider_access
 from app.services.service_tiers import refuse_out_of_tier
+from app.services.specialty_rules import lists_on
 
 SECURITY_CHANGED = "security changed"
 SETUP_SECTIONS: dict[str, tuple[str, ...]] = {
@@ -97,6 +99,7 @@ async def setup_overview(db: AsyncSession, practice: Practice) -> dict[str, Any]
         "checks": practice_checks(practice),
         "missing_npi": sum(1 for p in providers if not p.npi),
         "payers": payer_list(practice),
+        "specialty_lists": lists_on(practice.id),
         "first_run": first_run_view(practice),
     }
 
@@ -261,6 +264,7 @@ async def save_provider(
     if values.get("details") is not None:
         clean["details"] = validated_details(values["details"])
     provider = await _provider_to_save(db, actor, provider_id)
+    specialty = provider.specialty
     change = _contact_change(provider, clean) if provider_id is not None else ContactChange()
     if clean["active"] and not provider.active:
         await ensure_provider_room(db, actor.own_practice, 1)
@@ -270,6 +274,9 @@ async def save_provider(
     for field, value in clean.items():
         setattr(provider, field, value)
     db.add(provider)
+    if provider_id is not None and provider.specialty != specialty:
+        await db.flush()
+        await sync_presets(db, actor.practice_id, [provider.id], actor.user.id)
     record_activity(db, actor, "provider saved", practice_id=actor.practice_id, detail=clean["name"] or "")
     practice_name = actor.own_practice.name
     await db.commit()

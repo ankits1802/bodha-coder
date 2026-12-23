@@ -151,6 +151,7 @@ class Settings(BaseSettings):
     email_intake_bucket: str = ""
     sentry_dsn: str = ""
 
+    specialty_presets: str = ""
     self_signup_enabled: bool = True
     trial_days: int = Field(default=14, ge=1)
     trial_seats: int = Field(default=5, ge=1)

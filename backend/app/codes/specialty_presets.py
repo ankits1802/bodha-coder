@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import date
 from functools import cache
@@ -22,6 +22,7 @@ __all__ = [
     "SpecialtyPreset",
     "load_preset",
     "offered_preset",
+    "standing_codes",
 ]
 
 DATA_DIR = Path(__file__).resolve().parent / "data" / "specialties"
@@ -75,7 +76,7 @@ def offered_preset(key: str, day: date) -> SpecialtyPreset:
 
 
 def _standing(rule: PresetRule, day: date) -> PresetRule | None:
-    codes = tuple(code for code in rule.codes if _stands(code, day))
+    codes = standing_codes(rule.codes, day)
     return None if rule.codes and not codes else replace(rule, codes=codes)
 
 
@@ -114,6 +115,10 @@ def _rule(item: Mapping[str, Any]) -> PresetRule:
         url=item.get("url") or None,
         read_on=date.fromisoformat(item["read_on"]) if item["read_on"] else None,
     )
+
+
+def standing_codes(codes: Iterable[str], day: date) -> tuple[str, ...]:
+    return tuple(code for code in codes if _stands(code, day))
 
 
 def _stands(code: str, day: date) -> bool:

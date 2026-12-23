@@ -40,11 +40,11 @@ describe("a project's flags", () => {
 
   it("gives each approved rule a card with the notes it flags and the notes it could not check, and leaves proposed rules out", () => {
     const source = "Look for phone visits.";
-    const checked = { unchecked: 0, part_of: [], practice_rule_id: null };
+    const checked = { unchecked: 0, part_of: [], practice_rule_id: null, preset_rule: null };
     const rules = [
       { id: "r1", kind: "custom" as const, params: { question: "Does the physical exam cover fewer than three body systems?", codes: ["99214"] }, source, status: "approved" as const, hits: 12, ...checked },
       { id: "r2", kind: "custom" as const, params: { question: "Is the review of systems missing or not documented system by system?", codes: [] }, source, status: "proposed" as const, hits: 0, ...checked },
-      { id: "r3", kind: "required_element_absent" as const, params: { element: "signature" as const }, source, status: "approved" as const, hits: 0, unchecked: 4, part_of: [], practice_rule_id: null },
+      { id: "r3", kind: "required_element_absent" as const, params: { element: "signature" as const }, source, status: "approved" as const, hits: 0, unchecked: 4, part_of: [], practice_rule_id: null, preset_rule: null },
     ];
     render(<ProjectFlags flags={FLAGS} rules={rules} />);
     expect(screen.getByText("Does the physical exam cover fewer than three body systems?")).toBeInTheDocument();

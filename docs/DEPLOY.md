@@ -333,6 +333,7 @@ The `reader` task takes the worker's settings and secrets, with `WORKER_ROLE=rea
 | `DOCUMENT_PROCESSES` (Word, PDF and mail files opened at once in one process, 1 to 8; default 2, [0153](decisions/0153-limits-on-reading-files-and-requests.md)) | yes | yes | | plain |
 | `OCR_BACKEND` (optional; `textract`, the default, reads scanned pages in `S3_REGION`; `fake` reads nothing and is refused when `APP_ENVIRONMENT` is `production`, [0096](decisions/0096-highlights-on-scanned-pdfs.md)) | | yes | | plain |
 | `EMAIL_INTAKE_DOMAIN` (the intake host, `intake.bodhaai.co`; empty keeps email intake unavailable, [0046](decisions/0046-email-intake.md)) | yes | yes | | plain |
+| `SPECIALTY_PRESETS` (the practice ids, comma separated, that have codes and rules by specialty, or `all`; empty, the default, keeps them off, [0174](decisions/0174-a-practice-edits-the-preset-of-a-specialty.md)) | yes | yes | | plain |
 | `EMAIL_INTAKE_BUCKET` (the bucket SES writes raw mail into, `bodha-staging-mail-inbound-<account>`; empty reads `ses-inbound/` in `S3_BUCKET`) | yes | yes | | plain |
 | `SENTRY_DSN` (optional; empty keeps error tracking off, [Error tracking](#error-tracking-sentry)) | yes | yes | | secret |
 | `FORWARDED_ALLOW_IPS=<VPC CIDR>`, `WEB_CONCURRENCY=1` | yes | | | plain |

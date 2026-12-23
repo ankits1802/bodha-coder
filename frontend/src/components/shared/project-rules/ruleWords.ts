@@ -3,7 +3,7 @@ import { RULE_TEXT } from "./strings";
 
 const words = RULE_TEXT;
 
-type DescribedRule = Pick<ProjectRule, "kind" | "params">;
+export type DescribedRule = Pick<ProjectRule, "kind" | "params">;
 
 function inWords(names: readonly string[]): string {
   if (names.length <= 1) return names.join("");
@@ -24,7 +24,7 @@ export function ruleTitle(rule: DescribedRule): string {
   }
 }
 
-export function ruleChips(rule: ProjectRule, others: readonly ProjectRule[]): string[] {
+export function ruleChips(rule: DescribedRule, others: readonly ProjectRule[]): string[] {
   const { params } = rule;
   switch (rule.kind) {
     case "custom":
@@ -47,7 +47,7 @@ export function codeList(text: string): string[] {
   return [...new Set(listed.map((code) => code.trim().toUpperCase()).filter((code) => code.length > 0))];
 }
 
-export function savedParams(rule: ProjectRule, params: RuleParams, codes: string): RuleParams {
+export function savedParams(rule: DescribedRule, params: RuleParams, codes: string): RuleParams {
   if (rule.kind === "billed_code_in") return { codes: codeList(codes) };
   if (rule.kind === "custom") return { question: params.question ?? "", codes: codeList(codes) };
   return params;

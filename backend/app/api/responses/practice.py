@@ -94,6 +94,7 @@ class PracticeSetup(View):
     review: ReviewSettings
     coders: list[CoderOption]
     first_run: FirstRun
+    specialty_lists: bool
 
 
 class PayerOption(View):

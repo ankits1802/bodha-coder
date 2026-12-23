@@ -35,7 +35,7 @@ const DETAIL: AuditProjectDetail = {
   outside_codes: 0,
   flags: { threshold: 6, patients: 0, seen_often: [], share: null },
 };
-const RULE = { id: "rule-1", kind: "custom" as const, params: { question: "Does the physical exam cover fewer than three body systems?", codes: [] }, source: "Flag thin exams.", status: "approved" as const, hits: 12, unchecked: 0, part_of: [], practice_rule_id: null };
+const RULE = { id: "rule-1", kind: "custom" as const, params: { question: "Does the physical exam cover fewer than three body systems?", codes: [] }, source: "Flag thin exams.", status: "approved" as const, hits: 12, unchecked: 0, part_of: [], practice_rule_id: null, preset_rule: null };
 const never = () => new Promise<never>(() => undefined);
 
 describe("a project whose rules could not load", () => {

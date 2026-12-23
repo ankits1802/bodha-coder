@@ -91,6 +91,7 @@ export const RULE_TEXT = {
   anyRule: "Any",
   practice: {
     title: "Practice Rules",
+    specialty: "Specialty Rules",
     add: "Add practice rules",
     updating: "Updating rule results",
   },

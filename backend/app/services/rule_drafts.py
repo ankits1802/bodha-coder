@@ -38,6 +38,7 @@ __all__ = [
     "MAX_REQUEST_CHARACTERS",
     "NOTHING_TO_DRAFT",
     "REPEAT_WINDOW",
+    "ask_apart",
     "draft_practice_rules",
     "draft_rules",
 ]
@@ -50,6 +51,7 @@ DRAFTED_FOR_PRACTICE = "drafted practice rules"
 DRAFT_SECONDS = 45.0
 REPEAT_WINDOW = timedelta(minutes=2)
 REPEAT_OF = "repeat_of"
+APART = "apart"
 DRAFT_LOCK = "rule-draft:{scope}:{text}"
 Rule = AuditProjectRule | AuditPracticeRule
 
@@ -85,6 +87,20 @@ async def draft_practice_rules(
     refuse_non_editor(actor)
     scope = DraftScope(actor.practice_id, None, None)
     return await _draft(db, actor, scope, text, client=client, prices=prices)
+
+
+async def ask_apart(
+    db: AsyncSession, actor: Actor, text: str, *, client: ModelClient, prices: PriceBook
+) -> tuple[DraftOutcome, list[dict[str, str]]]:
+    refuse_non_editor(actor)
+    scope = DraftScope(actor.practice_id, None, None)
+    request = _checked_request(text, scope)
+    await db.commit()
+    outcome, reply = await _asked(client, request)
+    ledger = _ledger(actor, scope, text, (outcome, reply), prices=prices, repeat_of=None)
+    ledger.answer = {**ledger.answer, APART: True}
+    db.add(ledger)
+    return outcome, _unmapped(outcome.unmapped_words, request)
 
 
 async def _draft(
@@ -153,6 +169,7 @@ async def _earlier_draft(db: AsyncSession, scope: DraftScope, text: str) -> Audi
             AuditRuleDraft.text == text,
             AuditRuleDraft.created_at >= utcnow() - REPEAT_WINDOW,
             ~AuditRuleDraft.answer.has_key(REPEAT_OF),
+            ~AuditRuleDraft.answer.has_key(APART),
             ~removed,
         )
         .order_by(AuditRuleDraft.created_at.desc())

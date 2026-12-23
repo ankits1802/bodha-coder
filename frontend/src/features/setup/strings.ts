@@ -1,6 +1,6 @@
 import type { AuthKind, ClaimFiling, ClaimTransport, ClaimUsage, ProviderSignIn, RemovalOutcome, SetupSectionKey } from "@/lib/api/types";
 
-export type SetupNavKey = SetupSectionKey | "providers" | "facilities" | "checks" | "clearinghouse" | "intake" | "ehr" | "mips" | "rules";
+export type SetupNavKey = SetupSectionKey | "providers" | "facilities" | "checks" | "clearinghouse" | "intake" | "ehr" | "mips" | "rules" | "specialties";
 
 export const SETUP_TEXT = {
   title: "Practice Setup",
@@ -31,6 +31,7 @@ export const SETUP_TEXT = {
     ehr: "EHR Connection",
     mips: "Quality Measures",
     rules: "Rules",
+    specialties: "Specialty Presets",
   } satisfies Record<SetupNavKey, string>,
   fields: {
     legal_name: "Legal name",

@@ -175,9 +175,10 @@ line; their date is the commit that added them.
 | [0168](0168-the-access-log-keeps-which-notes-a-list-showed.md) | The access log keeps which notes a list, a search or an export showed | 2026-12-22 | current |
 | [0169](0169-single-sign-on-opens-only-its-owners-practices.md) | Single sign-on opens only the practices of its owner | 2026-12-22 | current |
 | [0170](0170-the-approved-designs-of-22-december.md) | The approved designs of 22 December | 2026-12-22 | current |
-| [0171](0171-specialties-and-their-presets.md) | Specialties come from a list, and each has a preset of codes and rules | 2026-12-22 | current |
+| [0171](0171-specialties-and-their-presets.md) | Specialties come from a list, and each has a preset of codes and rules | 2026-12-22 | amended by [0174](0174-a-practice-edits-the-preset-of-a-specialty.md) |
 | [0172](0172-the-visit-facts-a-claim-carries.md) | The visit facts a claim carries: facility, admission, referral, CLIA number and NDC | 2026-12-23 | current |
 | [0173](0173-files-that-hold-several-notes.md) | A file that holds several notes is split by a person before any note is made | 2026-12-23 | current |
+| [0174](0174-a-practice-edits-the-preset-of-a-specialty.md) | A practice edits the preset of a specialty, and its rules enter the bulk audits of that specialty | 2026-12-23 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

@@ -33,6 +33,7 @@ RULE_STATUSES = (*PRACTICE_RULE_STATUSES, RULE_EXCLUDED)
 RULE_KIND_LENGTH = 32
 RULE_SOURCE_LENGTH = 2000
 RULE_MODEL_LENGTH = 60
+PRESET_RULE_LENGTH = 120
 PRACTICE_DRAFT = text("project_id IS NULL")
 
 
@@ -185,17 +186,27 @@ class AuditProjectRule(RuleColumns, Base):
     __table_args__ = (
         *rule_constraints(RULE_STATUSES),
         CheckConstraint(
-            "(excluded_at IS NULL) = (excluded_by IS NULL) AND (excluded_at IS NULL OR practice_rule_id IS NOT NULL)",
+            "(excluded_at IS NULL) = (excluded_by IS NULL) "
+            "AND (excluded_at IS NULL OR practice_rule_id IS NOT NULL OR preset_rule IS NOT NULL)",
             name="excluded_together",
         ),
+        CheckConstraint("(draft_id IS NULL) = (preset_rule IS NOT NULL)", name="draft_or_preset"),
+        CheckConstraint("practice_rule_id IS NULL OR preset_rule IS NULL", name="one_origin"),
         CheckConstraint(f"status <> '{RULE_EXCLUDED}' OR excluded_at IS NOT NULL", name="excluded_marked"),
         UniqueConstraint("project_id", "practice_rule_id", name="uq_audit_project_rules_project_copy"),
+        UniqueConstraint("project_id", "preset_rule", name="uq_audit_project_rules_project_preset"),
         Index("ix_audit_project_rules_project", "project_id", "created_at"),
     )
     project_id: Mapped[str] = mapped_column(ForeignKey("audit_projects.id"))
+    draft_id: Mapped[str | None] = mapped_column(ForeignKey("audit_rule_drafts.id"))
     practice_rule_id: Mapped[str | None] = mapped_column(ForeignKey("audit_practice_rules.id"))
+    preset_rule: Mapped[str | None] = mapped_column(String(PRESET_RULE_LENGTH))
     excluded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     excluded_at: Mapped[datetime | None] = timestamp()
+
+    @property
+    def is_copy(self) -> bool:
+        return self.practice_rule_id is not None or self.preset_rule is not None
 
 
 class AuditRuleHit(IdMixin, Base):

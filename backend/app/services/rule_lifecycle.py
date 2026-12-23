@@ -33,6 +33,7 @@ def rule_view(
     unchecked: int = 0,
     part_of: Sequence[str] = (),
     practice_rule_id: str | None = None,
+    preset_rule: str | None = None,
 ) -> dict[str, Any]:
     return {
         "id": rule.id,
@@ -44,6 +45,7 @@ def rule_view(
         "unchecked": unchecked,
         "part_of": list(part_of),
         "practice_rule_id": practice_rule_id,
+        "preset_rule": preset_rule,
     }
 
 

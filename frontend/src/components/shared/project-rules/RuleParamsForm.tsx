@@ -5,16 +5,16 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input, TextArea } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import type { ProjectRule, RequiredElementKey, RuleParams } from "@/lib/api/types";
+import type { RequiredElementKey, RuleParams } from "@/lib/api/types";
 import { RULE_QUESTION_MAX } from "@/lib/validation";
 import { RULE_TEXT } from "./strings";
-import { savedParams } from "./ruleWords";
+import { savedParams, type DescribedRule } from "./ruleWords";
 
 const words = RULE_TEXT;
 const ELEMENT_OPTIONS = (Object.keys(words.elements) as RequiredElementKey[]).map((key) => ({ value: key, label: words.elements[key] }));
 
 interface RuleParamsFormProps {
-  rule: ProjectRule;
+  rule: DescribedRule;
   pending: boolean;
   blocked: boolean;
   onSave: (params: RuleParams) => void;
@@ -22,7 +22,7 @@ interface RuleParamsFormProps {
 }
 
 interface FieldsProps {
-  rule: ProjectRule;
+  rule: DescribedRule;
   params: RuleParams;
   codes: string;
   onChange: (params: RuleParams) => void;

@@ -14,6 +14,7 @@ import { ProvidersSection } from "./ProvidersSection";
 import { RepeatVisitsPanel } from "./RepeatVisitsPanel";
 import { ReviewSettingsPanel } from "./ReviewSettingsPanel";
 import { SectionForm } from "./SectionForm";
+import { SpecialtiesSection } from "./specialties/SpecialtiesSection";
 import type { SetupNavKey } from "./strings";
 
 interface SectionContentProps {
@@ -42,6 +43,7 @@ export function SectionContent(props: SectionContentProps) {
   if (navKey === "clearinghouse") return <ClearinghouseSection />;
   if (navKey === "ehr") return <EhrConnectionPanel />;
   if (navKey === "rules") return <PracticeRulesSection />;
+  if (navKey === "specialties") return <SpecialtiesSection />;
   if (navKey === "intake") {
     return (
       <>

@@ -12,7 +12,7 @@ import type { ProjectRule, ProjectRules, UnmappedPart } from "@/lib/api/types";
 import { setupSectionPath } from "@/lib/paths";
 import { canReach } from "@/lib/roles";
 import { useSession } from "@/lib/session/useSession";
-import { PracticeRuleGroup, practiceCopies } from "./PracticeRuleGroup";
+import { PracticeRuleGroup, practiceCopies, presetCopies } from "./PracticeRuleGroup";
 import { RULE_TEXT } from "./strings";
 import { DRAFTING, type ProjectRulesState } from "./useProjectRules";
 import { RuleAsk } from "./RuleAsk";
@@ -38,7 +38,7 @@ function Unmapped({ parts, onDismiss }: { parts: UnmappedPart[]; onDismiss: (ind
 }
 
 function ownRules(rules: readonly ProjectRule[]): ProjectRule[] {
-  return rules.filter((rule) => rule.practice_rule_id === null);
+  return rules.filter((rule) => rule.practice_rule_id === null && rule.preset_rule === null);
 }
 
 interface RuleListProps {
@@ -81,14 +81,17 @@ function summaryOf(data: ProjectRules | null): string {
 function PracticeRules({ data, state, addLink }: { data: ProjectRules | null; state: ProjectRulesState; addLink?: ReactNode }) {
   if (data === null) return null;
   const copies = practiceCopies(data.rules);
-  if (copies.length === 0) return addLink ?? null;
+  const presets = presetCopies(data.rules);
+  const choices = {
+    busy: state.pending !== null,
+    onInclude: (ruleId: string) => void state.include(ruleId),
+    onExclude: (ruleId: string) => void state.exclude(ruleId),
+  };
   return (
-    <PracticeRuleGroup
-      rules={copies}
-      busy={state.pending !== null}
-      onInclude={(ruleId) => void state.include(ruleId)}
-      onExclude={(ruleId) => void state.exclude(ruleId)}
-    />
+    <>
+      {copies.length > 0 ? <PracticeRuleGroup rules={copies} {...choices} /> : (addLink ?? null)}
+      {presets.length > 0 ? <PracticeRuleGroup title={words.practice.specialty} rules={presets} {...choices} /> : null}
+    </>
   );
 }
 

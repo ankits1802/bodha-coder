@@ -4031,6 +4031,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice/specialty-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listed_api_practice_specialty_lists_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/specialty-lists/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["draft_api_practice_specialty_lists_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/specialty-lists/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["shown_api_practice_specialty_lists__key__get"];
+        put: operations["save_api_practice_specialty_lists__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/specialty-lists/{key}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restore_api_practice_specialty_lists__key__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice/sso": {
         parameters: {
             query?: never;
@@ -6412,6 +6476,11 @@ export interface components {
             answers: components["schemas"]["AddendumAnswer"][];
             wording: string | null;
         };
+        DraftedListRule: {
+            kind: "custom" | "required_element_absent";
+            params: components["schemas"]["RuleParams"];
+            source: string;
+        };
         DrawBody: {
             level_group: "level_correct" | "billed_lower";
             project_id?: string | null;
@@ -7362,6 +7431,28 @@ export interface components {
             reference: string[];
             scored: boolean;
         };
+        ListedCode: {
+            code: string;
+            label: string | null;
+        };
+        ListedProvider: {
+            id: string;
+            name: string;
+        };
+        ListedRule: {
+            id: string;
+            kind: "custom" | "required_element_absent";
+            needs: string;
+            params: components["schemas"]["RuleParams"];
+            source: string;
+            url: string | null;
+        };
+        ListedRuleBody: {
+            id?: string | null;
+            kind: string;
+            params: components["schemas"]["RuleParamsBody"];
+            source?: string | null;
+        };
         LocationBody: {
             agreed: true;
             name: string;
@@ -8007,6 +8098,7 @@ export interface components {
             review: components["schemas"]["ReviewSettings"];
             sections: components["schemas"]["SetupSections"];
             security: components["schemas"]["SecuritySettings"];
+            specialty_lists: boolean;
             total: number;
         };
         PracticeSpend: {
@@ -8103,6 +8195,7 @@ export interface components {
             params: components["schemas"]["RuleParams"];
             part_of: string[];
             practice_rule_id: string | null;
+            preset_rule: string | null;
             source: string;
             status: "proposed" | "approved" | "removed" | "excluded";
             unchecked: number;
@@ -8870,6 +8963,10 @@ export interface components {
             top: number;
             width: number;
         };
+        ScopeBody: {
+            provider_id?: string | null;
+            revision: number;
+        };
         SealVerification: {
             code: string;
             document_sha256: string | null;
@@ -9061,9 +9158,36 @@ export interface components {
             project_id: string | null;
             state: "reading" | "waiting" | "splitting" | "placing" | "split" | "removed" | "failed";
         };
+        SpecialtyDraft: {
+            rules: components["schemas"]["DraftedListRule"][];
+            unmapped: components["schemas"]["UnmappedPart"][];
+        };
+        SpecialtyListBody: {
+            codes: string[];
+            provider_id?: string | null;
+            revision: number;
+            rules: components["schemas"]["ListedRuleBody"][];
+        };
+        SpecialtyListView: {
+            codes: components["schemas"]["ListedCode"][];
+            key: string;
+            name: string;
+            provider_id: string | null;
+            providers: components["schemas"]["ListedProvider"][];
+            revision: number;
+            rules: components["schemas"]["ListedRule"][];
+            state: "preset" | "edited" | "practice";
+        };
         SpecialtyOption: {
             covers: string;
             name: string;
+        };
+        SpecialtySummary: {
+            covers: string;
+            edited: boolean;
+            key: string;
+            name: string;
+            providers: number;
         };
         SpendFigures: {
             analyses: number;
@@ -24320,6 +24444,283 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listed_api_practice_specialty_lists_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecialtySummary"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    draft_api_practice_specialty_lists_draft_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleDraftBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecialtyDraft"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    shown_api_practice_specialty_lists__key__get: {
+        parameters: {
+            query?: {
+                provider_id?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecialtyListView"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_api_practice_specialty_lists__key__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpecialtyListBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecialtyListView"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    restore_api_practice_specialty_lists__key__restore_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScopeBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecialtyListView"];
+                };
             };
             401: {
                 headers: {

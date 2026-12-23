@@ -3,7 +3,7 @@ import type { ProjectRule } from "@/lib/api/types";
 import { codeList, editable, ruleChips, ruleTitle, savedParams } from "../ruleWords";
 
 function rule(id: string, kind: ProjectRule["kind"], params: ProjectRule["params"]): ProjectRule {
-  return { id, kind, params, source: "Look for system wise ROS and physical exam", status: "approved", hits: 0, unchecked: 0, part_of: [], practice_rule_id: null };
+  return { id, kind, params, source: "Look for system wise ROS and physical exam", status: "approved", hits: 0, unchecked: 0, part_of: [], practice_rule_id: null, preset_rule: null };
 }
 
 const ROS_QUESTION = "Is the review of systems missing or not documented system by system?";
