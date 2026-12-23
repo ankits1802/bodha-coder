@@ -32,6 +32,7 @@ person who decided last, and an automatic step must not replace it.
   decisions. A sample can be marked only while its note is open for review on the reading that was drawn.
 - **A better-paid family needs a reason.** Accepting a visit code of another family that pays more takes an override
   reason. "Pays more" compares the facility or non-facility amounts of the note's place of service.
+  A round approved at the higher level leaves such a note to its coder.
 
 ## Consequences
 

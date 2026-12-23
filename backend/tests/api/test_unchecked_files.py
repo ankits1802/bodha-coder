@@ -141,7 +141,8 @@ async def test_a_file_whose_original_is_gone_is_marked_failed_and_the_next_file_
     files = (CLINIC_PDF, pages_pdf([ANA, ANA_NEXT, BEN]))
     held = [await held_and_read(harness, icd_catalog, practice.admin, data=data) for data in files]
     for source in held:
-        assert (await split(harness, practice.admin, source, [[1, 2], [3]])).status_code == 200
+        asked = await split(harness, practice.admin, source, [[1, 2], [3]])
+        assert asked.status_code == 200, asked.text
     sources = [source["id"] for source in held]
     for key in [key for key in harness.store.objects if sources[0] in key]:
         del harness.store.objects[key]
