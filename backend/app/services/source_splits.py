@@ -12,7 +12,7 @@ from app.adapters import documents
 from app.adapters.object_store import ObjectStore, source_file_key, source_note_key
 from app.adapters.pdf_text import DocumentUnreadable
 from app.core.deps import Actor
-from app.core.errors import Conflict, Invalid
+from app.core.errors import Conflict, Invalid, Unavailable
 from app.core.plurals import counted
 from app.models import VOIDED, Note, SourceFile, SourceNote, SourcePart, SourceSplit
 from app.models.source_files import ERROR_LENGTH
@@ -32,6 +32,7 @@ __all__ = [
 MAX_SOURCE_NOTES = 100
 SPLITTABLE = ("waiting", "placing", "failed")
 NOT_WAITING = "this file is not waiting to be split"
+NOT_SPLIT = "this file could not be split"
 CHANGED = "someone else changed this split; open it again"
 NOTES_MADE = "notes were already made from this file"
 
@@ -102,7 +103,7 @@ async def _next_split(
     held = latest.revision if latest else 0
     if held != revision:
         raise Conflict(CHANGED)
-    if latest is not None and await _notes_made(db, latest.id):
+    if latest is not None and (await _notes_made(db, latest.id) or await _notes_arriving(db, source, latest)):
         raise Conflict(NOTES_MADE)
     db.add(
         SourceSplit(
@@ -122,6 +123,18 @@ async def _notes_made(db: AsyncSession, split_id: str) -> bool:
     return bool(await db.scalar(query.where(SourcePart.split_id == split_id)))
 
 
+async def _notes_arriving(db: AsyncSession, source: SourceFile, split: SourceSplit) -> bool:
+    made = select(SourcePart.sha256).where(SourcePart.split_id == split.id, SourcePart.sha256.is_not(None))
+    query = select(Note.id).where(
+        Note.practice_id == source.practice_id,
+        Note.project_id.is_not_distinct_from(source.project_id),
+        Note.file_sha256.in_(made),
+        Note.created_at > split.created_at,
+        Note.status != VOIDED,
+    )
+    return await db.scalar(query.limit(1)) is not None
+
+
 async def make_next_split(db: AsyncSession, store: ObjectStore) -> bool:
     source = await db.scalar(
         select(SourceFile)
@@ -139,12 +152,20 @@ async def make_next_split(db: AsyncSession, store: ObjectStore) -> bool:
     try:
         made = await _made_files(store, source, split)
     except (DocumentUnreadable, ValueError) as error:
-        logger.warning("file %s could not be split (%s)", source.id, type(error).__name__)
-        source.state, source.error = "failed", str(error)[:ERROR_LENGTH]
-        await db.commit()
-        return True
+        return await _could_not_split(db, source, error, str(error))
+    except (OSError, Unavailable):
+        raise
+    except Exception as error:
+        return await _could_not_split(db, source, error, NOT_SPLIT)
     db.add_all(_parts(source, split, made))
     source.state = "placing"
+    await db.commit()
+    return True
+
+
+async def _could_not_split(db: AsyncSession, source: SourceFile, error: Exception, reason: str) -> bool:
+    logger.error("file %s could not be split (%s)", source.id, type(error).__name__)
+    source.state, source.error = "failed", reason[:ERROR_LENGTH]
     await db.commit()
     return True
 

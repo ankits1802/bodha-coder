@@ -22,6 +22,7 @@ __all__ = [
     "IN_NAME",
     "NOT_FOUND",
     "ON_PAGE",
+    "ONE_NOTE",
     "SEVERAL_NOTES",
     "UNSURE_NOTES",
     "CodeAnswer",
@@ -49,6 +50,7 @@ __all__ = [
 
 FILE_FIELDS_VERSION = "2026.12.22"
 NotesHeld = Literal["", "one", "several", "unsure"]
+ONE_NOTE: NotesHeld = "one"
 SEVERAL_NOTES: NotesHeld = "several"
 UNSURE_NOTES: NotesHeld = "unsure"
 FILE_TEXT_LIMIT = 30_000

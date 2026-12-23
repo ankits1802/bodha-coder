@@ -21,12 +21,11 @@ from app.services.file_reads import FieldReader, SentFile
 from app.services.held_files import holder_of, unless_held
 from app.services.note_files import DOCX_TYPE, PDF_TYPE, REQUEST_READING_SECONDS, NoteFile, read_note_file
 from app.services.note_source import layer_text_to_store
-from app.services.several_notes import reads_as_several
+from app.services.several_notes import refuse_several
 
 __all__ = ["HELD_ELSEWHERE", "NewDocument", "replace_document"]
 
 FIXED_DOCUMENT_STATUSES = ("exported", "reading", VOIDED)
-SEVERAL_FOR_ONE = "holds several notes; add it on Upload notes to split it"
 HELD_ELSEWHERE = "this PDF is already uploaded as another note"
 
 
@@ -49,8 +48,7 @@ async def replace_document(
     until = Deadline.after(REQUEST_READING_SECONDS)
     received = await read_note_file(document.name, document.data, until=until)
     sha256 = hashlib.sha256(received.pdf).hexdigest()
-    if await reads_as_several(db, fields, actor.own_practice, SentFile(document.name, sha256, received.pdf)):
-        raise Invalid(f"{document.name} {SEVERAL_FOR_ONE}")
+    await refuse_several(db, fields, actor.own_practice, SentFile(document.name, sha256, received.pdf))
     note = await _locked_note(db, actor, note_id)
     await _check_replaceable(db, note)
     text = await _document_text(document.name, received.pdf, until)

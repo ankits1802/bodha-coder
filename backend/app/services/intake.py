@@ -23,8 +23,9 @@ from app.services.file_reads import FieldReader, stored_answer
 from app.services.intake_arrivals import Arrivals, intake_batches, named_arrivals, readable_upload
 from app.services.intake_inbox import KEPT_SUFFIX, InboxGroup, move_out_of_inbox, sort_inbox
 from app.services.intake_settings import PROCESSED, REJECTED, IntakeConfig, inbox_prefix, intake_config
+from app.services.note_files import page_texts
 from app.services.payer_matching import PayerRef, confident_payer, payer_of, payer_refs
-from app.services.several_notes import holds_several
+from app.services.several_notes import settled_digests, waits_for_a_person
 from app.services.source_files import Arrival, hold_arrival
 from app.services.trial_limits import trial_has_room
 from app.services.upload_matching import named_codes_text
@@ -50,6 +51,7 @@ class IntakeRun:
     config: IntakeConfig
     stamp: Stamp
     payers: Sequence[PayerRef]
+    checked: bool
 
 
 async def poll_intake(
@@ -104,7 +106,7 @@ async def _poll_practice(
     counts: Counter[str] = Counter(rejected=len(found.rejects))
     for key, reason in found.rejects:
         await _reject(store, stamp, key, await store.get(key), reason)
-    run = IntakeRun(practice, config, stamp, payer_refs(practice))
+    run = IntakeRun(practice, config, stamp, payer_refs(practice), fields is not None)
     for group in found.groups:
         counts += await _ingest(db, store, run, group)
     detail = f"{counts['created']} notes, {counts['rejected']} files rejected"
@@ -121,7 +123,7 @@ async def _ingest(db: AsyncSession, store: ListingStore, run: IntakeRun, group: 
         for key in keys:
             sent = UploadFile(PurePosixPath(key).name, await store.get(key), None, None)
             file, problem = await readable_upload(sent)
-            if problem is None and await holds_several(db, run.practice.id, file_digest(file)):
+            if problem is None and await _waits(db, run, file):
                 counts += await _hold(db, store, run, key, file)
                 continue
             if problem is None:
@@ -132,6 +134,15 @@ async def _ingest(db: AsyncSession, store: ListingStore, run: IntakeRun, group: 
         if ready:
             counts += await _upload_group(db, store, run, group, ready, opened=opened)
     return counts
+
+
+async def _waits(db: AsyncSession, run: IntakeRun, file: UploadFile) -> bool:
+    if not run.checked:
+        return False
+    digest, texts = file_digest(file), await page_texts(file.data)
+    if await settled_digests(db, run.practice.id, {digest}):
+        return False
+    return waits_for_a_person(await stored_answer(db, run.practice.id, digest), texts)
 
 
 async def _hold(db: AsyncSession, store: ListingStore, run: IntakeRun, key: str, file: UploadFile) -> Counter[str]:

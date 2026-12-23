@@ -10,8 +10,10 @@ from typing import Literal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.gemini_failures import refusal_text
+from app.adapters.ocr import PageReader
 from app.ai.contracts import ModelClient, ModelReply, ModelRequest
-from app.ai.errors import ModelRefused, ModelRequestRejected, spent_replies
+from app.ai.errors import ModelRefused, ModelRequestRejected, ModelTooLong, spent_replies
 from app.ai.file_fields import (
     FILE_FIELDS_VERSION,
     FieldLists,
@@ -32,6 +34,7 @@ from app.services.practice_directory import practice_lists
 
 __all__ = [
     "ANSWERED",
+    "FILE_READ_REFUSED",
     "REFUSED",
     "UNREAD",
     "FieldReader",
@@ -39,6 +42,7 @@ __all__ = [
     "FileToRead",
     "ReadOutcome",
     "SentFile",
+    "kept_answers",
     "note_answer",
     "read_files",
     "read_unread",
@@ -52,6 +56,7 @@ ReadState = Literal["answered", "refused", "unread"]
 ANSWERED: ReadState = "answered"
 REFUSED: ReadState = "refused"
 UNREAD: ReadState = "unread"
+FILE_READ_REFUSED = "Gemini refused the request to read a file"
 ACCOUNT_REFUSALS = frozenset(
     {HTTPStatus.UNAUTHORIZED, HTTPStatus.PAYMENT_REQUIRED, HTTPStatus.FORBIDDEN, HTTPStatus.NOT_FOUND}
 )
@@ -64,6 +69,7 @@ class FieldReader:
     client: ModelClient
     prices: PriceBook
     model: str
+    pages: PageReader | None = None
 
 
 @dataclass(frozen=True)
@@ -160,12 +166,12 @@ async def read_unread(
 
 
 async def stored_answer(db: AsyncSession, practice_id: str, file_sha256: str) -> FileFieldsAnswer | None:
-    answers = await _kept_answers(db, practice_id, file_sha256)
+    answers = await kept_answers(db, practice_id, file_sha256)
     return next((answer for answer in answers if not answer.transcribed), answers[0] if answers else None)
 
 
 async def stated_answer(db: AsyncSession, practice_id: str, file_sha256: str) -> FileFieldsAnswer | None:
-    answers = await _kept_answers(db, practice_id, file_sha256)
+    answers = await kept_answers(db, practice_id, file_sha256)
     return next((answer for answer in answers if answer.transcribed), answers[0] if answers else None)
 
 
@@ -212,7 +218,7 @@ async def _read_note_text(
     return outcome.answer
 
 
-async def _kept_answers(db: AsyncSession, practice_id: str, file_sha256: str) -> list[FileFieldsAnswer]:
+async def kept_answers(db: AsyncSession, practice_id: str, file_sha256: str) -> list[FileFieldsAnswer]:
     rows = await db.scalars(
         select(FileRead.answer)
         .where(
@@ -266,7 +272,10 @@ async def _ask(reader: FieldReader, gate: _Gate, request: ModelRequest, text: Fi
 
 
 def _failed(error: Exception) -> _Asked:
-    logger.warning("a file's fields were not read (%s)", type(error).__name__)
+    if isinstance(error, ModelRequestRejected) and not isinstance(error, ModelTooLong):
+        logger.error("%s (%s)", FILE_READ_REFUSED, refusal_text(error))
+    else:
+        logger.warning("a file's fields were not read (%s)", type(error).__name__)
     return _Asked(None, spent_replies(error), _state_after(error))
 
 

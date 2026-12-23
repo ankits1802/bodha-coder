@@ -18,6 +18,7 @@ from app.services.intake_inbox import arrival_keys, arrival_name, is_arrival_nam
 from app.services.intake_settings import IntakeConfig
 from app.services.note_files import NOTE_SUFFIXES, page_texts
 from app.services.practice_directory import practice_lists
+from app.services.scanned_text import PageScanner, page_scanner, with_scanned_text
 from app.services.uploads import UploadFile, file_digest, file_problem, received_file
 
 __all__ = ["INTAKE_BATCH", "Arrivals", "intake_batches", "named_arrivals", "readable_upload"]
@@ -87,7 +88,8 @@ async def _unread(
 ) -> tuple[frozenset[str], bool]:
     if reading is None:
         return frozenset(), True
-    wanted = [(item.key, found) for item in placed if (found := await _file_to_read(item)) is not None]
+    scanner = page_scanner(reading.fields.pages)
+    wanted = [(item.key, found) for item in placed if (found := await _file_to_read(item, scanner)) is not None]
     if not wanted:
         return frozenset(), True
     sent = [found for _, found in wanted]
@@ -97,14 +99,15 @@ async def _unread(
     return unread, len(unread) < len(wanted)
 
 
-async def _file_to_read(item: _Arrival) -> FileToRead | None:
+async def _file_to_read(item: _Arrival, scanner: PageScanner | None) -> FileToRead | None:
     name = PurePosixPath(item.key).name
     if not name.lower().endswith(NOTE_SUFFIXES):
         return None
     file, problem = await readable_upload(UploadFile(name, item.data, None, None))
     if problem is not None:
         return None
-    return FileToRead(name, file_digest(file), await page_texts(file.data))
+    pages = await with_scanned_text(file.data, await page_texts(file.data), scanner)
+    return FileToRead(name, file_digest(file), pages)
 
 
 async def _rename(store: ListingStore, inbox: str, item: _Arrival) -> str:

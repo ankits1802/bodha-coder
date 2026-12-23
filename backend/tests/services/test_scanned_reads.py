@@ -3,9 +3,10 @@ from __future__ import annotations
 from dataclasses import replace
 
 from app.adapters.fake_ocr import FakePageReader
+from app.adapters.ocr import OcrUnavailable, PageLines
 from app.ai.contracts import PdfLayer, ReviewInputs
 from app.ai.review import review_note
-from app.services.scanned_reads import reading_scans
+from app.services.scanned_reads import read_every_page, reading_scans
 from tests.ai.answers import NOTE, as_text, full_answer, review_inputs
 from tests.fakes import NOTE_TEXT, FakeModelClient
 from tests.scans import SCAN_LINES, scanned_pdf
@@ -56,3 +57,21 @@ async def test_pages_the_page_reader_finds_no_words_on_are_still_transcribed_by_
 
     assert [call.requested_parts() == {"extracted_text"} for call in client.calls] == [True, False]
     assert report.extracted_text == f"{NOTE}\nSeen today."
+
+
+class BusyOncePageReader(FakePageReader):
+    busy = True
+
+    async def read_page(self, page_pdf: bytes) -> PageLines:
+        if self.busy:
+            self.busy = False
+            raise OcrUnavailable("page reading is busy")
+        return await super().read_page(page_pdf)
+
+
+async def test_the_pages_left_when_page_reading_was_busy_are_read_in_the_next_round():
+    pdf = scanned_pdf([None] * 6)
+
+    read = await read_every_page(pdf, (1, 2, 3, 4, 5, 6), BusyOncePageReader(SCAN_LINES), seconds=60, wait=0)
+
+    assert read == dict.fromkeys(range(1, 7), PAGE_WORDS)

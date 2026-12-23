@@ -43,7 +43,7 @@ from app.services.file_reads import FieldReader, SentFile
 from app.services.held_files import holder_of
 from app.services.intake_inbox import arrival_name
 from app.services.note_files import NoteFile, read_note_file
-from app.services.several_notes import reads_as_several
+from app.services.several_notes import waits_to_be_split
 from app.services.source_files import Arrival, hold_arrival
 from app.services.upload_matching import ProviderRef
 from app.services.uploads import (
@@ -263,7 +263,7 @@ async def _stage(shelf: Shelf, placed: Placed) -> tuple[str, str | None]:
 
 async def _held_to_split(shelf: Shelf, file: UploadFile, sha256: str) -> bool:
     sent = SentFile(NOTE_NAME, sha256, file.data)
-    if not await reads_as_several(shelf.db, shelf.fields, shelf.practice, sent):
+    if not await waits_to_be_split(shelf.db, shelf.fields, shelf.practice, sent):
         return False
     word = file.original is not None
     arrival = Arrival(shelf.practice, EHR_CHANNEL, file.name, file.data, FHIR_ACTOR, word=word)

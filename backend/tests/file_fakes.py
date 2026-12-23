@@ -29,7 +29,7 @@ class FakeFileModel:
         answer = self.answers.get(file["fileName"], {})
         if isinstance(answer, Exception):
             raise answer
-        text = answer if isinstance(answer, str) else json.dumps(answer)
+        text = answer if isinstance(answer, str) else json.dumps({"notes": "one", **answer})
         return ModelReply(text=text, model=self.model, input_tokens=3000, output_tokens=300)
 
     async def aclose(self) -> None:

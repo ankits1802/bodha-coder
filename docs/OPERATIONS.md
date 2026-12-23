@@ -196,6 +196,11 @@ The limits ([0124](decisions/0124-reading-reliability.md)):
 
 ## Gemini refuses the answer format
 
+The same alarm counts `Gemini refused the request to read a file (HTTP 400 …)` (logger `bodha.file_reads`, error): the
+read of an uploaded or arriving file's fields is not sent again without its schema, so the file went on unread. A file
+of more than one page that came by email, folder or EHR then waits in Files to split. A fault in the request is fixed by
+a release; a 401, 402, 403 or 404 is the Gemini account or key.
+
 Symptoms: the `bodha-staging-schema-fallback` alarm emails the alerts topic (metric `BodhaCoder/SchemaFallbacks`,
 counted from the api, worker and reader log groups), and those logs show
 `Gemini schema-constrained call failed (HTTP 400 INVALID_ARGUMENT: <Gemini's message>); retrying once without the

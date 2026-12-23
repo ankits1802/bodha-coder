@@ -28,7 +28,7 @@ from app.services.payer_matching import PayerRef, confident_payer, payer_of, pay
 from app.services.practice_directory import active_places, active_providers, field_lists
 from app.services.quoted_names import only_named
 from app.services.scanned_text import PageScanner, page_scanner, with_scanned_text
-from app.services.several_notes import names_several
+from app.services.several_notes import waits_for_a_person
 from app.services.source_files import Arrival, hold_arrival
 from app.services.upload_matching import CHECK_BELOW, FileMatch, ProviderRef, match_file, named_codes_text
 from app.services.uploads import (
@@ -113,6 +113,7 @@ class Directory:
     config: IntakeConfig
     today: date
     payers: Sequence[PayerRef]
+    checked: bool = True
 
 
 async def deliver_attachments(
@@ -127,7 +128,7 @@ async def deliver_attachments(
     last_try: bool = True,
 ) -> Delivered:
     providers, places, payers = await active_providers(db, practice.id), await active_places(db), payer_refs(practice)
-    directory = Directory(providers, places, intake_config(practice), today, payers)
+    directory = Directory(providers, places, intake_config(practice), today, payers, fields is not None)
     scanner = page_scanner(reader)
     received = [await _received(attachment, scanner) for attachment in attachments]
     readable = [item for item in received if item.reason is None]
@@ -214,9 +215,10 @@ def _placed(item: ReceivedFile, read: ReadOutcome | None, directory: Directory) 
     if item.reason is not None:
         return PlacedFile(item.file, None, item.reason)
     if read is None or read.state != ANSWERED:
-        return PlacedFile(item.file, None, UNREAD_REASON)
+        waits = directory.checked and waits_for_a_person(None, item.pages)
+        return PlacedFile(item.file, None, None if waits else UNREAD_REASON, several=waits)
     answer = only_named(read.answer, directory.providers, directory.places, directory.payers)
-    if names_several(answer, item.pages):
+    if waits_for_a_person(answer, item.pages):
         return PlacedFile(item.file, None, None, several=True)
     match = match_file(answer, directory.providers, directory.places, today=directory.today)
     plan, reason = plan_for(match, directory.config)

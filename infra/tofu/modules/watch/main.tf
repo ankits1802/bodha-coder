@@ -40,6 +40,7 @@ locals {
   target_groups          = { api = var.load_balancer.api, web = var.load_balancer.web }
   model_callers          = ["api", "worker", "reader"]
   schema_fallback        = "Gemini schema-constrained call failed"
+  file_read_refused      = "Gemini refused the request to read a file"
   schema_fallback_metric = "SchemaFallbacks"
 }
 
@@ -146,7 +147,7 @@ resource "aws_cloudwatch_log_metric_filter" "schema_fallback" {
   for_each       = toset(local.model_callers)
   name           = "${var.name}-${each.key}-schema-fallback"
   log_group_name = var.log_groups[each.key]
-  pattern        = "{ $.message = \"${local.schema_fallback}*\" }"
+  pattern        = "{ ($.message = \"${local.schema_fallback}*\") || ($.message = \"${local.file_read_refused}*\") }"
 
   metric_transformation {
     name          = local.schema_fallback_metric
@@ -158,7 +159,7 @@ resource "aws_cloudwatch_log_metric_filter" "schema_fallback" {
 
 resource "aws_cloudwatch_metric_alarm" "schema_fallback" {
   alarm_name          = "${var.name}-schema-fallback"
-  alarm_description   = "Gemini refused a schema-constrained call and Bodha sent it again without the schema"
+  alarm_description   = "Gemini refused a request: a read was sent again without the schema, or a file was not read"
   namespace           = "BodhaCoder"
   metric_name         = local.schema_fallback_metric
   statistic           = "Sum"
