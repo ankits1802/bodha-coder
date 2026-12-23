@@ -8,6 +8,7 @@ from app.core.deps import (
     PracticeAccess,
     active_membership,
     ensure_practice_open,
+    passed_two_step,
 )
 from app.core.errors import Forbidden, Unauthorized
 from app.models import HQ_REALM, Practice, User, utcnow
@@ -34,7 +35,7 @@ async def switch_practice(
         raise Unauthorized(SIGN_IN_AGAIN)
     standing = await _standing_in(db, user, practice_id)
     await ensure_in_reach(db, user, session.sso_connection_id, practice_id)
-    if not (user.mfa_enabled or session.idp_two_step) and await two_step_required(db, user, standing):
+    if not passed_two_step(user, session) and (user.mfa_enabled or await two_step_required(db, user, standing)):
         return two_step_challenge(user, SWITCH_METHOD, standing, connection_id=session.sso_connection_id)
     rotated = rotate(session, refresh, now)
     session.practice_id = practice_id

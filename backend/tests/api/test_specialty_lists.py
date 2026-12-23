@@ -12,6 +12,7 @@ from app.models import SpecialtyList
 from app.models.quality import AuditProjectRule
 from app.services.specialty_rules import review_rules
 from tests.api.audit_helpers import project_id
+from tests.api.membership_helpers import access_log
 from tests.api.rule_helpers import ROS_QUESTION, asked, practice_drafted, rules_path
 from tests.builders import practice_with_member, practice_with_provider, sign_in
 
@@ -144,6 +145,11 @@ async def test_an_edited_list_changes_open_audits_and_restoring_it_brings_the_pr
     async with SessionFactory() as db:
         kept_rows = await db.scalars(select(SpecialtyList.restored).order_by(SpecialtyList.revision))
         assert kept_rows.all() == [False, True]
+    logged = [(entry["action"], entry["detail"]) for entry in await access_log(harness, practice.admin)]
+    assert [entry for entry in logged if entry[0].startswith("specialty list ")] == [
+        ("specialty list restored", INTERNAL),
+        ("specialty list saved", INTERNAL),
+    ]
 
 
 async def test_one_providers_own_list_wins_over_the_practices(harness):

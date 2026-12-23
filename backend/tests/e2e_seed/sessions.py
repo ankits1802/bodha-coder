@@ -25,7 +25,14 @@ async def open_sessions(people: list[tuple[str, str | None]]) -> list[str]:
         for user_id, practice_id in people:
             user = await db.get_one(User, user_id)
             standing = await practice_access(db, user, practice_id)
-            opened = await start_session(db, user, standing, method=SWEEP_METHOD, client=Client(None, None))
+            opened = await start_session(
+                db,
+                user,
+                standing,
+                method=SWEEP_METHOD,
+                client=Client(None, None),
+                two_step_passed=user.mfa_enabled,
+            )
             tokens.append(opened.refresh)
     return tokens
 

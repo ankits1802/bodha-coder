@@ -6,6 +6,7 @@ from sqlalchemy import select
 from app.ai.contracts import ModelReply
 from app.core.db import SessionFactory
 from app.models import Note, SourceRead
+from tests.api.membership_helpers import access_log
 from tests.builders import invite_member, practice_with_provider, sign_in
 from tests.sources import (
     ANA,
@@ -227,3 +228,18 @@ async def test_a_file_whose_notes_could_not_be_found_waits_for_a_person_and_its_
         [read] = (await db.scalars(select(SourceRead).where(SourceRead.source_id == source["id"]))).all()
     assert (read.status, read.input_tokens, read.output_tokens) == ("failed", 20, 10)
     assert (await split(harness, practice.admin, source, [[2, 3], [4]])).status_code == 200
+
+
+async def test_opening_and_listing_files_to_split_are_in_the_access_log(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    held = await hold(harness, practice.admin)
+    source_id = held.json()["id"]
+    await detail(harness, practice.admin, source_id)
+    assert await split_next(harness, icd_catalog) is True
+
+    await detail(harness, practice.admin, source_id)
+    assert (await harness.client.get("/api/sources", headers=practice.admin)).status_code == 200
+
+    entries = [(entry["action"], entry["detail"]) for entry in await access_log(harness, practice.admin)]
+    assert entries.count(("opened a file to split", f"file {source_id}")) == 1
+    assert entries.count(("listed files to split", f"1 file: {source_id}")) == 1

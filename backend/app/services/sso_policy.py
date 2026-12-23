@@ -124,14 +124,14 @@ async def signs_in_with_sso(db: AsyncSession, user: User, *, practice_id: str | 
     route = await route_for_email(db, user.email)
     if route is None or not route.covers(user):
         return False
-    return practice_id in await opened_by(db, route.connection) or not await works_elsewhere(db, user, route)
+    return practice_id in await opened_by(db, route.connection) or not await works_elsewhere(db, user, route.connection)
 
 
-async def works_elsewhere(db: AsyncSession, user: User, route: SsoRoute) -> bool:
+async def works_elsewhere(db: AsyncSession, user: User, connection: SsoConnection) -> bool:
     in_practice = exists().where(
         PracticeMembership.user_id == user.id,
         PracticeMembership.ended_at.is_(None),
-        PracticeMembership.practice_id.not_in(await opened_by(db, route.connection)),
+        PracticeMembership.practice_id.not_in(await opened_by(db, connection)),
         PracticeMembership.practice_id == Practice.id,
         Practice.status.in_(ACTIVE_PRACTICE_STATUSES),
     )
@@ -139,7 +139,7 @@ async def works_elsewhere(db: AsyncSession, user: User, route: SsoRoute) -> bool
         OrganizationMembership.user_id == user.id,
         OrganizationMembership.role == ORGANIZATION_ADMIN,
         OrganizationMembership.ended_at.is_(None),
-        OrganizationMembership.organization_id.is_distinct_from(route.connection.organization_id),
+        OrganizationMembership.organization_id.is_distinct_from(connection.organization_id),
         OrganizationMembership.organization_id == Organization.id,
         Organization.status == ACTIVE_ORGANIZATION,
     )
@@ -154,7 +154,11 @@ async def ensure_password_allowed(db: AsyncSession, email: str, user: User | Non
     if user is not None and user.realm != PRACTICE_REALM:
         return None
     route = await route_for_email(db, email)
-    if route is not None and route.covers(user) and (user is None or not await works_elsewhere(db, user, route)):
+    if (
+        route is not None
+        and route.covers(user)
+        and (user is None or not await works_elsewhere(db, user, route.connection))
+    ):
         raise SsoRequired()
     return route
 
@@ -168,7 +172,7 @@ async def ensure_service_allowed(db: AsyncSession, email: str, user: User | None
     route = await route_for_email(db, email)
     if route is None or not route.required:
         return
-    if user is None or route.keeps_password(user) or not await works_elsewhere(db, user, route):
+    if user is None or route.keeps_password(user) or not await works_elsewhere(db, user, route.connection):
         raise SsoRequired()
 
 

@@ -39,12 +39,12 @@ async def hold(
 async def listed(
     db: Db, actor: Uploader, project_id: Annotated[str | None, Query(max_length=36)] = None
 ) -> list[dict[str, Any]]:
-    return await source_views.source_rows(db, actor, project_id=project_id)
+    return await source_views.listed_sources(db, actor, project_id=project_id)
 
 
 @router.get("/{source_id}", response_model=SourceDetail)
 async def detail(source_id: str, db: Db, actor: Uploader) -> dict[str, Any]:
-    return await source_views.source_detail(db, actor, source_id)
+    return await source_views.opened_source(db, actor, source_id)
 
 
 @router.get("/{source_id}/document", **file_download(PDF_TYPE))

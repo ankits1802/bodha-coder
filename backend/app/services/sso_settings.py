@@ -38,7 +38,7 @@ from app.services.memberships import ACTIVE, active_members
 from app.services.organizations import organization_admins
 from app.services.rate_limits import SSO_METADATA_PER_OWNER, hit
 from app.services.sso_policy import current_version, owner_practice_ids, service_provider
-from app.services.sso_sessions import end_covered_sessions
+from app.services.sso_sessions import end_covered_sessions, end_dropped_break_glass
 
 __all__ = [
     "CHANGED_ACTION",
@@ -142,6 +142,8 @@ async def save_sso(db: AsyncSession, actor: Actor, scope: ClaimScope, values: Ss
     await _record_change(db, actor, scope, _summary(number, columns))
     newly = _newly_required(previous, columns)
     await end_covered_sessions(db, actor, scope, newly, kept=columns["break_glass"])
+    dropped = set(previous.break_glass if previous is not None else ()) - set(columns["break_glass"])
+    await end_dropped_break_glass(db, actor, scope, dropped)
     await db.commit()
     return await sso_view(db, scope)
 

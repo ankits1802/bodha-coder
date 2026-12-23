@@ -29,8 +29,10 @@ from app.services.claimed_jobs import (
     job_still_claimed,
     recover_stale_jobs,
 )
-from app.services.scanned_reads import read_pages
+from app.services.scanned_reads import read_every_page
 from app.services.source_notices import tell_of_arrival
+from app.services.spend_taken_back import add_spend_taken_back
+from app.services.trial_limits import scanned_page_cap
 
 __all__ = [
     "claim_source_read",
@@ -56,15 +58,17 @@ async def run_source_read(db: AsyncSession, read: SourceRead, deps: AnalysisDeps
     claimed_at = read.started_at
     source = await db.get_one(SourceFile, read.source_id, populate_existing=True)
     state, key = source.state, source_file_key(source.practice_id, source.id)
+    scan_cap = await scanned_page_cap(db, source.practice_id)
     await db.commit()
     if state != "reading":
         read.status, read.finished_at, read.error = FAILED, utcnow(), FILE_GONE
         await db.commit()
         return
-    found = await _read_windows(deps, await deps.store.get(key))
+    found = await _read_windows(deps, await deps.store.get(key), scan_cap)
     if not await job_still_claimed(db, SourceRead, read.id, claimed_at):
-        await db.rollback()
+        await add_spend_taken_back(db, SourceRead, read.id, replies=_replies(found), prices=deps.prices)
         return
+    await db.refresh(read)
     _keep_answer(read, found, deps.prices)
     source = await db.get_one(SourceFile, read.source_id, with_for_update=True, populate_existing=True)
     if source.state == "reading":
@@ -73,8 +77,8 @@ async def run_source_read(db: AsyncSession, read: SourceRead, deps: AnalysisDeps
     await db.commit()
 
 
-async def _read_windows(deps: AnalysisDeps, pdf: bytes) -> list[WindowReading]:
-    texts = await _page_texts(deps, pdf)
+async def _read_windows(deps: AnalysisDeps, pdf: bytes, scan_cap: int | None) -> list[WindowReading]:
+    texts = await _page_texts(deps, pdf, scan_cap)
     slots = asyncio.Semaphore(WINDOWS_AT_ONCE)
 
     async def read(pages: range) -> WindowReading:
@@ -85,9 +89,9 @@ async def _read_windows(deps: AnalysisDeps, pdf: bytes) -> list[WindowReading]:
     return await all_or_none([read(pages) for pages in windows(len(texts))])
 
 
-async def _page_texts(deps: AnalysisDeps, pdf: bytes) -> list[str]:
+async def _page_texts(deps: AnalysisDeps, pdf: bytes, scan_cap: int | None) -> list[str]:
     layer = await documents.pdf_layer(pdf)
-    words = await read_pages(pdf, layer.scanned, deps.pages, seconds=OCR_SECONDS) if deps.pages else {}
+    words = await read_every_page(pdf, layer.scanned[:scan_cap], deps.pages, seconds=OCR_SECONDS) if deps.pages else {}
     return [with_words(text, words.get(number, "")) for number, text in enumerate(layer.pages, start=1)]
 
 
@@ -99,11 +103,14 @@ async def _shown_pages(pdf: bytes, pages: range) -> bytes | None:
 
 
 def _keep_answer(read: SourceRead, found: Sequence[WindowReading], prices: PriceBook) -> None:
-    replies: tuple[ModelReply, ...] = tuple(chain.from_iterable(window.replies for window in found))
     read.answer = {"windows": [[page.model_dump() for page in window.pages] for window in found]}
     read.prompt_version, read.error = BOUNDARIES_VERSION, None
     read.status, read.finished_at = ANSWERED, utcnow()
-    add_job_spend(read, replies, prices)
+    add_job_spend(read, _replies(found), prices)
+
+
+def _replies(found: Sequence[WindowReading]) -> tuple[ModelReply, ...]:
+    return tuple(chain.from_iterable(window.replies for window in found))
 
 
 async def latest_readings(db: AsyncSession, source_id: str) -> list[list[PageAnswer]]:

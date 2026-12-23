@@ -40,9 +40,11 @@ async def mfa_setup(body: MfaStartBody, db: Db, site: CurrentSite) -> dict[str, 
 
 
 @router.post("/mfa/verify", response_model=SignedIn)
-async def mfa_verify(body: MfaBody, request: Request, response: Response, db: Db, site: CurrentSite) -> dict[str, Any]:
+async def mfa_verify(
+    body: MfaBody, request: Request, response: Response, db: Db, mail: Mail, *, site: CurrentSite
+) -> dict[str, Any]:
     client = client_of(request)
-    tokens = await two_step_sign_in.mfa_verify(db, body.mfa_token, body.code, realms=site.realms, client=client)
+    tokens = await two_step_sign_in.mfa_verify(db, mail, body.mfa_token, body.code, realms=site.realms, client=client)
     return await signed_in_body(db, response, tokens)
 
 

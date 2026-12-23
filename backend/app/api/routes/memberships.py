@@ -64,9 +64,11 @@ async def accept(
 
 @router.post("/invitations/{practice_id}/decline", status_code=204)
 async def decline(practice_id: str, db: Db, actor: Me) -> None:
+    await practice_switch.ensure_in_reach(db, actor.user, actor.sso_connection_id, practice_id)
     await memberships.decline_invitation(db, actor.user, practice_id)
 
 
 @router.post("/practices/{practice_id}/leave", status_code=204)
 async def leave(practice_id: str, db: Db, actor: Me, authorizer: DriveAuth) -> None:
+    await practice_switch.ensure_in_reach(db, actor.user, actor.sso_connection_id, practice_id)
     await memberships.leave_practice(db, authorizer, actor.user, practice_id, client=actor.client)

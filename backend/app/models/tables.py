@@ -144,6 +144,7 @@ class Session(IdMixin, Base):
     ip: Mapped[str | None] = mapped_column(String(64))
     idp_two_step: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     sso_connection_id: Mapped[str | None] = mapped_column(String(36))
+    two_step_passed: Mapped[bool | None] = mapped_column(Boolean)
 
 
 class PlaceOfService(Base):

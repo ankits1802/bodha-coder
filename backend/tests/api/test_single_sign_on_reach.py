@@ -1,5 +1,9 @@
 from urllib.parse import parse_qs, urlsplit
 
+from sqlalchemy import update
+
+from app.core.db import SessionFactory
+from app.models import Session
 from app.services import sso_settings
 from tests.api.membership_helpers import (
     REFRESH,
@@ -185,3 +189,80 @@ async def test_single_sign_on_takes_only_domains_verified_by_dns(harness, idp, m
 
     assert refused.status_code == 422
     assert "DNS record" in refused.json()["message"]
+
+
+async def test_a_single_sign_on_session_does_not_leave_or_decline_a_practice_outside_it(harness, idp):
+    both = await two_practices(harness)
+    setup = await sso_ready(harness, both.lakeside, idp)
+    sam = await _through_sso(harness, setup.connection_id, idp)
+
+    left = await harness.client.post(f"/api/auth/practices/{both.riverbend.id}/leave", headers=sam.headers)
+    declined = await harness.client.post(f"/api/auth/invitations/{both.riverbend.id}/decline", headers=sam.headers)
+    own = await harness.client.post(f"/api/auth/practices/{both.lakeside.id}/leave", headers=sam.headers)
+
+    assert [answer.status_code for answer in (left, declined, own)] == [403, 403, 204]
+    assert left.json()["error"] == declined.json()["error"] == "own_sign_in_required"
+    assert (await membership_of(both.sam_id, both.riverbend.id)).ended_at is None
+
+
+async def test_a_single_sign_on_session_lists_and_signs_out_only_the_devices_in_its_owners_practices(harness, idp):
+    both = await two_practices(harness)
+    setup = await sso_ready(harness, both.lakeside, idp)
+    assert (await switch(harness, await signed_in(harness, SAM), both.riverbend.id)).status_code == 200
+    await signed_in(harness, SAM)
+    async with SessionFactory() as db:
+        lakeside = await db.scalar(
+            update(Session)
+            .where(Session.id == (await sessions_of(both.sam_id))[-1].id)
+            .values(practice_id=both.lakeside.id)
+            .returning(Session.id)
+        )
+        await db.commit()
+    [riverbend] = [row.id for row in await sessions_of(both.sam_id) if row.practice_id == both.riverbend.id]
+    sam = await _through_sso(harness, setup.connection_id, idp)
+
+    listed = (await harness.client.get("/api/auth/sessions", headers=sam.headers)).json()
+    refused = await harness.client.delete(f"/api/auth/sessions/{riverbend}", headers=sam.headers)
+    others = await harness.client.post("/api/auth/sessions/end-others", headers=sam.headers)
+
+    assert lakeside in {device["id"] for device in listed}
+    assert riverbend not in {device["id"] for device in listed}
+    assert (refused.status_code, refused.json()["error"], others.status_code) == (403, "own_sign_in_required", 204)
+    left = {row.id for row in await sessions_of(both.sam_id) if row.revoked_at is None}
+    current = next(device["id"] for device in listed if device["current"])
+    assert left == {riverbend, current}
+
+
+async def _setup_token(harness, connection_id: str, idp) -> str:
+    back = await sso_round_trip(harness, connection_id, idp, **SAM_FACTS)
+    fragment = parse_qs(urlsplit(back.headers["location"]).fragment)
+    assert fragment["setup"] == ["1"]
+    return fragment["mfa"][0]
+
+
+async def test_someone_who_also_works_elsewhere_sets_up_two_step_from_their_own_sign_in(harness, idp):
+    both = await two_practices(harness, riverbend_role="compliance")
+    setup = await sso_ready(harness, both.riverbend, idp)
+    await _require(harness, both.riverbend, idp, setup.claim_id)
+    token = await _setup_token(harness, setup.connection_id, idp)
+
+    refused = await harness.client.post("/api/auth/mfa/setup", json={"mfa_token": token})
+    unverified = await harness.client.post("/api/auth/mfa/verify", json={"mfa_token": token, "code": "000000"})
+    own = await signed_in(harness, SAM, secrets := {})
+    back = await sso_round_trip(harness, setup.connection_id, idp, **SAM_FACTS)
+
+    assert [(answer.status_code, answer.json()["error"]) for answer in (refused, unverified)] == [
+        (403, "own_sign_in_required")
+    ] * 2
+    assert SAM in secrets
+    assert await _practice_id(harness, own.headers) == both.lakeside.id
+    assert parse_qs(urlsplit(back.headers["location"]).fragment)["setup"] == ["0"]
+
+
+async def test_someone_who_works_only_at_the_owner_sets_up_two_step_after_single_sign_on(harness, idp):
+    practice = await practice_with_provider(harness)
+    await invite_member(harness, practice, name="Sam Patel", email=SAM, role="compliance")
+    setup = await sso_ready(harness, practice, idp)
+    token = await _setup_token(harness, setup.connection_id, idp)
+
+    assert (await harness.client.post("/api/auth/mfa/setup", json={"mfa_token": token})).status_code == 200

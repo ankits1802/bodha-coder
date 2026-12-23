@@ -18,9 +18,11 @@ from app.models import (
     OrganizationMembership,
     Practice,
     Subscription,
+    User,
     utcnow,
 )
 from app.services.audit_log import record_activity
+from app.services.memberships import active_members
 from app.services.organization_access import PRACTICE_LEFT, record_practice_left
 from app.services.organization_billing import (
     ORGANIZATION_ZONE,
@@ -34,6 +36,7 @@ from app.services.organizations import LIVE_ADMIN, organization_admins, practice
 from app.services.plan_limits import combined_provider_count, organization_subscription
 from app.services.plans import PLAN_KEYS, TRIAL, plan_terms, renewal_words
 from app.services.retention import purge_after
+from app.services.sso_sessions import end_outside_sign_ins
 from app.services.worklists import count_of
 
 __all__ = [
@@ -218,6 +221,9 @@ async def attach_practice(db: AsyncSession, actor: Actor, organization_id: str, 
     if practice.organization_id is not None:
         raise Conflict(ELSEWHERE)
     practice.organization_id = organization.id
+    await db.flush()
+    people = (await db.scalars(active_members(practice.id, User))).all()
+    await end_outside_sign_ins(db, actor, people, practice.id)
     detail = f"{practice.name} into {organization.name}"
     record_activity(db, actor, "practice joined organization", practice_id=practice.id, detail=detail)
     await db.commit()

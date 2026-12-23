@@ -14,7 +14,7 @@ from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
 from app.models import Provider, SpecialtyList, new_id, utcnow
 from app.models.quality import RULE_SOURCE_LENGTH
-from app.services.audit_log import record_activity
+from app.services.audit_log import record_access, record_activity
 from app.services.preset_copies import sync_presets
 from app.services.rule_copies import hold_practice_rules_lock
 from app.services.specialty_rules import EDITED, latest_list, lists_on, rules_of_specialty, shipped_rules
@@ -120,7 +120,9 @@ async def _keep(db: AsyncSession, actor: Actor, key: str, row: SpecialtyList, *,
     touched = [provider.id for provider in held if row.provider_id in (None, provider.id)]
     await sync_presets(db, actor.practice_id, touched, actor.user.id)
     detail = f"{key}: provider {row.provider_id}" if row.provider_id else key
-    record_activity(db, actor, RESTORED if row.restored else SAVED, practice_id=actor.practice_id, detail=detail)
+    action = RESTORED if row.restored else SAVED
+    record_activity(db, actor, action, practice_id=actor.practice_id, detail=detail)
+    record_access(db, actor, action, detail=detail)
     await db.commit()
 
 

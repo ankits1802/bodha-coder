@@ -16,6 +16,7 @@ from app.core.deps import (
     SIGNED_IN_CLAIM,
     Client,
     PracticeAccess,
+    passed_two_step,
     practice_access,
 )
 from app.core.errors import AppError, Forbidden, Invalid, OwnSignInRequired, Unauthorized
@@ -36,7 +37,7 @@ from app.services.rate_limits import LOGIN_PER_EMAIL, LOGIN_PER_IP, forgive, hit
 from app.services.refresh_tokens import known_session, past_practice_limit, rotate, usable_session
 from app.services.sign_in_reach import reach_of
 from app.services.sso_policy import SsoRequired, SsoRoute, ensure_password_allowed
-from app.services.two_step import two_step_required
+from app.services.two_step import single_sign_on_needs_two_step, two_step_required
 from app.services.user_sessions import end_all_sessions
 
 MFA_TOKEN_MINUTES = 5
@@ -137,7 +138,11 @@ async def sign_in_user(
     connection_id: str | None = None,
 ) -> Tokens | MfaChallenge:
     standing = await standing_for(db, user, practice_id, connection_id=connection_id)
-    if user.mfa_enabled or await two_step_required(db, user, standing):
+    if (
+        user.mfa_enabled
+        or await two_step_required(db, user, standing)
+        or (connection_id is None and await single_sign_on_needs_two_step(db, user))
+    ):
         return two_step_challenge(user, method, standing, connection_id=connection_id)
     return await start_session(db, user, standing, method=method, client=client, connection_id=connection_id)
 
@@ -176,6 +181,7 @@ async def start_session(
     client: Client,
     connection_id: str | None = None,
     idp_two_step: bool = False,
+    two_step_passed: bool = False,
 ) -> Tokens:
     refresh = random_token()
     settings = get_settings()
@@ -190,6 +196,7 @@ async def start_session(
             ip=client.ip,
             user_agent=(client.agent or "")[:AGENT_LENGTH] or None,
             idp_two_step=idp_two_step,
+            two_step_passed=two_step_passed,
             sso_connection_id=connection_id,
         )
     )
@@ -232,7 +239,7 @@ async def refresh_session(db: AsyncSession, refresh: str, realms: tuple[str, ...
         session.revoked_at = now
         await db.commit()
         raise Unauthorized(SIGNED_OUT_IDLE)
-    if not (user.mfa_enabled or session.idp_two_step) and await two_step_required(db, user, standing):
+    if not passed_two_step(user, session) and (user.mfa_enabled or await two_step_required(db, user, standing)):
         raise Unauthorized(SIGN_IN_AGAIN)
     rotated = rotate(session, refresh, now)
     session.practice_id = standing.practice_id

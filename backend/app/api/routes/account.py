@@ -11,7 +11,7 @@ from app.api.responses.base import ExactRoute
 from app.api.wiring import RefreshCookie
 from app.core.deps import Actor, Db, require, session_actor
 from app.core.roles import NOTE_READERS
-from app.services import appearance, digests, recovery_codes, request_updates, user_sessions
+from app.services import appearance, digests, recovery_codes, request_updates, sso_sessions
 
 router = APIRouter(prefix="/auth", tags=["account"], route_class=ExactRoute)
 Me = Annotated[Actor, Depends(session_actor)]
@@ -29,18 +29,18 @@ async def sessions(db: Db, actor: Me, refresh_token: RefreshCookie = None) -> li
             "user_agent": device.session.user_agent,
             "current": device.current,
         }
-        for device in await user_sessions.signed_in_devices(db, actor.user, refresh_token)
+        for device in await sso_sessions.devices_in_reach(db, actor, refresh_token)
     ]
 
 
 @router.delete("/sessions/{session_id}", status_code=204)
 async def end_session(session_id: str, db: Db, actor: Me) -> None:
-    await user_sessions.end_device_session(db, actor.user, session_id, client=actor.client)
+    await sso_sessions.end_device_in_reach(db, actor, session_id)
 
 
 @router.post("/sessions/end-others", status_code=204)
 async def end_others(db: Db, actor: Me, refresh_token: RefreshCookie = None) -> None:
-    await user_sessions.end_other_sessions(db, actor.user, refresh_token, client=actor.client)
+    await sso_sessions.end_others_in_reach(db, actor, refresh_token)
 
 
 @router.get("/recovery-codes", response_model=RecoveryCodeStatus)

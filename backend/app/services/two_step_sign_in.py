@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import logging
 import secrets
 from dataclasses import dataclass, replace
 
@@ -8,10 +9,11 @@ import qrcode
 import qrcode.image.svg
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.messenger import Messenger
 from app.core.deps import PRACTICE_CLAIM, Client, PracticeAccess
-from app.core.errors import Invalid, Unauthorized
+from app.core.errors import AppError, Invalid, OwnSignInRequired, Unauthorized
 from app.core.security import TokenError, issue_token, mfa_setup_secret, mfa_uri, read_token
-from app.models import User
+from app.models import SsoConnection, User
 from app.services.auth import (
     CONNECTION_CLAIM,
     MFA_SETUP_MINUTES,
@@ -27,6 +29,7 @@ from app.services.auth import (
 from app.services.auth_events import AuthEventFacts, record_auth_event
 from app.services.rate_limits import MFA_PER_USER, hit
 from app.services.recovery_codes import replace_recovery_codes, use_recovery_code
+from app.services.sso_policy import works_elsewhere
 from app.services.two_step import accept_code, enrol_secret, replace_secret
 from app.services.user_sessions import end_all_sessions
 
@@ -42,8 +45,14 @@ TWO_STEP_CODE = "two-step code"
 RECOVERY_CODE = "recovery code"
 NEW_PHONE = "on a new phone"
 NEW_PHONE_CLAIM = "new_phone"
+SET_UP_YOURSELF = (
+    "you also work outside this single sign-on; sign in with your password or Google, Microsoft or Yahoo to set up "
+    "two-step verification, then use single sign-on again"
+)
 WRONG_CODE = "that code is not correct"
 WRONG_RECOVERY_CODE = "that recovery code is not correct"
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -86,7 +95,16 @@ async def _session_for(db: AsyncSession, pending: PendingSignIn, client: Client)
         method=pending.method,
         client=client,
         connection_id=pending.connection_id,
+        two_step_passed=True,
     )
+
+
+async def _ensure_sets_up_own(db: AsyncSession, pending: PendingSignIn) -> None:
+    if pending.connection_id is None:
+        return
+    connection = await db.get(SsoConnection, pending.connection_id)
+    if connection is None or await works_elsewhere(db, pending.user, connection):
+        raise OwnSignInRequired(SET_UP_YOURSELF)
 
 
 async def mfa_enrol(db: AsyncSession, mfa_token: str, realms: tuple[str, ...]) -> MfaEnrolment:
@@ -94,6 +112,8 @@ async def mfa_enrol(db: AsyncSession, mfa_token: str, realms: tuple[str, ...]) -
     user = pending.user
     if user.mfa_enabled and not pending.new_phone:
         raise Invalid("two-step verification is already set up")
+    if not user.mfa_enabled:
+        await _ensure_sets_up_own(db, pending)
     secret = mfa_setup_secret(mfa_token) if pending.new_phone else enrol_secret(user, mfa_token)
     await db.commit()
     uri = mfa_uri(secret, user.email)
@@ -101,29 +121,49 @@ async def mfa_enrol(db: AsyncSession, mfa_token: str, realms: tuple[str, ...]) -
     return MfaEnrolment(secret, uri, "data:image/svg+xml;base64," + base64.b64encode(svg).decode())
 
 
-async def mfa_verify(db: AsyncSession, mfa_token: str, code: str, *, realms: tuple[str, ...], client: Client) -> Tokens:
+async def mfa_verify(
+    db: AsyncSession, messenger: Messenger, mfa_token: str, code: str, *, realms: tuple[str, ...], client: Client
+) -> Tokens:
     pending = await _pending(db, mfa_token, realms)
     user = pending.user
+    if not user.mfa_enabled:
+        await _ensure_sets_up_own(db, pending)
     await hit(db, MFA_PER_USER, user.id)
     accepted = replace_secret(user, mfa_token, code) if pending.new_phone else accept_code(user, code)
     if not accepted:
         await refuse_sign_in(db, user, AuthEventFacts(client, detail=TWO_STEP_CODE), WRONG_CODE)
     if user.mfa_enabled and not pending.new_phone:
         return await _session_for(db, pending, client)
-    return await _set_up(db, pending, client)
+    tokens = await _set_up(db, pending, client)
+    await _tell_two_step_on(messenger, user, new_phone=pending.new_phone)
+    return tokens
 
 
 async def _set_up(db: AsyncSession, pending: PendingSignIn, client: Client) -> Tokens:
     user, detail = pending.user, NEW_PHONE if pending.new_phone else None
     user.mfa_enabled = True
     await record_auth_event(db, "two_step_on", user, AuthEventFacts(client, detail=detail))
-    if pending.new_phone:
-        await end_all_sessions(db, user, reason="two-step set up on a new phone", client=client)
-    else:
-        user.token_version += 1
+    reason = " ".join(part for part in ("two-step set up", detail) if part)
+    await end_all_sessions(db, user, reason=reason, client=client)
     codes = await replace_recovery_codes(db, user)
     tokens = await _session_for(db, pending, client)
     return replace(tokens, recovery_codes=codes)
+
+
+async def _tell_two_step_on(messenger: Messenger, user: User, *, new_phone: bool) -> None:
+    done = "set up on a new phone" if new_phone else "turned on"
+    try:
+        await messenger.email(
+            user.email,
+            subject=f"Two-step verification was {done}",
+            body=(
+                f"{user.name}, two-step verification was {done} for your Bodha Assure account, and your other devices "
+                "were signed out. If this was not you, change your password with Forgot password on the sign-in page "
+                "and tell your admin."
+            ),
+        )
+    except AppError as error:
+        logger.warning("notice of two-step verification was not sent: %s", error.message)
 
 
 async def mfa_recover(

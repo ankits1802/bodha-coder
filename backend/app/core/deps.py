@@ -252,7 +252,6 @@ async def session_actor(request: Request, db: Db, authorization: Annotated[str |
     ip = request.client.host if request.client else None
     since = billing_only_since(access.role, access.practice)
     agent = request.headers.get("user-agent")
-    two_step = user.mfa_enabled or session.idp_two_step
     signed_in_at = _signed_in_at(claims)
     return Actor(
         user,
@@ -262,10 +261,15 @@ async def session_actor(request: Request, db: Db, authorization: Annotated[str |
         since,
         access.membership,
         signed_in_at,
-        two_step,
+        passed_two_step(user, session),
         access.standing_role,
         session.sso_connection_id,
     )
+
+
+def passed_two_step(user: User, session: Session) -> bool:
+    own_step = user.mfa_enabled if session.two_step_passed is None else session.two_step_passed
+    return own_step or session.idp_two_step
 
 
 async def _live_session(db: AsyncSession, user: User, claims: dict[str, object]) -> Session:

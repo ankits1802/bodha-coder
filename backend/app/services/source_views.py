@@ -8,21 +8,38 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.calendar import today_in
 from app.core.deps import Actor
-from app.models import SourceFile, SourceNote, SourcePart
+from app.core.plurals import counted
+from app.models import ACCESS_DETAIL_LENGTH, SourceFile, SourceNote, SourcePart
+from app.services.audit_log import record_access
 from app.services.source_boundaries import ProposedNote, proposed_split
 from app.services.source_files import open_sources, source_for
 from app.services.source_notes import part_name
 from app.services.source_reads import latest_readings
 from app.services.source_splits import current_split, split_parts
 
-__all__ = ["source_detail", "source_rows"]
+__all__ = ["listed_sources", "opened_source", "source_detail"]
+
+LISTED, OPENED = "listed files to split", "opened a file to split"
 
 
-async def source_rows(db: AsyncSession, actor: Actor, *, project_id: str | None) -> list[dict[str, Any]]:
-    return [
+async def listed_sources(db: AsyncSession, actor: Actor, *, project_id: str | None) -> list[dict[str, Any]]:
+    rows = [
         source_row(source) | {"notes": len(await _proposed_notes(db, actor, source))}
         for source in await open_sources(db, actor, project_id=project_id)
     ]
+    if rows:
+        detail = f"{counted(len(rows), 'file')}: {', '.join(row['id'] for row in rows)}"
+        record_access(db, actor, LISTED, detail=detail[:ACCESS_DETAIL_LENGTH])
+        await db.commit()
+    return rows
+
+
+async def opened_source(db: AsyncSession, actor: Actor, source_id: str) -> dict[str, Any]:
+    found = await source_detail(db, actor, source_id)
+    if found["proposed"]:
+        record_access(db, actor, OPENED, detail=f"file {source_id}")
+        await db.commit()
+    return found
 
 
 def source_row(source: SourceFile) -> dict[str, Any]:

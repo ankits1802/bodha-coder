@@ -24,6 +24,7 @@ from app.services.audit_log import SystemActor, record_access, record_system_acc
 from app.services.audit_projects import hold_project_open, open_project
 from app.services.held_files import held_digests
 from app.services.note_files import PDF_TYPE, REQUEST_READING_SECONDS, read_note_file
+from app.services.trial_limits import ensure_trial_room
 from app.services.upload_runs import system_run
 
 __all__ = [
@@ -104,6 +105,8 @@ async def hold_source(db: AsyncSession, store: ObjectStore, actor: Actor, sent: 
     if await held_digests(db, actor.practice_id, {digest}, project_id=sent.project_id):
         raise Conflict(ALREADY_UPLOADED)
     held = await _held(db, actor.practice_id, digest, sent.project_id)
+    if held is None or held.state == "failed":
+        await ensure_trial_room(db, actor.own_practice, 1)
     if held is not None:
         return await _taken_up(db, held)
     source = _new_source(actor, sent, digest, pages)

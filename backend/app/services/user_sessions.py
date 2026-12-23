@@ -19,6 +19,7 @@ __all__ = [
     "end_all_sessions",
     "end_device_session",
     "end_other_sessions",
+    "end_own_sign_ins",
     "end_practice_sessions",
     "signed_in_devices",
 ]
@@ -88,6 +89,22 @@ async def end_practice_sessions(db: AsyncSession, user: User, practice_id: str, 
     ended = await db.execute(
         update(Session)
         .where(Session.user_id == user.id, Session.practice_id == practice_id, Session.revoked_at.is_(None))
+        .values(revoked_at=utcnow())
+    )
+    if ended.rowcount:
+        facts = AuthEventFacts(client, practice_id=practice_id, detail=reason)
+        await record_auth_event(db, SESSION_REVOKED, user, facts)
+
+
+async def end_own_sign_ins(db: AsyncSession, user: User, practice_id: str, *, reason: str, client: Client) -> None:
+    ended = await db.execute(
+        update(Session)
+        .where(
+            Session.user_id == user.id,
+            Session.practice_id == practice_id,
+            Session.sso_connection_id.is_(None),
+            Session.revoked_at.is_(None),
+        )
         .values(revoked_at=utcnow())
     )
     if ended.rowcount:
