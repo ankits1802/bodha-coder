@@ -137,3 +137,6 @@ A test file no longer marks its notes exported.
 ## Amended 2026-12-23 by [0172](0172-the-visit-facts-a-claim-carries.md)
 
 A claim also carries its service facility, admission date, referring provider and CLIA number.
+
+Amended 2026-12-23 by [0180](0180-money-and-claims-that-settle-once.md): sending reads on until 500 ready claims are
+found, and a file found at the clearinghouse is recorded for every visit in it.

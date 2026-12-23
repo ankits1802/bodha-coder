@@ -98,13 +98,15 @@ You can do everything a [coder](#coder), [CDI specialist](#cdi-specialist),
   counts only the notes that will be voided. Each voided note can
   still be restored one by one.
 - A file that came by email, folder or EHR puts **Files are waiting to be split** in the inbox of admins and coders.
+- A file that came by email, folder or EHR also waits when Bodha could not check all of it: it has more than one page
+  and could not be read, or it is longer than about ten typed pages. Choose **Keep as one note** if it is one.
 - A Word file is split at its page breaks. Without them, save it as a PDF from Word first.
 - Correct a wrong split: void every note made from the file. The file returns to **Files to Split** on **Upload
   notes**, where you split it again. A voided note can be restored until its file is split again.
 - In **Insights**, **Quality**: assign training sets (**Training**, **Assign training**), run an
   evaluation of Bodha's accuracy (**Evaluation**, **Run evaluation**, and **Add notes** to the evaluation
   set), and turn **Auto-approve** on for a provider under **Autonomy** once the provider is shown as
-  **Eligible**.
+  **Eligible**. A note you reopen is not approved by Bodha until it is read again.
 - In **Insights**, **Usage**: **Time per task** and **Stalls** show how long reviewing, the queue,
   uploading and billing export take for each role, and where people pause. Nothing about patients is
   recorded for these figures.
@@ -191,7 +193,8 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   question added to an open audit is not asked of the notes it has already read, so it shows how many of them are
   not checked. Coders and compliance see the practice's rules in each audit but cannot change them here.
 - **Facilities**: list the nursing facilities, hospitals and other places your providers visit, with
-  their address and NPI, and your laboratory's CLIA number. Claims take them from here.
+  their address and NPI, and your laboratory's CLIA number. Claims take them from here. The ZIP code
+  needs all nine digits, like 60540-1234.
 - **Clearinghouse**: connect your clearinghouse for 837P claim files. Choose **Mode** (Test or
   Production) and how **Claims go by** (**SFTP** or **Portal upload**). For SFTP, fill in the host and
   sign-in, **Read host key**, then **Test connection** and **Save**. Once saved, **Responses checked**
@@ -297,7 +300,8 @@ billed chart at its rate when it was read.
   what is saved, so it waits until your changes are saved). **Require single
   sign-on** turns off passwords for those domains except for the **Break-glass admins** you name. **Turn
   off single sign-on** removes it. It opens your practices only: someone who also works at another practice
-  signs in to that one with their own password, Google, Microsoft or Yahoo.
+  signs in to that one with their own password, Google, Microsoft or Yahoo, and sets up two-step verification
+  from there too. An admin you take off the break-glass list is signed out and then uses single sign-on.
 
 ### What admins cannot do
 
@@ -667,7 +671,8 @@ The app calls this role **Compliance**. You start on the **Compliance** page. Yo
 ### How notes reach you
 
 A note goes to Compliance when someone flags it, when the billed visit is two or more levels higher than
-the note supports, or when it carries a high audit risk.
+the note supports, or when it carries a high audit risk. The levels are counted from the code as uploaded, so
+editing the billed codes does not take the note out of Compliance.
 
 ### The Compliance page
 
@@ -676,7 +681,7 @@ the note supports, or when it carries a high audit risk.
 2. The first note is shown in full: **Billed**, **Supported**, **In the note**, **Flagged because**,
    **Flagged by** and **Audit risks**. **Open note** opens the full review.
 3. Decide:
-   - **Confirm** the supported code: the claim is corrected and approved.
+   - **Confirm** the supported code: the claim is corrected and approved, also when a coder had kept the billed code.
    - **Keep** the billed level: give a reason in **Keep the billed level** and **Keep and approve**.
    - **Ask for addendum** (when the note has questions for the provider): the note opens with the ask
      dialog, as in [Asking the provider](#asking-the-provider). Sending clears the compliance hold and
@@ -843,7 +848,8 @@ by one provider in a month.
   (**From** and **To**; the last 90 days at first). You can read evaluation
   runs and each provider's auto-approval eligibility; running an evaluation and switching auto-approval
   are for admins.
-- **Insights**, **Access log** lists who opened, changed or exported each note, and which lists and searches showed it. Filter by person, dates,
+- **Insights**, **Access log** lists who opened, changed or exported each note, and which lists and searches showed it, who opened files to split, and who changed facilities
+  or specialty lists. Filter by person, dates,
   action, note, patient name or date of birth, and **Export** the result. The patient name and date of birth
   stay on the page only: they are not part of the page's address, so a copied link or the browser's history
   never holds them.
@@ -879,7 +885,8 @@ information**, **Ready**, **Sending**, **Sent**, **Accepted**, **Rejected** or *
    relationship to the subscriber, member ID and group number. **Visit** holds the **Service facility**
    for a visit away from the office, the **Admission date** for an inpatient, the referring provider and
    the **CLIA number** for a laboratory code. **Drugs** holds the NDC, quantity and unit of each drug
-   code. A claim cannot go out while it lacks the facility, the admission date, the CLIA number of a
+   code, once for each set of modifiers it is billed with, such as **J3301** and **J3301-JW**. A claim
+   cannot go out while it lacks the facility or its nine-digit ZIP code, the admission date, the CLIA number of a
    test billed with modifier QW, or the NDC of a drug billed to Medicaid. **Save**.
 2. **Send N claims** delivers the 837P claim file (the standard electronic claim) for every visit marked
    **Ready** when claims go by SFTP. **Download 837P** saves the same file for practices that upload to
@@ -1277,10 +1284,12 @@ round instead of one by one.
    panel). Approving a sampled note on its own counts as **Bodha is right** when you kept every choice Bodha
    made (accepting a higher level Bodha found counts too). A note marked not right, or whose choices you
    changed, leaves the round to be reviewed on its own; a note that moves for another reason (read again,
-   flagged, sent to the provider) leaves without a check and another note of the round is sampled instead.
+   flagged, sent to the provider) leaves without a check and another note of the round is sampled instead. If you
+   change a choice on a note you marked right, it counts as not right.
 3. When the share marked right reaches the **Pass mark**, the panel offers **Approve N notes** (**Approve next
    200 of N** for a larger round), which approves the notes with your signature. Notes that can no longer be
-   approved together, or whose provider cannot be reached when the higher level needs the provider, leave the
+   approved together, whose coder chose **Keep** when the round bills the higher level, or whose provider cannot
+   be reached when the higher level needs the provider, leave the
    round and are reviewed one by one; the panel says how many. Below the pass mark Bodha samples the same
    number again once; still below, the round ends, the panel says **The sample missed; these notes go back for
    one-by-one review**, and those notes stay out of **Approve all** and later rounds until Bodha reads them
@@ -1295,7 +1304,8 @@ no email or phone on file is not asked and the claim goes on. A billed-lower not
 accept the higher level; with **Ask the provider to approve a higher visit level** on, that asks the provider
 first (a provider with no email or phone on file must be given one, or the billed level kept), and a round of
 billed-lower notes is approved at the higher level and asked of each provider in one message. When the
-provider keeps the billed level, the note comes back with the billed level chosen. The level is compared with
+provider keeps the billed level, the note comes back with the billed level chosen, and with the visit code as
+uploaded if a coder had edited it. Accepting a visit code of another family that pays more needs a reason. The level is compared with
 the codes as uploaded, so editing the billed codes up to the level Bodha found still asks the provider, and an
 edited note is never sampled.
 
@@ -1331,7 +1341,8 @@ theme. It holds:
 - **Signature** (for admins, coders, CDI specialists and compliance): **Add signature** by drawing,
   typing or uploading a photo, then **Adopt signature**. Approvals and compliance decisions are signed
   with it.
-- **Signed-in devices**: **Sign out** one device or **Sign out everywhere else**.
+- **Signed-in devices**: **Sign out** one device or **Sign out everywhere else**. After single sign-on the
+  list holds only the devices in the practices it opens.
 - **Recovery codes**: how many are left, and **New codes** with a current six-digit code.
 - **Appearance**, first on the page; see below.
 - **Email**: **Email me a daily summary** and **Email me when a provider answers or a request expires**
@@ -1360,7 +1371,8 @@ device remembers them for the sign-in page. HQ finds Appearance on its **Securit
 - **Two-step verification**: enter the six-digit code from your authenticator app. The first time,
   **Set up two-step verification** shows a QR code to scan with Google Authenticator or Microsoft
   Authenticator (open that row for the steps) (the same code until you sign in again, and
-  you have 15 minutes), then **Save your recovery codes**. If you lose
+  you have 15 minutes), then **Save your recovery codes**. Your other devices are signed out and you get
+  an email about it. If you lose
   your phone, **Use a recovery code**, then **Set up a new phone**; if you lose both, ask an admin to **Reset two-step**.
 - A new team member opens the invite email, chooses a password (**Set password**) and is signed in to the
   practice that sent that email. Invitations from other practices wait on the Account page. Someone who

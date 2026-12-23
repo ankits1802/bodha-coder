@@ -31,3 +31,6 @@ biller had to add these in the clearinghouse's portal. The owner approved the sc
 - A home visit carries no service address of its own yet.
 - A changed facility applies to claims built after the change. A file already sent keeps what it said.
 - A Q code or C code that names a drug is not asked for its NDC.
+
+Amended 2026-12-23 by [0180](0180-money-and-claims-that-settle-once.md): drug details are kept per code and modifiers,
+and a service facility needs a nine-digit ZIP code.

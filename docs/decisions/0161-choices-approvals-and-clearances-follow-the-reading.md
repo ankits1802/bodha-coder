@@ -34,3 +34,5 @@ no end.
 - A coder may be asked again about a code after a new reading, and only when the suggestion is a different one.
 - A clearance given before this migration is kept for a returned note and for one waiting on compliance's own request.
   Otherwise it no longer counts, and the note goes to compliance if a reason remains.
+
+Amended by [0178](0178-a-visit-level-choice-holds-until-the-note-is-read-again.md): compliance's Confirm records `accept` on the visit, and an edit of the billed codes keeps a clearance.

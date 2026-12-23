@@ -55,3 +55,6 @@ did, and nothing guaranteed that a figure and the list it would open count the s
 A new figure states its destination with the list's own filter and counts with that list's query, or
 stays text. Adding a filter to a list for a figure means putting it in the list's address and on the
 screen, and counting the figure with the same function.
+
+Amended 2026-12-23 by [0180](0180-money-and-claims-that-settle-once.md): Model cost this month adds up every cost the
+spend page shows.

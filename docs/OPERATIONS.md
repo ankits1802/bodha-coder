@@ -1111,6 +1111,12 @@ is filled in and no grant changes, so the release before them keeps working. Ses
 the token a session held before its first renewal on the new release is the first one the 60 seconds apply to. Each
 downgrade drops its columns.
 
+## Migration 0083: sessions record two-step
+
+0083 adds `sessions.two_step_passed` ([0179](decisions/0179-what-a-session-proves-and-reaches.md)): nullable, not filled in, no
+grant changes, under a 30-second lock timeout, so the release before it keeps working. Sessions begun before the
+release go on. Its downgrade drops the column.
+
 ## Load the synthetic gold set and report its accuracy
 
 The gold set (`tools/gold_set/`, [0049](decisions/0049-synthetic-gold-set.md)) goes into one practice

@@ -46,3 +46,6 @@ transactions for the Orders API) enabled by PayPal; then create the REST app and
 - Charts read after a payer removes Bodha in PayPal are not charged; HQ has no screen for them yet.
 
 Amends [0074](0074-per-chart-billing.md).
+
+Amended 2026-12-23 by [0180](0180-money-and-claims-that-settle-once.md): a charge is stored before PayPal is asked,
+and one without a known result is asked again by the same request.

@@ -6,6 +6,8 @@ Amends [0028](0028-subscription-billing.md), [0060](0060-ehr-connection-over-fhi
 [0074](0074-per-chart-billing.md), [0132](0132-lasting-drive-connection-and-folders.md) and
 [0137](0137-intake-mail-kept-once-and-failures-bounded.md).
 
+Amended 2026-12-23 by [0179](0179-what-a-session-proves-and-reaches.md): files held to split count for a trial.
+
 ## Decision
 
 - **Outbound requests** ask for plain bodies, count the bytes received, unpack one gzip layer at most under the same

@@ -294,3 +294,5 @@ names hold a slash; and "Exam: N systems" showed in warn colour for any exam, ev
 ## Amended 2026-12-16
 
 The code in a file name and the visit code a note states are read by the per-file Gemini call, not by `parse_note_filename` or the note-code patterns ([0135](0135-gemini-reads-upload-fields.md)).
+
+Amended by [0178](0178-a-visit-level-choice-holds-until-the-note-is-read-again.md): a visit read by time takes the higher of its time and decision-making codes in the family of the visit type.

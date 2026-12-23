@@ -143,3 +143,6 @@ Amended by [0107](0107-batch-void-sample-presets-and-window-rows.md): the two sa
 Amended by [0106](0106-whats-missing-for-the-provider.md): a lower level named in `level_changes.ACCEPT_ONLY_LEVEL_CHANGES` (99310 supported as 99309) offers only **Accept 99309**, and an addendum answer to it is refused; the provider page draws the levels as a ladder.
 
 Amended by [0116](0116-project-notes-through-review.md): a round belongs to regular work or to one bulk audit project (`review_rounds.project_id`); one open round per practice, project and group; a project's billed-lower round audits at Bodha's level and asks no provider; Today, Insights and the daily draw count regular rounds only.
+
+Amended by [0178](0178-a-visit-level-choice-holds-until-the-note-is-read-again.md): a round at the higher level leaves out a note whose coder chose Keep, the provider's Keep restores the billed visit
+code, and a sample whose coder later departs counts as not right.

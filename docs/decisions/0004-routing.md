@@ -8,3 +8,5 @@ with the coder.
 
 Follows: a compliance reviewer can confirm, keep (with a reason) or return to the coder, and can
 never clear a note they flagged.
+
+Amended by [0178](0178-a-visit-level-choice-holds-until-the-note-is-read-again.md): the compliance gap is measured from the visit code as received as well as from the code billed now.

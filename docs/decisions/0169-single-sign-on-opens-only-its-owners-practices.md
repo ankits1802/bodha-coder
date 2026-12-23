@@ -4,6 +4,9 @@ Date: 2026-12-22
 
 Amends [0061](0061-saml-single-sign-on.md) and [0156](0156-sign-in-that-does-not-strand-people.md).
 
+Amended 2026-12-23 by [0179](0179-what-a-session-proves-and-reaches.md): the reach also holds for leaving, declining, devices and
+setting up two-step.
+
 ## Context
 
 A person has one account for every practice they work in. An identity provider speaks for the practice or

@@ -269,3 +269,5 @@ case cannot carry, and a second E/M line on one claim is not something Bodha's c
 read notes of one patient by the same provider on one date of service are now also held from approval until one is
 voided or the pair is confirmed as separate visits ([0109](0109-same-visit-duplicates.md)); the patient match of
 the day, of stay history and of that hold is one function, `remittance_matching.same_patient`.
+
+Amended by [0178](0178-a-visit-level-choice-holds-until-the-note-is-read-again.md): a telehealth visit read by time takes the higher of its time and decision-making codes in the setting's family.

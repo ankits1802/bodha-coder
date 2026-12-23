@@ -211,3 +211,6 @@ longer read. `service_dates.first_readable_date()` is 1 Jan 2023.
   `test_reproducible_runs.py`; `tests/codes/test_service_dates.py`, `test_mdm.py`; frontend
   `features/setup/__tests__/ReviewSettingsPanel.test.tsx`, `features/audit/__tests__/ProjectProgress.test.tsx`,
   `features/upload/__tests__/projectFolders.test.ts`, `uploadEdits.test.ts`.
+
+Amended 2026-12-23 by [0180](0180-money-and-claims-that-settle-once.md): a price that changed between attempts of one
+read is kept beside the first.

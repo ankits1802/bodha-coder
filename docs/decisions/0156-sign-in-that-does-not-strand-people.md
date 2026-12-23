@@ -4,6 +4,8 @@ Date: 2026-12-22
 
 Amended by [0169](0169-single-sign-on-opens-only-its-owners-practices.md): "required" single sign-on binds
 the practices of its owner; a person who also works elsewhere keeps their own sign-in there.
+Amended 2026-12-23 by [0179](0179-what-a-session-proves-and-reaches.md): the first set-up of two-step ends every other session too,
+and so does being taken off break-glass.
 
 ## Context
 

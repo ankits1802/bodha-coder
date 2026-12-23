@@ -110,3 +110,5 @@ Amendment (2026-11-27):
 ## Amended 2026-12-22 by [0162](0162-no-claim-with-a-known-problem-is-approved-unopened.md)
 
 Automatic approval also needs a claim without open edits and no diagnosis added by Bodha.
+
+Amended by [0178](0178-a-visit-level-choice-holds-until-the-note-is-read-again.md): Bodha does not approve a reopened note by itself until it is read again.
