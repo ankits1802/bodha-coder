@@ -107,7 +107,7 @@ async def decide(
         finding = _decidable(findings, key, choice)
         reason = given.get(key)
         if reason is not None and not departs_from_bodha(finding, choice):
-            raise Invalid(f"{choice} on {key} follows Bodha and takes no override reason")
+            raise Invalid(f"{choice} on {key} takes no override reason")
         db.add(new_decision(note, actor, key, choice, reason))
         if reason is not None:
             record_access(db, actor, OVERRIDE_ACTION, note_id=note.id, detail=override_detail(key, choice, reason))
@@ -188,7 +188,7 @@ async def update_billed(
     if current is None or current.report is None:
         raise Conflict("Bodha has not finished reading this note")
     retyped = await follow_billed_codes(db, note, parsed.codes)
-    await _rederive(db, note, current, parsed.codes, icd)
+    await rebuild_findings(db, note, current, parsed.codes, icd)
     if retyped:
         note.status = "queued"
         await request_analysis(db, note, reason=VISIT_TYPE_READ)
@@ -198,7 +198,9 @@ async def update_billed(
     return note
 
 
-async def _rederive(db: AsyncSession, note: Note, current: Analysis, billed: tuple[Code, ...], icd: IcdCatalog) -> None:
+async def rebuild_findings(
+    db: AsyncSession, note: Note, current: Analysis, billed: tuple[Code, ...], icd: IcdCatalog
+) -> None:
     context = {**current.context, "billed": billed_context(billed)}
     derived = await derive_analysis(db, note, current, reason=BILLED_REASON, context=context)
     findings = build_findings(

@@ -5,7 +5,8 @@ from collections.abc import Iterable, Sequence
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import VOIDED, AddendumRequest, Note, ProviderAttestation, Suggestion
+from app.codes.billing_codes import Code
+from app.models import VOIDED, AddendumRequest, Analysis, CodeSet, Note, ProviderAttestation, Suggestion
 from app.models.notes import AUDITED, SETTLED_STATUSES
 from app.models.review_rounds import CHANGED
 from app.services.audit_guard import is_audit_note
@@ -14,9 +15,10 @@ from app.services.auto_approval import approve_if_eligible
 from app.services.auto_assignment import assign_on_placement
 from app.services.billed_from_note import visit_code_from_note
 from app.services.claim_problems import needs_a_person
-from app.services.code_sets import codes_edited, latest_codes
+from app.services.code_sets import codes_edited, latest_codes, received_revision
 from app.services.compliance_clearance import carry_clearance, clearance_holds
 from app.services.estimates import impact_cents
+from app.services.finding import VISIT_KIND
 from app.services.findings import Finding
 from app.services.override_reasons import agrees_with_bodha
 from app.services.round_members import leave_if_moved, lock_open_rounds, sampling_closed
@@ -26,11 +28,13 @@ from app.services.routing import (
     has_diagnosis_codes,
     is_sampleable,
     level_group,
+    levels_above,
     place,
     without_provider,
 )
 from app.services.same_visits import open_same_visits, same_visit_partners
 from app.services.standing_choices import finding_from, standing_decisions
+from app.services.visit_level import billed_visit
 
 KEPT_ANSWER = "keep"
 READY = "ready"
@@ -80,6 +84,7 @@ async def refresh_placement(db: AsyncSession, note: Note) -> None:
         billed_diagnoses=diagnoses,
         returned=note.returned_at is not None,
         same_visit=same_visit,
+        uploaded_gap=await _uploaded_gap(db, note, findings),
     )
     placed = without_provider(placement) if audit else placement
     note.lane, note.lane_reason, note.headline = placed.lane, placed.reason, placed.headline
@@ -93,6 +98,29 @@ async def refresh_placement(db: AsyncSession, note: Note) -> None:
     await leave_if_moved(db, note, CHANGED if departed else None)
     note.impact_cents = impact_cents(derived, billed, note.place_code, note.service_date)
     await approve_if_eligible(db, note, same_visit=same_visit)
+
+
+async def received_codes(db: AsyncSession, note_id: str) -> tuple[Code, ...]:
+    billed = select(CodeSet).where(CodeSet.note_id == note_id, CodeSet.kind == "billed").order_by(CodeSet.revision)
+    rows = list((await db.scalars(billed)).all())
+    return tuple(Code.from_json(item) for item in received_revision(rows).codes) if rows else ()
+
+
+async def _uploaded_gap(db: AsyncSession, note: Note, findings: Iterable[Finding]) -> int:
+    if not await codes_edited(db, note.id, "billed"):
+        return 0
+    uploaded = billed_visit(await received_codes(db, note.id))
+    if uploaded is None:
+        return 0
+    current = select(Analysis.response_key).where(Analysis.id == note.current_analysis_id).scalar_subquery()
+    reading = select(Analysis.id).where(Analysis.note_id == note.id, Analysis.response_key == current)
+    first = await db.scalars(
+        select(Suggestion).where(
+            Suggestion.analysis_id.in_(reading), Suggestion.kind == VISIT_KIND, Suggestion.code_before == uploaded
+        )
+    )
+    visits = [*(item for item in findings if item.kind == VISIT_KIND), *(finding_from(row) for row in first)]
+    return max((levels_above(uploaded, visit) for visit in visits), default=0)
 
 
 async def place_read(db: AsyncSession, note: Note) -> None:

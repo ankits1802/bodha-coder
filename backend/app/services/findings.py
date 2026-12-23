@@ -151,17 +151,18 @@ def visit_findings(
     conventions = encounter.practice_coders if encounter else True
     counting = {"templated_time": templated_time, "diagnoses": diagnoses, "conventions": conventions}
     visit = em_finding(em, billed, review, audit=audit, service_date=service_date, **counting)
-    visit = with_separate_time(held_beside_procedure(held_if_paid_more(visit, service_date), billed), billed)
+    held = held_if_paid_more(visit, service_date, encounter.place_code if encounter else None)
+    visit = with_separate_time(held_beside_procedure(held, billed), billed)
     add_ons = additions.add_on_findings(em, billed, visit, service_date=service_date)
     modifiers = additions.modifier_findings(em, billed, visit, add_ons, encounter=encounter)
     planning = additions.care_planning_time_finding(em, billed, review)
     return [visit, *modifiers, *add_ons, *([planning] if planning else []), *level_questions(visit)]
 
 
-def held_if_paid_more(visit: Finding, service_date: date | None) -> Finding:
+def held_if_paid_more(visit: Finding, service_date: date | None, place_code: str | None = None) -> Finding:
     if visit.action != "replace" or not visit.code_before or not visit.code_after:
         return visit
-    if not pays_more(visit.code_after, visit.code_before, service_date=service_date):
+    if not pays_more(visit.code_after, visit.code_before, service_date=service_date, place_code=place_code):
         return visit if is_priced(visit.code_after, service_date) else replace(visit, default_choice="keep")
     return replace(visit, default_choice="keep", detail={**visit.detail, "pays_more": True})
 

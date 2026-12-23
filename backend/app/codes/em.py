@@ -256,7 +256,7 @@ def visit_type_family_code(
     sibling = _FAMILY_BY_ID[sibling_id]
     mdm = position[0].levels[position[1]].mdm
     timed = code_by_time(sibling, minutes, service_date=service_date) if by_time and minutes is not None else None
-    return timed or (code_by_mdm(sibling, mdm) if mdm in MDM_LEVELS else None)
+    return higher_em(timed, code_by_mdm(sibling, mdm) if mdm in MDM_LEVELS else None)
 
 
 def is_accept_only(billed: str | None, supported: str | None) -> bool:

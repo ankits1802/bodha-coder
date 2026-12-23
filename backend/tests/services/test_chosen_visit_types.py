@@ -7,7 +7,7 @@ from app.codes.billing_codes import parse_code_list
 from app.codes.icd import load_catalog
 from app.services.finding import Encounter, Finding
 from app.services.findings import build_findings
-from tests.em_reports import em_at, timed_em
+from tests.em_reports import em_at, time_statement, timed_em
 
 SERVICE_DATE = date(2026, 11, 5)
 NURSING_FACILITY = "31"
@@ -63,3 +63,13 @@ def test_without_an_encounter_or_its_visit_type_the_reading_is_unchanged(icd):
     em = em_at("99309", "Moderate")
     assert _visit(icd, "", em, None).code_after == "99309"
     assert _visit(icd, "", em, Encounter(NURSING_FACILITY, SERVICE_DATE)).code_after == "99309"
+
+
+@pytest.mark.parametrize(
+    ("mdm", "minutes", "supported"),
+    [("Moderate", 40, "99204"), ("Low", 40, "99203"), ("Low", 50, "99204"), ("Straightforward", 40, "99203")],
+)
+def test_a_changed_family_takes_the_higher_of_the_verified_time_and_decision_making(icd, mdm, minutes, supported):
+    em = em_at("99215", mdm, basis="Time", time_minutes=minutes, time_quote=time_statement(minutes))
+    visit = _visit(icd, "", em, _encounter("New patient", "person", "11"))
+    assert (visit.action, visit.code_after) == ("add", supported)

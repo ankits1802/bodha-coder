@@ -64,6 +64,8 @@ def checked_reason(reason: str, note: str | None) -> OverrideReason:
 
 
 def departs_from_bodha(finding: Finding, choice: str) -> bool:
+    if choice == ACCEPTED:
+        return finding.action == "replace" and bool(finding.detail.get("pays_more"))
     if finding.kind not in CHANGE_KINDS or choice not in REJECTING_CHOICES:
         return False
     if finding.action in PROPOSAL_ACTIONS:

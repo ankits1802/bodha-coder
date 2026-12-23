@@ -37,6 +37,7 @@ def test_a_code_already_of_the_visit_type_or_without_a_sibling_family_is_left_al
     assert visit_type_family_code(code, visit_type, minutes=None, by_time=False) is None
 
 
-def test_a_level_chosen_by_time_moves_by_the_time_of_the_sibling_family_else_by_its_mdm():
+def test_a_level_chosen_by_time_moves_to_the_higher_of_its_time_and_its_mdm_in_the_sibling_family():
     assert visit_type_family_code("99309", "Initial visit", minutes=52, by_time=True) == "99306"
     assert visit_type_family_code("99309", "Initial visit", minutes=20, by_time=True) == "99305"
+    assert visit_type_family_code("99215", "New patient", minutes=40, by_time=True) == "99205"

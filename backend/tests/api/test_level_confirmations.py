@@ -327,6 +327,28 @@ async def test_the_providers_keep_bills_the_billed_level_when_the_note_is_approv
     assert latest.content["em"]["code"] == "99213"
 
 
+async def test_the_providers_keep_restores_the_billed_code_a_coder_edited(harness, icd_catalog):
+    practice, [note_id] = await orange_notes(harness, icd_catalog, 1, ask_raise_approval=True)
+    body = {"codes": "99214, I10, E11.9, N18.30", "reason": DOCUMENTED}
+    edited = await harness.client.put(f"/api/notes/{note_id}/billed-codes", headers=practice.admin, json=body)
+    assert edited.status_code == 200, edited.text
+    assert (await approve(harness, practice, note_id)).status_code == 200
+    provider = await provider_session(harness, harness.messenger.last_fragment())
+
+    kept = await _answer(harness, provider, (await _level(harness, provider))["id"], "keep")
+
+    assert kept.status_code == 200, kept.text
+    detail = await note_detail(harness, practice, note_id)
+    visit = next(item for item in detail["findings"] if item["kind"] == "em")
+    assert (detail["note"]["status"], visit["action"]) == ("ready", "raise")
+    assert (visit["code_before"], visit["code_after"], visit["choice"]) == ("99213", "99214", "keep")
+    assert (await approve(harness, practice, note_id)).status_code == 200
+    assert len(await level_requests()) == 1
+    async with SessionFactory() as db:
+        latest = await db.scalar(select(ApprovedClaim).order_by(ApprovedClaim.revision.desc()).limit(1))
+    assert [code["code"] for code in latest.content["codes"]] == ["99213", "I10", "E11.9", "N18.30"]
+
+
 async def test_closing_a_practice_reopens_a_higher_level_still_waiting_on_the_provider(harness, icd_catalog):
     practice, note_id = await _asked_for_a_higher_level(harness, icd_catalog)
     hq = await sign_in(harness.client, "hq-admin@lakeside.example.com", secret_box=practice.secrets)

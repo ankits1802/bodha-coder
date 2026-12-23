@@ -2,13 +2,14 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.codes.billing_codes import Code, format_code_list
 from app.core.errors import Conflict
 from app.core.security import digest
-from app.models import Analysis, CodeSet, Note, Provider, utcnow
-from app.models.quality import AUDIT_AUTO_REASON
+from app.models import Analysis, ApprovedClaim, CodeSet, Note, Provider, utcnow
+from app.models.quality import AUDIT_AUTO_REASON, AuditVerdict
 from app.services import placement
 from app.services.analysis_records import level_unread
 from app.services.audit_guard import is_audit_note
@@ -23,7 +24,7 @@ from app.services.finding import MEAT_ELEMENTS_KEY, SEVERE_AUDIT, Finding, has_v
 from app.services.round_members import kept_by_round
 from app.services.routing import ACCEPTING_CHOICES, choices_for, claim, open_questions
 from app.services.same_visits import open_same_visits
-from app.services.several_notes import holds_several
+from app.services.several_notes import is_one_note
 
 __all__ = [
     "AUTO_ACTOR_ID",
@@ -81,9 +82,24 @@ async def _eligible_but_for_the_visit(db: AsyncSession, note: Note) -> bool:
         return False
     if await visit_code_from_note(db, note.id) or await _level_unread(db, note):
         return False
-    if await holds_several(db, note.practice_id, note.file_sha256):
+    if await _approved_before(db, note) or not await is_one_note(db, note.practice_id, note.file_sha256):
         return False
     return (await provider_eligibility(db, provider)).eligible
+
+
+async def _approved_before(db: AsyncSession, note: Note) -> bool:
+    current = await db.get(Analysis, note.current_analysis_id) if note.current_analysis_id else None
+    if current is None:
+        return False
+    same = Analysis.id == current.id
+    if current.response_key is not None:
+        same = or_(same, Analysis.response_key == current.response_key)
+    reading = select(Analysis.id).where(Analysis.note_id == note.id, same)
+    for record in (ApprovedClaim, AuditVerdict):
+        settled = select(record.id).where(record.note_id == note.id, record.analysis_id.in_(reading))
+        if await db.scalar(select(settled.exists())):
+            return True
+    return False
 
 
 async def _level_unread(db: AsyncSession, note: Note) -> bool:

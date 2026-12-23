@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from app.codes.em import MDM_LEVELS, code_by_mdm, code_by_time, em_position
+from app.codes.em import MDM_LEVELS, code_by_mdm, code_by_time, em_position, higher_em
 
 __all__ = ["OFFICE_FAMILIES", "SETTING_FAMILIES", "setting_family_code"]
 
@@ -39,4 +39,4 @@ def setting_family_code(
     if family.id not in SETTING_FAMILIES or supported_at[0].id not in OFFICE_FAMILIES:
         return None
     timed = code_by_time(family, minutes, service_date=service_date) if by_time and minutes is not None else None
-    return timed or (code_by_mdm(family, mdm) if mdm in MDM_LEVELS else None)
+    return higher_em(timed, code_by_mdm(family, mdm) if mdm in MDM_LEVELS else None)

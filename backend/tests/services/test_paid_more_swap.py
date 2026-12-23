@@ -28,3 +28,15 @@ def test_pays_more_compares_the_medicare_amounts_of_two_codes():
     assert pays_more("99306", "99308", service_date=SERVICE_DATE) is True
     assert pays_more("99308", "99306", service_date=SERVICE_DATE) is False
     assert pays_more("99306", "00000", service_date=SERVICE_DATE) is False
+
+
+def test_the_amounts_are_those_of_the_place_the_visit_was_seen_in():
+    assert pays_more("99309", "99214", service_date=SERVICE_DATE, place_code="31") is True
+    assert pays_more("99309", "99214", service_date=SERVICE_DATE, place_code="32") is False
+    assert pays_more("99309", "99214", service_date=SERVICE_DATE) is False
+
+
+def test_a_swap_in_a_facility_waits_for_the_coder_when_the_facility_amount_is_higher():
+    skilled = held_if_paid_more(_swap("99214", "99309"), SERVICE_DATE, "31")
+    assert (skilled.default_choice, skilled.detail["pays_more"]) == ("keep", True)
+    assert held_if_paid_more(_swap("99214", "99309"), SERVICE_DATE, "32").default_choice == "accept"

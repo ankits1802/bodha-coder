@@ -92,6 +92,7 @@ def test_every_place_bodha_knows_is_listed_once():
         ("99309", "99213", ("Low", None, False), "99308"),
         ("99305", "99204", ("Moderate", None, False), "99305"),
         ("99308", "99214", ("Low", 35, True), "99309"),
+        ("99310", "99215", ("High", 40, True), "99310"),
         ("99232", "99215", ("High", None, False), "99233"),
         ("99214", "99213", ("Low", None, False), None),
         ("99309", "99349", ("Moderate", None, False), None),

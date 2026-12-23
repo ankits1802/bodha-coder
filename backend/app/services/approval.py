@@ -33,11 +33,12 @@ from app.services.override_reasons import (
     Reasoned,
     agrees_with_bodha,
     checked_reason,
+    departs_from_bodha,
     missing_reasons,
 )
 from app.services.placement import current_decisions, current_findings
 from app.services.provider_messages import send_now_safely
-from app.services.review_actions import current_claim, new_decision, note_for, open_note
+from app.services.review_actions import allowed_choices, current_claim, new_decision, note_for, open_note
 from app.services.round_members import SampleCheck, kept_by_round, on_approved
 from app.services.same_visits import held_note_ids, open_same_visits
 from app.services.sealed_records import APPROVAL_EVENT, COMPLIANCE_EVENT
@@ -75,6 +76,7 @@ RETURNED_ALONE = "a note returned by compliance is approved on its own"
 AWAITING_COMPLIANCE = "this note is waiting for compliance, so only compliance can approve it"
 COMPLIANCE_DECISIONS = ("confirm", "keep")
 APPROVE_LANE = "approve"
+ACCEPT = "accept"
 ROUND_STATEMENT = "I approve this claim in a review round whose random sample I checked and found right."
 SHARED_ROUND_STATEMENT = "I approve this claim in a review round whose random sample was checked and found right."
 SIGNED_STATEMENTS = {
@@ -235,17 +237,30 @@ async def compliance_decision(
     if note.flagged_by == actor.user.id:
         raise Forbidden(FLAGGER_REFUSED)
     refuse_changed_claim(note, await current_claim(db, note), claim_seen)
-    if decision == "keep":
-        if not reason:
-            raise Invalid("explain why the billed level is kept")
-        kept = override or checked_reason(OTHER_REASON, reason)
-        db.add(new_decision(note, actor, VISIT_KIND, "keep", kept))
-        await db.flush()
+    given = override or (checked_reason(OTHER_REASON, reason) if reason else None)
+    if decision == "confirm":
+        await _confirm_visit(db, actor, note, given)
+    elif given is None or not reason:
+        raise Invalid("explain why the billed level is kept")
+    else:
+        db.add(new_decision(note, actor, VISIT_KIND, "keep", given))
+    await db.flush()
     if reason:
         record_access(db, actor, f"compliance {decision}", note_id=note.id, detail=reason)
     clear_note(note, actor.user.id)
     reason_given = f"compliance {decision}"
     return await approve(db, messenger, signer, actor, note_id, reason=reason_given, event=COMPLIANCE_EVENT)
+
+
+async def _confirm_visit(db: AsyncSession, actor: Actor, note: Note, reason: OverrideReason | None) -> None:
+    findings = await current_findings(db, note)
+    visit = next((item for item in findings if item.kind == VISIT_KIND), None)
+    if visit is None or ACCEPT not in allowed_choices(visit):
+        return
+    if (await current_decisions(db, note, findings)).get(VISIT_KIND) == ACCEPT:
+        return
+    needed = reason if departs_from_bodha(visit, ACCEPT) else None
+    db.add(new_decision(note, actor, VISIT_KIND, ACCEPT, needed))
 
 
 def is_unconfirmed(finding: Finding, reasoned: Mapping[str, Reasoned]) -> bool:

@@ -272,10 +272,11 @@ def _relative_values(row: Mapping[str, str]) -> RelativeValues:
     )
 
 
-def pays_more(first: str, second: str, *, service_date: date | None) -> bool:
+def pays_more(first: str, second: str, *, service_date: date | None, place_code: str | None = None) -> bool:
     schedule = fee_schedule_for(service_date) if service_date else _schedule(UNDATED_YEAR)
     if schedule is None:
         return False
-    higher = schedule.unit_amount(first, "non_facility")
-    lower = schedule.unit_amount(second, "non_facility")
+    setting = rate_setting_for(place_code) if place_code else None
+    higher = schedule.unit_amount(first, setting or "non_facility")
+    lower = schedule.unit_amount(second, setting or "non_facility")
     return higher is not None and lower is not None and higher > lower

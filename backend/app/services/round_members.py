@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import random
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -8,8 +9,9 @@ from sqlalchemy import ColumnElement, Exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.roles import CODER_ROLE
-from app.models import VOIDED, Note, User, utcnow
+from app.models import VOIDED, Decision, Note, User, utcnow
 from app.models.review_rounds import (
+    AGREED,
     APPROVABLE,
     CHANGED,
     CHECKING,
@@ -20,12 +22,15 @@ from app.models.review_rounds import (
     RoundNote,
 )
 from app.services.memberships import active_members
+from app.services.override_reasons import agrees_with_bodha
 from app.services.round_sampling import passes
+from app.services.standing_choices import decided_findings
 
 __all__ = [
     "SampleCheck",
     "advance",
     "assign_samples",
+    "departed_samples",
     "kept_by_round",
     "leave_if_moved",
     "live_member",
@@ -133,7 +138,11 @@ async def kept_by_round(db: AsyncSession, note: Note) -> bool:
 
 async def leave_if_moved(db: AsyncSession, note: Note, left_as: str | None) -> None:
     found = await live_membership(db, note.id)
-    if found is None or not _moved(note, *found):
+    if found is None:
+        if left_as == CHANGED:
+            await _count_departure(db, note)
+        return
+    if not _moved(note, *found):
         return
     locked = await _locked_member(db, note.id)
     if locked is None:
@@ -141,6 +150,42 @@ async def leave_if_moved(db: AsyncSession, note: Note, left_as: str | None) -> N
     member, round_ = locked
     unchecked = member.sampled and member.result is None
     await release(db, member, round_, result=left_as if unchecked else None)
+
+
+async def _count_departure(db: AsyncSession, note: Note) -> None:
+    round_id = await db.scalar(
+        select(RoundNote.round_id)
+        .join(ReviewRound, ReviewRound.id == RoundNote.round_id)
+        .where(
+            RoundNote.note_id == note.id,
+            RoundNote.analysis_id == note.current_analysis_id,
+            RoundNote.sampled.is_(True),
+            RoundNote.result == AGREED,
+            ReviewRound.status.in_(OPEN_ROUND_STATUSES),
+        )
+    )
+    if round_id is not None:
+        await advance(db, await locked_round(db, round_id))
+
+
+async def departed_samples(db: AsyncSession, members: Iterable[RoundNote]) -> set[str]:
+    readings = {(member.note_id, member.analysis_id): member.id for member in members if member.result == AGREED}
+    if not readings:
+        return set()
+    rows = await db.scalars(
+        select(Decision).where(Decision.note_id.in_({note_id for note_id, _ in readings})).order_by(Decision.created_at)
+    )
+    latest = {
+        (row.note_id, row.analysis_id, row.suggestion_key): row
+        for row in rows
+        if (row.note_id, row.analysis_id) in readings
+    }
+    found = await decided_findings(db, list(latest.values()))
+    return {
+        readings[(note_id, analysis_id)]
+        for (note_id, analysis_id, key), row in latest.items()
+        if (finding := found.get((analysis_id, key))) and not agrees_with_bodha([finding], {key: row.choice})
+    }
 
 
 async def on_approved(db: AsyncSession, note: Note, check: SampleCheck | None) -> None:
@@ -184,7 +229,7 @@ async def advance(db: AsyncSession, round_: ReviewRound) -> None:
         round_.status = CHECKING
         return
     checked = sum(member.result is not None for member in sampled)
-    misses = sum(member.result == CHANGED for member in sampled)
+    misses = sum(member.result == CHANGED for member in sampled) + len(await departed_samples(db, sampled))
     if passes(checked, misses, round_.pass_percent):
         round_.status = APPROVABLE
     elif _can_recover(round_, members, checked, misses) and await _widen(db, round_, members, checked):

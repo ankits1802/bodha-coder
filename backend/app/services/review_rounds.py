@@ -33,6 +33,7 @@ from app.services.level_doubt import DOUBT_KEYS, doubt_cap, doubt_signs, least_c
 from app.services.round_members import (
     advance,
     assign_samples,
+    departed_samples,
     live_member,
     locked_round,
     reading_closed,
@@ -66,6 +67,7 @@ SAMPLING_OFF = "sampling is off for this group; approve the notes one by one"
 ROUND_OPEN = "a round of this group is already open"
 NOTHING_TO_SAMPLE = "no notes of this group are waiting to be sampled"
 NOT_A_SAMPLE = "this note is not a sample waiting to be checked"
+SAMPLE_MOVED = "this note is being read again or is no longer open for review; check it once it is ready"
 CHECKED_DETAILS = {AGREED: "right", CHANGED: "not right"}
 
 
@@ -163,6 +165,8 @@ async def check_sample(db: AsyncSession, actor: Actor, round_id: str, note_id: s
         raise Conflict(NOT_A_SAMPLE)
     if not member.sampled or member.result is not None:
         raise Conflict(NOT_A_SAMPLE)
+    if note.status != "ready" or note.current_analysis_id != member.analysis_id:
+        raise Conflict(SAMPLE_MOVED)
     member.checked_by, member.checked_at = actor.user.id, utcnow()
     if result == AGREED:
         member.result = AGREED
@@ -304,22 +308,24 @@ async def _round_detail(db: AsyncSession, round_: ReviewRound) -> dict[str, Any]
     )
     members = rows.all()
     live = [member for member, _, _ in members if member.released_at is None]
+    samples = [(member, note, provider) for member, note, provider in members if member.sampled]
+    departed = await departed_samples(db, [member for member, _, _ in samples])
     return {
         "id": round_.id,
         "status": round_.status,
         "widened": round_.widened,
         "notes": len(live),
         "next_page": min(len(live), ROUND_PAGE),
-        "samples": [_sample(member, note, provider) for member, note, provider in members if member.sampled],
+        "samples": [_sample(*sample, departed=sample[0].id in departed) for sample in samples],
     }
 
 
-def _sample(member: RoundNote, note: Note, provider: str) -> dict[str, Any]:
+def _sample(member: RoundNote, note: Note, provider: str, *, departed: bool) -> dict[str, Any]:
     return {
         "note_id": note.id,
         "patient_name": note.patient_name,
         "provider_name": provider,
         "service_date": note.service_date.isoformat(),
         "assigned_to": note.assigned_to,
-        "result": member.result,
+        "result": CHANGED if departed else member.result,
     }

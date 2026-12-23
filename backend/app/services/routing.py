@@ -4,7 +4,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 
 from app.codes.billing_codes import MAX_MODIFIERS, MIN_UNITS, Code, line_key
-from app.codes.em import is_em_code
+from app.codes.em import compare_em, is_em_code
 from app.codes.payer_rules import SEPARATE_VISIT_MODIFIER
 from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
 from app.services.finding import (
@@ -36,6 +36,7 @@ __all__ = [
     "is_sampleable",
     "level_group",
     "level_too_high",
+    "levels_above",
     "open_questions",
     "place",
     "without_provider",
@@ -94,10 +95,12 @@ def place(
     billed_diagnoses: bool,
     returned: bool = False,
     same_visit: bool = False,
+    uploaded_gap: int = 0,
 ) -> Placement:
     em = next((item for item in findings if item.kind == VISIT_KIND), None)
-    gap = em.detail.get("level_difference", 0) if em else 0
-    automatic = bool(critical_risks(findings)) or level_too_high(findings) is not None
+    gap = max(em.detail.get("level_difference", 0) if em else 0, uploaded_gap)
+    too_high = level_too_high(findings) is not None or uploaded_gap >= COMPLIANCE_LEVEL_GAP
+    automatic = bool(critical_risks(findings)) or too_high
     if flagged or (automatic and not cleared):
         return _compliance_placement(flagged, gap)
     if awaiting_provider:
@@ -127,6 +130,12 @@ def level_too_high(findings: Iterable[Finding]) -> Finding | None:
     if visit is None or visit.action != "lower":
         return None
     return visit if visit.detail.get("level_difference", 0) >= COMPLIANCE_LEVEL_GAP else None
+
+
+def levels_above(uploaded: str, visit: Finding) -> int:
+    supported = visit.detail.get("raise_target") or visit.code_after
+    compared = compare_em(uploaded, supported)
+    return compared.level_difference if compared.direction == "lower" else 0
 
 
 def without_provider(placement: Placement) -> Placement:

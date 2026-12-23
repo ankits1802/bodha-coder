@@ -5,6 +5,7 @@ from app.services.finding import Finding
 from app.services.override_reasons import (
     OverrideReason,
     Reasoned,
+    agrees_with_bodha,
     checked_reason,
     departing_choices,
     departs_from_bodha,
@@ -14,6 +15,10 @@ from app.services.override_reasons import (
 
 LOWER = Finding("em", "em", "lower", "Office visit, moderate", "", "99215", "99214")
 RAISE = Finding("em", "em", "raise", "Office visit, high", "", "99214", "99215", default_choice="keep")
+BETTER_PAID = Finding(
+    "em", "em", "replace", "Initial", "", "99309", "99306", detail={"pays_more": True}, default_choice="keep"
+)
+SWAP = Finding("em", "em", "replace", "Subsequent", "", "99306", "99309")
 REMOVE = Finding("diagnosis", "dx:I10", "remove", "Hypertension", "", "I10")
 ADD_DX = Finding("diagnosis", "dx:R20.2", "add", "Tingling", "", None, "R20.2", default_choice="add")
 SPECIFY = Finding("diagnosis", "dx:N18.30", "ask", "CKD", "", "N18.30", default_choice="ask")
@@ -30,6 +35,10 @@ SUPPORTED = Finding("diagnosis", "dx:E11.65", "keep", "Diabetes", "", "E11.65", 
         (LOWER, "accept", False),
         (RAISE, "keep", False),
         (RAISE, "accept", False),
+        (BETTER_PAID, "accept", True),
+        (BETTER_PAID, "keep", False),
+        (SWAP, "accept", False),
+        (SWAP, "keep", True),
         (REMOVE, "keep", True),
         (REMOVE, "accept", False),
         (ADD_DX, "skip", True),
@@ -42,7 +51,9 @@ SUPPORTED = Finding("diagnosis", "dx:E11.65", "keep", "Diabetes", "", "E11.65", 
         (SUPPORTED, "keep", False),
     ],
 )
-def test_a_choice_departs_only_when_it_turns_down_a_change_or_keeps_a_flagged_billed_code(finding, choice, departs):
+def test_a_choice_departs_when_it_turns_down_a_change_keeps_a_flagged_code_or_takes_a_better_paid_family(
+    finding, choice, departs
+):
     assert departs_from_bodha(finding, choice) is departs
 
 
@@ -71,6 +82,13 @@ def test_a_departing_decision_without_a_reason_is_missing_and_a_reasoned_one_is_
         "dx:R20.2": Reasoned("dx:R20.2", "add", None),
     }
     assert missing_reasons([LOWER, REMOVE, ADD_DX, CDI], latest) == ["em"]
+
+
+def test_accepting_a_better_paid_family_needs_a_reason_before_approval_and_still_agrees_with_bodha():
+    assert departing_choices(BETTER_PAID, ("accept", "keep")) == ["accept"]
+    assert missing_reasons([BETTER_PAID], {"em": Reasoned("em", "accept", None)}) == ["em"]
+    assert missing_reasons([BETTER_PAID], {"em": Reasoned("em", "accept", "documentation")}) == []
+    assert agrees_with_bodha([BETTER_PAID], {"em": "accept"}) is True
 
 
 def test_a_reason_reads_as_its_label_with_the_note():

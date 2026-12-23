@@ -6,7 +6,7 @@ from app.ai.contracts import DiagnosisFinding, ReviewReport
 from app.codes.billing_codes import Code
 from app.codes.icd import load_catalog
 from app.services.findings import Finding, build_findings
-from app.services.routing import choices_for, claim, open_questions, place
+from app.services.routing import choices_for, claim, levels_above, open_questions, place
 from tests.em_reports import em_at
 from tests.verified_meat import verified_meat
 
@@ -78,6 +78,21 @@ def test_two_levels_too_high_goes_to_compliance_unless_cleared():
     placed = place([em], flagged=False, cleared=False, awaiting_provider=False, billed_diagnoses=True)
     assert (placed.lane, placed.reason, placed.headline) == ("compliance", "levels_too_high", "2 levels too high")
     assert place([em], flagged=False, cleared=True, awaiting_provider=False, billed_diagnoses=True).lane == "coder"
+
+
+def test_the_gap_from_the_uploaded_code_sends_an_edited_note_to_compliance_unless_cleared():
+    em = Finding("em", "em", "keep", "Office visit", "", "99213", "99213", default_choice="keep")
+    gap = levels_above("99215", em)
+    asked = {"flagged": False, "awaiting_provider": False, "billed_diagnoses": True, "uploaded_gap": gap}
+    placed = place([em], cleared=False, **asked)
+    assert (gap, placed.reason, placed.headline) == (2, "levels_too_high", "2 levels too high")
+    assert place([em], cleared=True, **asked).lane == "approve"
+
+
+def test_the_uploaded_code_is_measured_against_the_level_the_note_reaches():
+    capped = Finding("em", "em", "raise", "", "", "99211", "99212", detail={"raise_target": "99214"})
+    family = Finding("em", "em", "replace", "", "", "99203", "99213")
+    assert (levels_above("99215", capped), levels_above("99215", family), levels_above("99212", family)) == (1, 2, 0)
 
 
 def test_a_critical_audit_risk_goes_to_compliance():
